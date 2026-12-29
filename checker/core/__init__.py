@@ -1,0 +1,19 @@
+"""The proving core of the checker, one concern per file. Each file only uses the ones above it.
+
+  texts            pieces of a text of FLL: split it, search it; a text that is sent with a command (`trimmed`, `cut at 80`)
+  contexts         words of other contexts (`uses Household: Owner`), found and written out
+  spec             the model: what a file says, with its words looked up
+  values           one value in a formula
+  expr             a condition or expression as a Z3 formula
+  world            the state before and after, the settings, counts and sums
+  then the checker itself, in layers, each a class on top of the one before:
+  commands         the inputs of a command, who may give it, when a rule refuses it
+  effects          what an accepted command changes, and that all else stays
+  facts            what a proof may lean on; the search for a case in a small world
+  counterexample   a case told in the words of the spec
+  proofs           P0 to P7
+  undone           P8: an undo puts everything back (`undone by …`), one command after the other
+  checker          the checks on names, and the order of it all
+
+New syntax does not start here: grammar/fll.grammar says what may be written, ../reader.py what it means.
+"""

@@ -1,0 +1,43 @@
+context Explorer
+uses Kernel.Person, Kernel.Templates
+# The rules explorer of the website: walk through a large app by its rules, by sight instead of by reading.
+
+glossary
+  App: a product whose rules stand in one or more Specs. Private when it describes somebody's own system.
+    name text, private yes/no fixed
+  Spec: one .fll file; it holds the rules of one part of an App.
+    app App fixed, on_site yes/no, in_browser yes/no
+
+commands
+  publish(known spec)                                               # put with the website, for everyone
+    refuses spec.app.private as private_app  [P1 mandatory]
+    then spec.on_site becomes yes            [P2]
+
+  open_files(new Spec id, known app)                                # a visitor opens files of their own, many at once
+    then create Spec id with app, on_site = no, in_browser = yes  [O1]
+
+  remove(known spec)                                                # the visitor takes a file of their own away
+    requires spec.in_browser else not_yours  [R1]
+    then spec.in_browser becomes no          [R2]
+
+invariants
+  I1 mandatory every Spec s: not s.on_site or not s.app.private
+
+axioms
+  A1 functional The explorer shows a large app of many specs by sight first, and text only when a visitor asks for it.
+  A2 functional The explorer is a part of the FLL website and is reached from its front page.
+  A3 mandatory A file that a visitor opens is read in their own browser and is sent nowhere.
+  A4 functional The first screen is a map to zoom into. It shows the structure and the hierarchy that the explorer finds in the syntax of the files.
+  A5 functional The explorer works on any .fll file and any set of them; nothing in it is made for one app.
+  A6 functional On the map a file holds its things, a thing holds its fields and the commands that work on it, and a command holds its rules.
+                A command on more than one thing stands under one of them and is linked to the others.
+  A7 functional The explorer has its own page. It and the visualizer share the files a visitor opened, and link to each other's place for the same rule.
+  A8 functional The map draws boxes inside boxes: everything at once, at one text size, until a visitor zooms in to a rule.
+  A9 functional The colour of a rule is its rank; a rule in words is grey, because nothing checks it.
+  A10 functional A tap goes to that place; the panel beside the map says what it is and lists what it touches and what touches it.
+  A11 functional Kept files that can no longer be read are left out and counted; the files opened last are what is shown.
+  A12 functional Every level says its own name on the map, in the path above it and in the panel: app, part, thing, action, rule.
+                In a box, places of one kind stand together under one heading.
+  A13 functional The rules of an action are parted into when it says no, the strictest rule first, and what happens.
+  A14 functional An exception stands under the rule that it overrules, with when it applies and why it wins; a rule that counts only in some case,
+                or that can be met in several ways, shows that as steps under it.

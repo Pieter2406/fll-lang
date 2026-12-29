@@ -1,0 +1,6 @@
+context Kernel.Belgium
+# Words of Belgian law and calendar that several specs need.
+
+glossary
+  Belgian public holiday: one of the ten legal public holidays, on its own day: 1 January, Easter Monday, 1 May, Ascension Day, Whit Monday,
+    21 July, 15 August, 1 November, 11 November and 25 December.

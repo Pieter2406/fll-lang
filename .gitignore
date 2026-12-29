@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+_apalache-out/
+quint/out/*.itf.json
+/out/
+/viz/fll-visualizer.html

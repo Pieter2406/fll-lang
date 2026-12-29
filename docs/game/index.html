@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docking desk</title>
+<meta name="claude:search" content="Docking desk is a ten-minute tutorial game that teaches FLL, a formal specification language. The player runs a space station's docking desk in seven levels: judge which ships may land by reading rules, then find and fix holes in the spec with a real checker's verdicts. An illustrated browser puzzle game, playable on a phone.">
+<meta name="description" content="Learn to read FLL in ten minutes: run a space station's docking desk, judge the ships by the rules, then fix the rules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a3638;--deep:#062628;--panel:#114649;--line:#2a6063;--cream:#f8edd6;--mute:#b5cdc6;
+ --coral:#ff8061;--ink:#10292b;--paper:#fbf4e4;--pline:#e2d6bb;--pmute:#56676a;
+ --red:#cf1f19;--blue:#0a5cff;--amber:#ffb400;--green:#00804a;--grey:#76808d}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--cream);font:17px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+p{margin:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:800;margin:0;letter-spacing:-.01em}
+h1:focus,.say:focus{outline:none}
+h2{font-size:20px;line-height:1.25;font-weight:800;margin:0}
+code,.fll{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px;overflow-wrap:anywhere}
+.in{max-width:1240px;margin:0 auto;padding-inline:max(16px,min(4vw,48px))}
+nav{display:flex;gap:8px 22px;align-items:center;padding-block:8px}
+nav a{min-height:44px;display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;color:var(--mute)}
+nav a:hover{color:var(--cream)}
+nav a.home{font-weight:800;font-size:20px;color:var(--cream);margin-right:auto}
+.logo{width:24px;height:24px;border-radius:50%;border:7px solid var(--cream)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+.head{display:grid;gap:12px;padding-bottom:18px}
+.head p{color:var(--mute);max-width:74ch}
+.dots{display:flex;gap:2px;margin:0 -10px;padding:0;list-style:none}
+.dots button{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.dots span{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:15px;font-weight:800;color:var(--mute)}
+.dots .done span{background:var(--line);color:var(--cream)}
+.dots [aria-current] span{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+.dots button:disabled{cursor:default}
+/* the scene */
+.game{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);padding-bottom:40px}
+@media(min-width:960px){.game{grid-template-columns:minmax(0,7fr) minmax(0,6fr);align-items:start;gap:28px}}
+.view{display:grid;gap:14px}
+.scene{position:relative;border-radius:18px;overflow:hidden;background:var(--deep);aspect-ratio:800/340}
+.scene svg{display:block;width:100%;height:100%}
+.tagl{position:absolute;font-size:14px;line-height:1.2;font-weight:800;white-space:nowrap;padding:2px 8px;border-radius:9px;background:var(--deep);color:var(--cream)}
+.clock{left:10px;top:10px;font-variant-numeric:tabular-nums}
+.mv{transition:transform 1.1s cubic-bezier(.5,0,.2,1)}
+.mv.out{transition-timing-function:cubic-bezier(.5,0,.9,.6)}
+.flame{transform-box:fill-box;transform-origin:right center;animation:fl .28s infinite alternate}
+@keyframes fl{to{transform:scaleX(.6)}}
+.boom{transform-box:fill-box;transform-origin:center;animation:bm .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes bm{from{transform:scale(0) rotate(-40deg)}}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.mv{transition:none}.flame,.boom,.shake{animation:none}}
+/* the request */
+.ticket{background:var(--panel);border-radius:18px;padding:16px 18px;display:grid;gap:10px}
+.ticket q{color:var(--mute);quotes:"“" "”"}
+.facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px 14px;margin:0}
+.facts dt{font-size:14px;color:var(--mute);line-height:1.3}
+.facts dd{margin:0;font-weight:800;font-size:clamp(16px,2.2vw,21px);line-height:1.25;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.facts{grid-template-columns:auto auto;justify-content:start;column-gap:36px}}
+/* dock board */
+.board{background:var(--panel);border-radius:18px;padding:14px 18px 12px;display:grid;gap:6px}
+.lane{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;font-weight:800;font-size:15px}
+.track{border-radius:8px;background:var(--deep);padding:4px 0;min-height:30px;display:grid;gap:3px;align-content:center}
+.row{position:relative;height:22px}
+.bar{position:absolute;inset-block:0;border-radius:5px;background:var(--cream)}
+.bar span{position:absolute;left:100%;margin-left:6px;font-size:14px;line-height:22px;white-space:nowrap}
+.bar.flip span{left:auto;right:100%;margin:0 6px 0 0}
+.bar.left{background:none;border:1.5px dashed var(--mute)}
+.bar.left span{color:var(--mute)}
+.bar.new{background:none;border:2px solid var(--coral)}
+.bar.new span{color:var(--coral)}
+.hours{position:relative;height:18px;margin-left:70px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hours span{position:absolute;transform:translateX(-50%)}
+.hours span:first-child{transform:none}.hours span:last-child{transform:translateX(-100%)}
+/* the spec on paper */
+.desk{display:grid;gap:14px}
+.paper{background:var(--paper);color:var(--ink);border-radius:18px;padding:16px;display:grid;gap:10px}
+.phead{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center}
+.plainb{border:0;background:none;text-decoration:underline;text-underline-offset:3px;padding:0;min-height:44px;color:var(--pmute);font-size:15px;font-weight:600}
+.rule{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;text-align:left;padding:10px 14px;border:2px solid var(--pline);border-radius:12px;background:#fffdf7;color:var(--ink)}
+@media(hover:hover){button.rule:not([disabled]):hover{border-color:var(--pmute)}.btn:hover{background:#ff9a80;border-color:#ff9a80}.btn.o:hover{background:var(--panel);border-color:var(--cream)}}
+.rule .pl{color:var(--pmute);font-size:16px;line-height:1.4}
+.noplain .pl{display:none}
+.cmdh{display:grid;gap:2px;margin-top:4px}.cmdh .fll{font-weight:700}.cmdh .pl{color:var(--pmute);font-size:15px}.tail{color:var(--pmute)}[aria-pressed=true] .tail,[aria-checked=true] .tail{color:#c5d2cd}.full{white-space:pre-wrap;margin:0;font-size:14px;line-height:1.6}
+.rule[aria-pressed=true],.rule[aria-checked=true]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.rule[aria-pressed=true] .pl,.rule[aria-checked=true] .pl{color:#c5d2cd}
+.rule .k{font-weight:700;color:var(--blue)}
+.rule[aria-pressed=true] .k,.rule[aria-checked=true] .k{color:#9dc0ff}
+.rk{font-weight:700;border-radius:6px;padding:0 6px;color:#fff;white-space:nowrap}
+.mandatory{background:var(--red)}.invariant{background:var(--blue)}.business{background:var(--amber);color:#1b1400}.functional{background:var(--green)}.technical{background:var(--grey)}
+.ev{font-size:15px;font-weight:800;line-height:1.35}
+.ev.t{color:var(--red)}.ev.f{color:var(--green)}
+[aria-pressed=true] .ev.t{color:#ffb3a1}[aria-pressed=true] .ev.f{color:#9fe3c0}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;align-items:center}
+.sub{font-size:16px;font-weight:800;margin-top:4px}
+.incr{border-top:1.5px solid var(--pline);padding-top:10px}
+/* action bar */
+.act{position:sticky;bottom:0;z-index:5;margin-inline:-16px;padding:14px 16px max(14px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:grid;gap:12px}
+@media(min-width:960px){.act{margin:0;padding-inline:0}.game>.view{position:sticky;top:14px}}
+@media(max-width:959px){.game>.view{display:contents}.game>.view>#info{order:0}}
+@media(max-width:959px) and (min-height:800px){.scene{position:sticky;top:8px;z-index:4;box-shadow:0 0 0 8px var(--bg)}}
+.say{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:start;max-height:46vh;overflow-y:auto}
+@media(max-width:959px){.say{max-height:34vh}}
+.say h2{font-size:19px}
+.say p,.say li{font-size:16px;line-height:1.42}
+.say ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:3px}
+.say li{padding-left:22px;position:relative}
+.say li::before{position:absolute;left:0;font-weight:800}
+.say .y::before{content:"✓";color:#7fe0ae}.say .n::before{content:"✗";color:var(--coral)}
+.go{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:50px;padding:8px 24px;border-radius:26px;border:2px solid var(--coral);background:var(--coral);color:var(--ink);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.o{background:none;color:var(--cream);border-color:var(--cream)}
+.go .btn{flex:1 1 200px}
+.pickt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
+.seg{display:flex;gap:8px}
+.seg button{min-width:48px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:none;font-weight:800}
+.seg [aria-pressed=true]{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--coral)}
+/* the end */
+.end{display:grid;gap:26px;padding-bottom:56px}
+.end ol{margin:0;padding:0;list-style:none;display:grid;gap:12px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.end li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px}
+.end li b{font-size:26px;line-height:1.1;color:var(--coral);font-weight:800}
+.end .go .btn{flex:0 1 auto}
+.end .m{color:var(--mute);max-width:74ch}
+</style>
+</head>
+<body>
+<div class="in"><nav aria-label="Site"><a class="home" href="../"><span class="logo" aria-hidden="true"></span>FLL</a><a href="../grammar/">Grammar</a><a href="../explore/">Explorer</a><a href="../viz/">Visualizer</a><a href="../increments/">Increments</a></nav></div>
+<main class="in">
+ <div class="head"><ol class="dots" id="dots" aria-label="Levels"></ol><h1 id="title" tabindex="-1">Docking desk</h1><p id="intro">Learn to read FLL in ten minutes: run a space station’s docking desk.</p></div>
+ <div class="game" id="game">
+  <div class="view"><div class="scene" id="scene"></div><div id="info" class="view"></div></div>
+  <div class="desk"><div class="paper" id="paper"></div><div class="act" id="act"><div id="say" class="say" role="status" tabindex="-1" hidden></div><div id="go"></div></div></div>
+ </div>
+ <div class="end" id="end" hidden></div>
+</main>
+<script>
+{
+const D={"levels": [{"id": "l1", "title": "Read a rule", "idea": "What a command requires", "intro": "You run the docking desk of a space station. Ships ask to land, and the spec decides. The line says what a ship needs. Tap it if this ship breaks it. Tap nothing if the ship may land.", "learn": "A command must meet every “requires” line. What no line asks for is free.", "steps": [{"kind": "judge", "show": [{"id": "R1", "text": "requires ship.length ≤ dock.length else too_long [R1]", "plain": "The ship is not longer than the dock.", "cmd": "land"}], "asks": [{"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "say": "Fresh tomatoes for the canteen.", "tip": "It is 80 m and dock A is 100 m. 80 ≤ 100, so it has what it needs.", "stays": [], "rules": []}, {"ship": {"name": "Big Bertha", "length": 140, "cargo": "food"}, "dock": "A", "slot": [10, 12], "say": "We will squeeze in, promise.", "tip": "It is 140 m and dock A is only 100 m. 140 is not ≤ 100, so the ship is turned away, with the reason after “else”.", "stays": [], "rules": ["R1"]}, {"ship": {"name": "Exacto", "length": 100, "cargo": "passengers"}, "dock": "A", "slot": [10, 12], "say": "We measured twice.", "tip": "The sign ≤ means at most. Exactly 100 m is fine.", "stays": [], "rules": []}, {"ship": {"name": "Boomtown", "length": 60, "cargo": "explosives"}, "dock": "A", "slot": [10, 12], "say": "Do not mind the ticking.", "tip": "It looks dangerous, but no rule mentions cargo yet. What a spec does not say is free. That is why the next level has more rules.", "stays": [], "rules": []}]}]}, {"id": "l2", "title": "Give every reason", "idea": "All reasons at once", "intro": "The station added two rules. “Refuses” is the opposite of “requires”: it names what is not welcome. Rules have no order, and a rejected ship hears every reason. Tap all the lines this ship breaks.", "learn": "Rules have no order. Every rule that is broken is reported.", "steps": [{"kind": "judge", "show": [{"id": "R1", "text": "requires ship.length ≤ dock.length else too_long [R1]", "plain": "The ship is not longer than the dock.", "cmd": "land"}, {"id": "R2", "text": "refuses ship.cargo is explosives as explosives [R2 mandatory]", "plain": "No ship with explosives.", "cmd": "land"}, {"id": "R4", "text": "requires minute(slot.start) ≥ open_from else closed [R4 business]", "plain": "The ship arrives at 06:00 or later, when the station is open.", "cmd": "land"}], "asks": [{"ship": {"name": "Early Bird", "length": 70, "cargo": "food"}, "dock": "A", "slot": [5.5, 7], "say": "Breakfast is on board.", "tip": "It arrives at 05:30 and the station opens at 06:00. The other two lines are fine.", "stays": [], "rules": ["R4"]}, {"ship": {"name": "Kaboom Deluxe", "length": 150, "cargo": "explosives"}, "dock": "A", "slot": [10, 12], "say": "Only one small thing wrong with us.", "tip": "Two lines are broken: 150 m is longer than 100 m, and the cargo is explosives. The captain hears both.", "stays": [], "rules": ["R1", "R2"]}, {"ship": {"name": "Sunrise Express", "length": 100, "cargo": "passengers"}, "dock": "A", "slot": [6, 8], "say": "Right on time.", "tip": "It arrives at 06:00 sharp, which is not before 06:00. And 100 m fits in 100 m.", "stays": [], "rules": []}, {"ship": {"name": "Midnight Mistake", "length": 180, "cargo": "explosives"}, "dock": "A", "slot": [2, 3], "say": "What could go wrong?", "tip": "Everything. All three lines are broken, so there are three reasons.", "stays": [], "rules": ["R1", "R2", "R4"]}]}]}, {"id": "l3", "title": "Watch what changes", "idea": "Effects", "intro": "A “then” line says what changes after a ship is let in. The station remembers it, and other rules can look at it. Watch the dock board.", "learn": "A “then” line changes what the station knows. What it does not mention stays the same.", "steps": [{"kind": "judge", "board": true, "show": [{"id": "R1", "text": "requires ship.length ≤ dock.length else too_long [R1]", "plain": "The ship is not longer than the dock.", "cmd": "land"}, {"id": "R3", "text": "requires no docked Stay s: s has same dock and s.slot overlaps slot else dock_taken [R3 integrity]", "plain": "The dock is free: no docked ship has it during any part of that time.", "cmd": "land"}, {"id": "R6", "text": "then create Stay id with dock, ship, slot, status docked [R6]", "plain": "A ship that is let in gets a stay: this dock, this ship, this time, and it counts as docked.", "cmd": "land"}, {"id": "L2", "text": "then stay.status becomes left [L2] ", "plain": "When a ship departs, its stay is no longer docked. It has left.", "cmd": "depart"}], "asks": [{"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "say": "More tomatoes.", "tip": "It meets every line, so R6 creates a stay: Marigold at dock A from 10:00 to 12:00, status docked.", "stays": [], "rules": []}, {"ship": {"name": "Copycat", "length": 60, "cargo": "passengers"}, "dock": "A", "slot": [11, 13], "say": "That dock looks nice.", "tip": "Marigold is docked at A until 12:00, and 11:00 to 13:00 overlaps that.", "stays": [{"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "status": "docked"}], "rules": ["R3"]}, {"ship": {"name": "Patience", "length": 90, "cargo": "food"}, "dock": "A", "slot": [12, 14], "say": "We can wait.", "tip": "Marigold’s stay ends at 12:00 and Patience starts at 12:00. They touch but do not overlap.", "stays": [{"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "status": "docked"}], "rules": []}, {"depart": "Marigold", "dock": "A", "say": "Out of tomatoes. Leaving early!", "tip": "L2 sets the status of Marigold’s stay to left. The stay still exists, but it is no longer docked.", "stays": [{"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "status": "docked"}, {"ship": {"name": "Patience", "length": 90, "cargo": "food"}, "dock": "A", "slot": [12, 14], "status": "docked"}]}, {"ship": {"name": "Copycat", "length": 60, "cargo": "passengers"}, "dock": "A", "slot": [10, 12], "say": "Now can we?", "tip": "R3 only looks at docked stays. Marigold’s stay has left, so the dock is free again.", "stays": [{"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "status": "left"}, {"ship": {"name": "Patience", "length": 90, "cargo": "food"}, "dock": "A", "slot": [12, 14], "status": "docked"}], "rules": []}]}]}, {"id": "l4", "title": "Find the hole", "idea": "Invariants", "intro": "Someone deleted a rule. The spec still makes a promise, called an invariant: something that must always be true. Can you break it?", "learn": "An invariant must always hold. The checker proves it for every possible ship, and examples check that good ships still get in.", "steps": [{"kind": "crash", "board": true, "show": [{"id": "R1", "text": "requires ship.length ≤ dock.length else too_long [R1]", "plain": "The ship is not longer than the dock.", "cmd": "land"}, {"id": "R6", "text": "then create Stay id with dock, ship, slot, status docked [R6]", "plain": "A ship that is let in gets a stay: this dock, this ship, this time, and it counts as docked.", "cmd": "land"}, {"id": "I1", "text": "no two docked Stay a, b: a.dock = b.dock and a.slot overlaps b.slot [I1 integrity]", "plain": "Two docked ships never share a dock at the same time.", "cmd": "always"}], "stay": {"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "status": "docked"}, "ship": {"name": "Trouble", "length": 60, "cargo": "food"}, "ask": "Marigold is at dock A from 10:00 to 12:00. Pick a dock and a time for Trouble (2 hours), so that they crash.", "grid": {"A6": false, "A7": false, "A8": false, "A9": true, "A10": true, "A11": true, "A12": false, "A13": false, "A14": false, "A15": false, "A16": false, "B6": false, "B7": false, "B8": false, "B9": false, "B10": false, "B11": false, "B12": false, "B13": false, "B14": false, "B15": false, "B16": false}}, {"kind": "pick", "board": true, "show": [{"id": "R1", "text": "requires ship.length ≤ dock.length else too_long [R1]", "plain": "The ship is not longer than the dock.", "cmd": "land"}, {"id": "R6", "text": "then create Stay id with dock, ship, slot, status docked [R6]", "plain": "A ship that is let in gets a stay: this dock, this ship, this time, and it counts as docked.", "cmd": "land"}, {"id": "I1", "text": "no two docked Stay a, b: a.dock = b.dock and a.slot overlaps b.slot [I1 integrity]", "plain": "Two docked ships never share a dock at the same time.", "cmd": "always"}], "stay": {"ship": {"name": "Marigold", "length": 80, "cargo": "food"}, "dock": "A", "slot": [10, 12], "status": "docked"}, "ask": "Which rule closes the hole? Pick one and run the checker.", "options": [{"key": "start", "cmd": "land", "text": "requires no docked Stay s: s has same dock and s.slot.start = slot.start else dock_taken [R3 integrity]", "plain": "No docked ship at that dock starts at the same time.", "result": {"proved": 37, "errors": [{"code": "P3", "msg": "I1 can be broken by land"}], "tests": [{"say": "A ship asks for dock A from 11:00 to 13:00", "want": ["dock_taken"], "got": []}, {"say": "A ship asks for dock A from 12:00 to 14:00", "want": [], "got": []}]}, "tip": "Not enough. A ship that arrives at 11:00 starts at another time, so the rule lets it in and the ships still crash."}, {"key": "overlap", "cmd": "land", "text": "requires no docked Stay s: s has same dock and s.slot overlaps slot else dock_taken [R3 integrity]", "plain": "The dock is free: no docked ship has it during any part of that time.", "result": {"proved": 38, "errors": [], "tests": [{"say": "A ship asks for dock A from 11:00 to 13:00", "want": ["dock_taken"], "got": ["dock_taken"]}, {"say": "A ship asks for dock A from 12:00 to 14:00", "want": [], "got": []}]}, "tip": "That is the rule. The promise is now proved for every ship, dock and time, not just the ones you tried."}, {"key": "any", "cmd": "land", "text": "requires no docked Stay s: s has same dock else dock_taken [R3 integrity]", "plain": "No docked ship has that dock, at any time.", "result": {"proved": 38, "errors": [], "tests": [{"say": "A ship asks for dock A from 11:00 to 13:00", "want": ["dock_taken"], "got": ["dock_taken"]}, {"say": "A ship asks for dock A from 12:00 to 14:00", "want": [], "got": ["dock_taken"]}]}, "tip": "Too strict. The promise is safe, but a ship that comes after Marigold leaves is turned away too. The proof cannot see that. The example can."}]}]}, {"id": "l5", "title": "Let the law win", "idea": "Ranks and exceptions", "intro": "It is 03:00 and a medicine ship is turned away: closed. But by law medicine must get in. Every rule has a rank, and a law outranks an opening hour.", "learn": "An exception is written down with “unless”, and it may only point to a rule of the same or a higher rank.", "steps": [{"kind": "pick", "ranks": true, "show": [{"id": "R4", "text": "requires minute(slot.start) ≥ open_from else closed [R4 business]", "plain": "The ship arrives at 06:00 or later, when the station is open.", "cmd": "land"}, {"id": "M1", "text": "then when ship.cargo is medicine, emits medics.called(id) [M1 mandatory] ", "plain": "By law, a ship with medicine gets in: the medics are called.", "cmd": "land"}], "scene": {"ship": {"name": "Aspirina", "length": 90, "cargo": "medicine"}, "dock": "A", "slot": [3, 5]}, "ask": "How do you let medicine in at night?", "options": [{"key": "retire", "text": "retire R4", "plain": "Delete the opening hours.", "result": {"proved": 38, "errors": [], "tests": [{"say": "Medicine arrives at 03:00", "want": [], "got": []}, {"say": "Food arrives at 03:00", "want": ["closed"], "got": []}]}, "tip": "Medicine gets in, but so does everybody else at 03:00. The food example catches it."}, {"key": "unless", "cmd": "land", "text": "requires minute(slot.start) ≥ open_from unless M1 else closed [R4 business]", "plain": "The ship arrives at 06:00 or later, except where law M1 applies.", "result": {"proved": 38, "errors": [], "tests": [{"say": "Medicine arrives at 03:00", "want": [], "got": []}, {"say": "Food arrives at 03:00", "want": ["closed"], "got": ["closed"]}]}, "tip": "One named exception. A higher rank (mandatory) limits a lower one (business), and everyone can see it in the rule itself."}, {"key": "low", "cmd": "land", "text": "then when ship.cargo is medicine, emits medics.called(id) [M1 technical] ", "plain": "Add “unless M1” to R4, and make M1 a technical rule so it is easy to change.", "result": {"proved": 38, "errors": [{"code": "U3", "msg": "R4 (business) unless M1 (technical): an exception must have the same or a higher rank"}], "tests": [{"say": "Medicine arrives at 03:00", "want": [], "got": []}, {"say": "Food arrives at 03:00", "want": ["closed"], "got": ["closed"]}]}, "tip": "A technical rule is the lowest rank. It may not switch off a business rule, so the checker refuses."}]}, {"kind": "judge", "ranks": true, "show": [{"id": "R1", "text": "requires ship.length ≤ dock.length else too_long [R1]", "plain": "The ship is not longer than the dock.", "cmd": "land"}, {"id": "R2", "text": "refuses ship.cargo is explosives as explosives [R2 mandatory]", "plain": "No ship with explosives.", "cmd": "land"}, {"id": "R4", "text": "requires minute(slot.start) ≥ open_from unless M1 else closed [R4 business]", "plain": "The ship arrives at 06:00 or later, except where law M1 applies.", "cmd": "land"}, {"id": "M1", "text": "then when ship.cargo is medicine, emits medics.called(id) [M1 mandatory] ", "plain": "By law, a ship with medicine gets in: the medics are called.", "cmd": "land"}], "asks": [{"ship": {"name": "Aspirina", "length": 90, "cargo": "medicine"}, "dock": "A", "slot": [3, 5], "say": "Bandages and cough syrup.", "tip": "It is before 06:00, but M1 applies, so R4 steps aside.", "stays": [], "rules": []}, {"ship": {"name": "Night Snack", "length": 90, "cargo": "food"}, "dock": "A", "slot": [3, 5], "say": "Pizza is medicine too, right?", "tip": "M1 is only about medicine. For food, R4 still asks for 06:00 or later.", "stays": [], "rules": ["R4"]}, {"ship": {"name": "Jumbo Pharma", "length": 160, "cargo": "medicine"}, "dock": "A", "slot": [3, 5], "say": "The biggest pharmacy in space.", "tip": "The exception is only in R4. A ship of 160 m still does not fit in 100 m.", "stays": [], "rules": ["R1"]}]}]}, {"id": "l6", "title": "Prove every command", "idea": "Proof", "intro": "A new command: move a docked ship to another dock. The rules for landing do not apply to it. The promises do, because they hold for every command.", "learn": "Every command must keep every promise. The checker tries them all, so you do not have to.", "steps": [{"kind": "predict", "show": [{"id": "V3", "text": "requires stay.status is docked else not_docked [V3]", "plain": "The ship is still docked.", "cmd": "move"}, {"id": "V4", "text": "then stay.dock becomes dock [V4] ", "plain": "A moved ship lies at the new dock.", "cmd": "move"}], "ask": "With only these two rules, which promises can “move” break? Tap them.", "options": [{"id": "I1", "text": "no two docked Stay a, b: a.dock = b.dock and a.slot overlaps b.slot [I1 integrity]", "plain": "Two docked ships never share a dock at the same time.", "cmd": "always"}, {"id": "I2", "text": "every docked Stay s: s.ship.length ≤ s.dock.length [I2]", "plain": "A docked ship always fits its dock.", "cmd": "always"}, {"id": "I3", "text": "every docked Stay s: s.ship.cargo is not explosives  [I3 mandatory]", "plain": "A docked ship never carries explosives.", "cmd": "always"}], "answer": ["I1", "I2"], "tips": {"I1": "A ship can move to a dock that is taken.", "I2": "A long ship can move from dock B (200 m) to dock A (100 m).", "I3": "I3 is safe. Moving does not change the cargo, and no ship with explosives could land in the first place."}}, {"kind": "build", "show": [{"id": "V3", "text": "requires stay.status is docked else not_docked [V3]", "plain": "The ship is still docked.", "cmd": "move"}, {"id": "V4", "text": "then stay.dock becomes dock [V4] ", "plain": "A moved ship lies at the new dock.", "cmd": "move"}, {"id": "I1", "text": "no two docked Stay a, b: a.dock = b.dock and a.slot overlaps b.slot [I1 integrity]", "plain": "Two docked ships never share a dock at the same time.", "cmd": "always"}, {"id": "I2", "text": "every docked Stay s: s.ship.length ≤ s.dock.length [I2]", "plain": "A docked ship always fits its dock.", "cmd": "always"}, {"id": "I3", "text": "every docked Stay s: s.ship.cargo is not explosives  [I3 mandatory]", "plain": "A docked ship never carries explosives.", "cmd": "always"}], "ask": "Add only the rules that “move” needs. Then run the checker.", "options": [{"id": "V5", "text": "refuses stay.ship.cargo is explosives as explosives [V5 mandatory]", "plain": "No ship with explosives.", "cmd": "move"}, {"id": "V1", "text": "requires stay.ship.length ≤ dock.length else too_long [V1]", "plain": "The ship is not longer than the new dock.", "cmd": "move"}, {"id": "V2", "text": "requires no docked Stay s: s ≠ stay and s has same dock and s.slot overlaps stay.slot else dock_taken [V2 integrity]", "plain": "The new dock is free: no other docked ship has it at the same time.", "cmd": "move"}], "results": {"": {"proved": 36, "errors": [{"code": "P3", "msg": "I1 can be broken by move"}, {"code": "P3", "msg": "I2 can be broken by move"}], "tests": []}, "V1": {"proved": 37, "errors": [{"code": "P3", "msg": "I1 can be broken by move"}], "tests": []}, "V2": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by move"}], "tests": []}, "V5": {"proved": 36, "errors": [{"code": "P3", "msg": "I1 can be broken by move"}, {"code": "P3", "msg": "I2 can be broken by move"}], "tests": []}, "V1+V2": {"proved": 38, "errors": [], "tests": []}, "V1+V5": {"proved": 37, "errors": [{"code": "P3", "msg": "I1 can be broken by move"}], "tests": []}, "V2+V5": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by move"}], "tests": []}, "V1+V2+V5": {"proved": 38, "errors": [], "tests": []}}, "best": "V1+V2", "extra": "Everything is proved, but V5 is one rule too many. I3 was already safe without it. A spec is as short as the proof allows: take V5 out.", "tip": "Two rules, and every promise is proved for every command.", "order": ["V1", "V2", "V5"]}]}, {"id": "l7", "title": "Change it with a story", "idea": "Increments", "intro": "The station grows, and so does the spec. A user story carries an increment: a small, exact change to the spec. The checker proves that nothing else breaks.", "learn": "A story changes the spec through an increment. Old promises are proved again before any code is built.", "steps": [{"kind": "build", "increment": true, "show": [{"id": "R1", "text": "requires ship.length ≤ dock.length else too_long [R1]", "plain": "The ship is not longer than the dock.", "cmd": "land"}, {"id": "V1", "text": "requires stay.ship.length ≤ dock.length else too_long [V1]", "plain": "The ship is not longer than the new dock.", "cmd": "move"}, {"id": "I2", "text": "every docked Stay s: s.ship.length ≤ s.dock.length [I2]", "plain": "A docked ship always fits its dock.", "cmd": "always"}], "story": "Ships may stick out up to 10 metres", "ask": "Pick the lines that belong in the increment for this story. Then run the checker.", "options": [{"id": "R1", "text": "set R1.requires to \"ship.length ≤ dock.length + 10\", was \"ship.length ≤ dock.length\"", "plain": "Landing: allow 10 metres extra."}, {"id": "retire", "text": "retire R1", "plain": "Landing: drop the length rule."}, {"id": "V1", "text": "set V1.requires to \"stay.ship.length ≤ dock.length + 10\", was \"stay.ship.length ≤ dock.length\"", "plain": "Moving: allow 10 metres extra."}, {"id": "I2", "text": "set I2.text to \"every docked Stay s: s.ship.length ≤ s.dock.length + 10\", was \"every docked Stay s: s.ship.length ≤ s.dock.length\"", "plain": "The promise: a docked ship sticks out 10 metres at most."}], "order": ["R1", "V1", "I2", "retire"], "results": {"": {"proved": 38, "errors": [], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": ["too_long"]}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "R1": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "V1": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by move"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": ["too_long"]}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "I2": {"proved": 38, "errors": [], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": ["too_long"]}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "retire": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}, "R1+V1": {"proved": 36, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}, {"code": "P3", "msg": "I2 can be broken by move"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "R1+I2": {"proved": 38, "errors": [], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "R1+retire": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}, "V1+I2": {"proved": 38, "errors": [], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": ["too_long"]}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "V1+retire": {"proved": 36, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}, {"code": "P3", "msg": "I2 can be broken by move"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}, "I2+retire": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}, "R1+V1+I2": {"proved": 38, "errors": [], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": ["too_long"]}]}, "R1+V1+retire": {"proved": 36, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}, {"code": "P3", "msg": "I2 can be broken by move"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}, "R1+I2+retire": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": ["too_long"]}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}, "V1+I2+retire": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}, "R1+V1+I2+retire": {"proved": 37, "errors": [{"code": "P3", "msg": "I2 can be broken by land"}], "tests": [{"say": "A ship of 110 m lands at dock A (100 m)", "want": [], "got": []}, {"say": "A docked ship of 110 m moves to dock A", "want": [], "got": []}, {"say": "A ship of 111 m asks for dock A", "want": ["too_long"], "got": []}]}}, "best": "R1+V1+I2", "tip": "Three lines, one story. Both commands and the promise now agree, and every other promise still holds."}]}], "docks": {"A": 100, "B": 200}, "heads": {"always": ["always true", "The promises of the station."], "land": ["land(new Stay id, known dock, known ship, slot)", "A ship asks to land. The dock and the ship must exist."], "move": ["move(known stay, known dock)", "A docked ship asks for another dock."], "depart": ["depart(known stay)", "A ship leaves."]}, "inc": "increment DOCK-7 for story \"Ships may stick out up to 10 metres\", based on 21be020e26e1\n  set R1.requires to \"ship.length ≤ dock.length + 10\", was \"ship.length ≤ dock.length\"\n  set V1.requires to \"stay.ship.length ≤ dock.length + 10\", was \"stay.ship.length ≤ dock.length\"\n  set I2.text to \"every docked Stay s: s.ship.length ≤ s.dock.length + 10\", was \"every docked Stay s: s.ship.length ≤ s.dock.length\"", "proved": 38, "provedAfter": 38};
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0');
+const KEY='fll-docking-desk';
+let save={done:0,plain:true};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const L=D.levels;
+let lv=0,st=0,at=0,sel=new Set(),solved=false,tries=0,msg=null,shown=false,pick={dock:'B',h:14};
+const level=()=>L[lv], step=()=>level().steps[st];
+
+/* ---------------------------------------------------------------- the picture */
+const M=1.7, HUB=690, Y={A:98,B:246}, WAIT={x:16,y:172};
+const COL={food:['#f0a044','#c87526'],passengers:['#7fc9c4','#4c9a98'],medicine:['#fdf6e8','#cdc6b4'],explosives:['#6b4358','#472a3b']};
+function shipSvg(s){
+  const n=s.length*M,[c,d]=COL[s.cargo],hull=`M14,-19 H${n-44} Q${n-8},-17 ${n},0 Q${n-8},17 ${n-44},19 H14 Q4,0 14,-19Z`;
+  let g='';const a=26,b=n-56;
+  const k=Math.max(1,Math.floor((b-a)/24)),w=(b-a)/k;
+  for(let i=0;i<k;i++){const x=a+w*i+w/2;
+    if(s.cargo==='food')g+=`<circle cx="${x}" cy="-19" r="9" fill="#e2503a"/><path d="M${x-4},-27 l4,3 4,-3" stroke="#2f7a4b" stroke-width="3" fill="none"/>`;
+    if(s.cargo==='passengers')g+=`<circle cx="${x}" cy="-3" r="7" fill="#0c3436"/><circle cx="${x}" cy="-1" r="4" fill="${['#ffd9a8','#b8e39a','#f3a6b8'][i%3]}"/>`;
+    if(s.cargo==='explosives')g+=`<circle cx="${x}" cy="-23" r="9" fill="#1c1420"/><path d="M${x+5},-30 q4,-6 8,-3" stroke="#f8edd6" stroke-width="2" fill="none"/><circle cx="${x+13}" cy="-33" r="3" fill="#ff8061"/>`}
+  const mid=(a+b)/2;
+  const cargo=s.cargo==='food'?`<g>${g}</g><path d="${hull}" fill="${c}"/>`:s.cargo==='explosives'?`${g}<path d="${hull}" fill="${c}"/>`:`<path d="${hull}" fill="${c}"/>`;
+  const over=s.cargo==='passengers'?g:s.cargo==='medicine'?`<path d="M${mid-5},-13 h10 v8 h8 v10 h-8 v8 h-10 v-8 h-8 v-10 h8z" fill="#1c8c84"/>`:
+    s.cargo==='explosives'?Array.from({length:Math.floor((b-a)/22)},(_,i)=>`<path d="M${a+i*22},8 l8,-14 h9 l-8,14z" fill="#ffb400"/>`).join(''):`<rect x="${a}" y="-4" width="${b-a}" height="6" rx="3" fill="#fdf6e8" opacity=".75"/>`;
+  return `<path class="flame" d="M2,-9 L-24,0 L2,9Z" fill="#ff8061"/><path class="flame" d="M2,-5 L-12,0 L2,5Z" fill="#ffe3a3"/>
+   <path d="M12,-15 L-2,-30 H12 L36,-17Z M12,15 L-2,30 H12 L36,17Z" fill="${d}"/><rect x="-2" y="-12" width="14" height="24" rx="4" fill="#33494b"/>
+   ${cargo}<path d="M10,6 H${n-9} Q${n-24},18 ${n-44},19 H14 Q10,14 10,6Z" fill="${d}"/>${over}
+   <circle cx="${n-32}" cy="-6" r="13" fill="#0c3436"/><circle cx="${n-32}" cy="-2" r="8.5" fill="#a5d98a"/><circle cx="${n-35}" cy="-4" r="2.6" fill="#fff"/><circle cx="${n-28}" cy="-4" r="2.6" fill="#fff"/><circle cx="${n-34}" cy="-4" r="1.3" fill="#111"/><circle cx="${n-27}" cy="-4" r="1.3" fill="#111"/><path d="M${n-41},-13 a13,13 0 0 1 10,-5" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>`;
+}
+const berth=(d,s)=>({x:HUB-s.length*M,y:Y[d]});
+const pos=p=>`translate(${p.x}px,${p.y}px)`;
+function arm(d){
+  const w=D.docks[d]*M,x=HUB-w,y=Y[d];let t='';
+  for(let i=x+8;i<HUB-10;i+=22)t+=`<path d="M${i},${y-46} l11,10 11,-10" stroke="#b9a988" stroke-width="3" fill="none"/>`;
+  return `<rect x="${x}" y="${y-50}" width="${w+10}" height="5" fill="#f8edd6"/><rect x="${x}" y="${y-37}" width="${w+10}" height="5" fill="#d9caa6"/>${t}
+   <path d="M${x},${y-50} v84" stroke="#ff8061" stroke-width="5"/><path d="M${x-7},${y+34} h14" stroke="#ff8061" stroke-width="5"/><circle cx="${x}" cy="${y-52}" r="6" fill="#ffe3a3"/>`;
+}
+const stars=Array.from({length:46},(_,i)=>`<circle cx="${(i*i*37+i*211)%800}" cy="${(i*i*53+i*89)%340}" r="${i%5?1.2:2.2}" fill="#f8edd6" opacity="${.35+i%4*.18}"/>`).join('');
+function scene(o){ /* o: {docked:[{ship,dock}], coming:ship|null, clock} */
+  const label=(d,t)=>`<span class="tagl" style="right:${100-(HUB-D.docks[d]*M-12)/8}%;top:${(Y[d]-(d==='A'?54:0))/3.4}%">${esc(t)}</span>`;
+  $('#scene').innerHTML=`<svg viewBox="0 0 800 340" role="img" aria-label="${esc(alt(o))}">
+   <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#052224"/><stop offset="1" stop-color="#135a58"/></linearGradient>
+   <linearGradient id="pl" x2="1" y2="1"><stop stop-color="#ffa27f"/><stop offset="1" stop-color="#d9553c"/></linearGradient>
+   <linearGradient id="hub" x2="1"><stop stop-color="#fdf3dd"/><stop offset="1" stop-color="#cdbb94"/></linearGradient></defs>
+   <rect width="800" height="340" fill="url(#sky)"/>${stars}
+   <circle cx="150" cy="400" r="190" fill="url(#pl)"/><path d="M-20,330 q90,-40 190,-8 t170,40" stroke="#ffc0a2" stroke-width="12" fill="none" opacity=".45"/><circle cx="90" cy="262" r="13" fill="#d9553c" opacity=".5"/><circle cx="205" cy="286" r="20" fill="#d9553c" opacity=".45"/>
+   ${arm('A')}${arm('B')}
+   <path d="M690,20 q0,-12 14,-12 H800 V332 H704 q-14,0 -14,-12Z" fill="url(#hub)"/><path d="M690,${Y.A-30} h26 v60 h-26z M690,${Y.B-30} h26 v60 h-26z" fill="#33494b"/>
+   ${[60,140,172,204,300].map((y,i)=>`<circle cx="762" cy="${y}" r="12" fill="${i%2?'#ffe3a3':'#0c3436'}"/><circle cx="762" cy="${y}" r="12" fill="none" stroke="#b9a988" stroke-width="4"/>`).join('')}
+   ${o.docked.map(s=>`<g class="mv" data-n="${esc(s.ship.name)}" style="transform:${pos(berth(s.dock,s.ship))}">${shipSvg(s.ship).replace(/<path class="flame"[^>]*>/g,'')}</g>`).join('')}
+   ${o.coming?`<g class="mv" id="coming" style="transform:${pos(WAIT)}">${shipSvg(o.coming)}</g>`:''}<g id="fx"></g></svg>
+   ${label('A','Dock A, 100 m')}${label('B','Dock B, 200 m')}
+   ${o.coming?`<span class="tagl" id="cl" style="left:2%;top:33%">${esc(o.coming.name)}, ${o.coming.length} m</span>`:''}
+   ${o.clock!=null?`<span class="tagl clock">${time(o.clock)}</span>`:''}`;
+}
+const alt=o=>`Space station with dock A (100 m) and dock B (200 m). ${o.docked.map(s=>`${s.ship.name} is at dock ${s.dock}.`).join(' ')} ${o.coming?`${o.coming.name}, ${o.coming.length} m, is waiting.`:''}`;
+function fly(to,out){const g=$('#coming');if(!g)return;const l=$('#cl');if(l)l.remove();g.classList.toggle('out',!!out);
+  if(!out)setTimeout(()=>g.querySelectorAll('.flame').forEach(f=>f.remove()),1050);g.getBoundingClientRect();g.style.transform=to}
+const land=(s,d)=>fly(pos(berth(d,s)));
+const away=()=>fly(`translate(-60px,-90px) rotate(-24deg) translateX(-420px)`,true);
+function boom(d,s){const p=berth(d,s),x=HUB-60,y=p.y;
+  const spikes=(r,q)=>Array.from({length:20},(_,i)=>{const a=i*Math.PI/10,z=i%2?r:q;return (i?'L':'M')+(x+Math.cos(a)*z).toFixed(1)+','+(y+Math.sin(a)*z).toFixed(1)}).join('')+'Z';
+  setTimeout(()=>{$('#fx').innerHTML=`<path class="boom" d="${spikes(46,86)}" fill="#ff8061"/><path class="boom" d="${spikes(28,54)}" fill="#ffe3a3"/>`;$('#scene').classList.add('shake')},matchMedia('(prefers-reduced-motion:reduce)').matches?0:900)}
+const overlap=(a,b)=>a[0]<b[1]&&b[0]<a[1];
+const there=(stays,slot)=>stays.filter(s=>s.status==='docked'&&overlap(s.slot,slot));
+
+/* ---------------------------------------------------------------- the spec as text */
+const KW=/\b(requires|refuses|then|create|becomes|has same|else|as|when|unless|emits|every|no two|some|is not|is|and|overlaps|retire|set|to|was)\b/g;
+const RANK={integrity:'invariant'};
+function fll(t){ /* the point first; the reason, id and rank on their own line */
+  const m=/^(.*?)(?: ((?:else|as) \w+))? \[(\w+)(?: (\w+))?\]$/.exec(t);
+  if(m)return `<span class="fll">${esc(m[1]).replace(KW,'<span class="k">$1</span>')}</span><span class="fll tail">${m[2]?esc(m[2]).replace(KW,'<span class="k">$1</span>')+' ':''}[${m[3]}${m[4]?` <span class="rk ${RANK[m[4]]||m[4]}">${m[4]}</span>`:''}]</span>`;
+  const parts=t.split(/(\b(?:mandatory|invariant|business|functional|technical)\b)/);let seen=false;
+  return `<span class="fll">${parts.map(p=>{if(/^(mandatory|invariant|business|functional|technical)$/.test(p)&&!seen){seen=true;return `<span class="rk ${p}">${p}</span>`}
+    return esc(p).replace(KW,'<span class="k">$1</span>')}).join('')}</span>`;
+}
+function ruleHtml(r,o={}){
+  const inner=`${fll(r.text)}${r.plain?`<span class="pl">${esc(r.plain)}</span>`:''}${o.ev?`<span class="ev ${o.ev.t?'t':'f'}">${esc(o.ev.s)}</span>`:''}`;
+  return o.tap?`<button class="rule" ${o.radio?'role="radio" aria-checked':'aria-pressed'}="${sel.has(o.key)}" data-k="${esc(o.key)}" ${solved?'disabled':''}>${inner}</button>`:`<div class="rule">${inner}</div>`;
+}
+/* what a condition says about this ship, in numbers */
+function evidence(id,q){
+  const l=q.ship.length,dk=D.docks[q.dock],on=q.rules.includes(id);
+  const say=(s,bad=on)=>({t:bad,s:`${s}: ${bad?'broken':'fine'}`});
+  if(id==='R1')return say(on?`${l} is not ≤ ${dk}`:`${l} ≤ ${dk}`);
+  if(id==='R2')return say(`cargo is ${q.ship.cargo}`);
+  if(id==='R4'){const early=q.slot[0]<6;return early&&!on?{t:false,s:`${time(q.slot[0])} is not ≥ 06:00, but M1 applies: fine`}:say(on?`${time(q.slot[0])} is not ≥ 06:00`:`${time(q.slot[0])} ≥ 06:00`)}
+  if(id==='R3'){const s=there(q.stays,q.slot).find(s=>s.dock===q.dock);return say(s?`${s.ship.name} is docked there ${time(s.slot[0])} to ${time(s.slot[1])}`:'no docked ship there at that time')}
+  if(id==='M1')return {t:false,s:q.ship.cargo==='medicine'?'medicine: this law applies':'no medicine: this law does not apply'};
+  return null;
+}
+const judgeable=r=>/^(requires|refuses) /.test(r.text);
+
+/* ---------------------------------------------------------------- panels */
+function ticket(s,dock,slot,quote){
+  return `<div class="ticket"><h2>${esc(s.name)} asks to land</h2>${quote?`<q>${esc(quote)}</q>`:''}<dl class="facts"><div><dt>Length</dt><dd>${s.length} m</dd></div><div><dt>Cargo</dt><dd>${esc(s.cargo)}</dd></div><div><dt>Dock</dt><dd>${esc(dock)} (${D.docks[dock]} m)</dd></div><div><dt>Time</dt><dd>${time(slot[0])} to ${time(slot[1])}</dd></div></dl></div>`;
+}
+function board(stays,fresh){
+  const a=6,b=18,pc=h=>(h-a)/(b-a)*100;
+  const bar=(s,c)=>`<div class="row"><div class="bar ${c}${s.slot[1]>13?' flip':''}" style="left:${pc(s.slot[0])}%;width:${pc(s.slot[1])-pc(s.slot[0])}%"><span>${esc(s.ship.name)}${c==='left'?', left':c==='new'?' asks':''}</span></div></div>`;
+  return `<div class="board"><h2>Dock board</h2>${Object.keys(D.docks).map(d=>`<div class="lane"><span>Dock ${d}</span><div class="track">${stays.filter(s=>s.dock===d).map(s=>bar(s,s.status==='left'?'left':'')).join('')}${fresh&&fresh.dock===d?bar(fresh,'new'):''}</div></div>`).join('')}
+  <div class="hours" aria-hidden="true">${[6,9,12,15,18].map(h=>`<span style="left:${pc(h)}%">${time(h)}</span>`).join('')}</div></div>`;
+}
+const ROBOT=mood=>`<svg viewBox="0 0 46 46" width="46" height="46" aria-hidden="true"><path d="M23,3 v7" stroke="#f8edd6" stroke-width="3"/><circle cx="23" cy="4" r="3.5" fill="${mood?'#7fe0ae':'#ff8061'}"/><rect x="4" y="10" width="38" height="30" rx="9" fill="#f8edd6"/><path d="M4,30 h38 v1 a9,9 0 0 1 -9,9 h-20 a9,9 0 0 1 -9,-9z" fill="#cdbb94"/><rect x="9" y="15" width="28" height="12" rx="6" fill="#0c3436"/><circle cx="17" cy="21" r="3.4" fill="${mood?'#7fe0ae':'#ff8061'}"/><circle cx="29" cy="21" r="3.4" fill="${mood?'#7fe0ae':'#ff8061'}"/>${mood?'<path d="M16,32 q7,6 14,0" stroke="#10292b" stroke-width="2.5" fill="none"/>':'<path d="M17,34 h12" stroke="#10292b" stroke-width="2.5"/>'}</svg>`;
+function checker(r){ /* fllc's own findings */
+  const got=t=>t.got.length?'rejected: '+t.got.join(', '):'let in', want=t=>t.want.length?'rejected: '+t.want.join(', '):'let in';
+  return `<ul><li class="y">${r.proved} facts proved</li>${r.errors.map(e=>`<li class="n">${esc(e.msg)}</li>`).join('')}${r.tests.map(t=>{const ok=t.got.join()===t.want.join();return `<li class="${ok?'y':'n'}">Example: ${esc(t.say)}: ${ok?esc(got(t)):`${esc(got(t))}, but it should be ${esc(want(t))}`}</li>`}).join('')}</ul>`;
+}
+const clean=r=>!r.blocked&&!r.errors.length&&r.tests.every(t=>t.got.join()===t.want.join());
+
+/* ---------------------------------------------------------------- drawing one moment of the game */
+function draw(fresh){
+  const v=level(),s=step(),q=s.asks&&s.asks[at];
+  $('#game').hidden=false;$('#end').hidden=true;
+  $('#title').textContent=`Level ${lv+1}: ${v.title}`;$('#intro').textContent=v.intro;
+  $('#dots').innerHTML=L.map((x,i)=>`<li><button class="${i<save.done?'done':''}" data-l="${i}" ${i===lv?'aria-current="step"':''} ${i>save.done?'disabled':''} aria-label="Level ${i+1}: ${esc(x.title)}${i<save.done?', done':i>save.done?', locked':''}"><span>${i+1}</span></button></li>`).join('');
+  // left column: the picture is only redrawn for a new situation, so that ships keep flying
+  if(fresh)setScene(s,q);
+  let info='';
+  if(s.kind==='judge'){
+    info=q.depart?`<div class="ticket"><h2>${esc(q.depart)} departs</h2><q>${esc(q.say)}</q></div>`:ticket(q.ship,q.dock,q.slot,q.say);
+    if(s.board)info+=board(q.stays.map(x=>solved&&x.ship.name===q.depart?{...x,status:'left'}:x).concat(solved&&!q.depart&&!q.rules.length?[{ship:q.ship,dock:q.dock,slot:q.slot,status:'docked'}]:[]),!solved&&!q.depart?{ship:q.ship,dock:q.dock,slot:q.slot}:null);
+  }
+  if(s.kind==='crash')info=board([s.stay],{ship:s.ship,dock:pick.dock,slot:[pick.h,pick.h+2]});
+  if(s.kind==='pick'&&s.stay)info=board([s.stay]);
+  if(s.kind==='pick'&&s.scene)info=ticket(s.scene.ship,s.scene.dock,s.scene.slot,'Cough syrup. It is urgent.');
+  if(s.story)info=`<div class="ticket"><h2>Story DOCK-7: ${esc(s.story)}</h2><q>As a captain of a slightly long ship, I want to dock with my tail out, so that I need no bigger dock.</q></div>`;
+  $('#info').innerHTML=info;
+  // right column: the spec
+  let h=`<div class="phead"><h2>${s.kind==='build'&&s.increment?'The spec now':'The spec'}</h2><button class="plainb" id="plain">${save.plain?'Hide the plain words':'Show plain words'}</button></div>`;
+  if(s.ranks)h+=`<div class="ladder">Strongest first: ${['mandatory','integrity','business','functional','technical'].map(r=>`<span class="rk ${RANK[r]||r}">${r}</span>`).join('')} <span>No label means functional.</span></div>`;
+  const tapRules=s.kind==='judge'&&!q.depart;
+  let head='';h+=s.show.map(r=>{const c=r.cmd!==head&&D.heads[r.cmd];head=r.cmd;return (c?`<div class="cmdh"><span class="fll">${esc(c[0]).replace(/\b(new|known)\b/g,'<span class="k">$1</span>')}</span><span class="pl">${esc(c[1])}</span></div>`:'')+ruleHtml(r,{tap:tapRules&&judgeable(r),key:r.id,ev:tapRules&&shown?evidence(r.id,q):null})}).join('');
+  if(s.options){
+    h+=`<p class="sub">${esc(s.ask)}</p>`+(s.increment?`<div class="fll incr">increment DOCK-7 for story “${esc(s.story)}”</div>`:'');
+    h+=`<div class="desk" style="gap:10px" ${s.kind==='pick'?`role="radiogroup" aria-label="${esc(s.ask)}"`:''}>${s.options.map(o=>ruleHtml(o,{tap:true,radio:s.kind==='pick',key:o.key||o.id})).join('')}</div>`;
+  }
+  if(s.kind==='crash')h+=`<p class="sub">${esc(s.ask)}</p>`;
+  $('#paper').innerHTML=h;$('#paper').classList.toggle('noplain',!save.plain);
+  // action bar
+  const box=$('#say');box.hidden=!msg;
+  box.scrollTop=0;if(msg)box.innerHTML=`${ROBOT(msg.ok)}<div><h2>${esc(msg.h)}</h2>${msg.html||''}${msg.p?`<p>${esc(msg.p)}</p>`:''}</div>`;
+  let g='';
+  if(solved)g=`<div class="go"><button class="btn" id="next">${nextLabel()}</button></div>`;
+  else if(s.kind==='judge')g=q.depart?'<div class="go"><button class="btn" id="do">Let it go</button></div>':`<div class="go"><button class="btn" id="do">${sel.size?`Turn away for ${sel.size===1?'1 reason':sel.size+' reasons'}`:'Let it land'}</button></div>`;
+  else if(s.kind==='crash')g=`<div class="view"><div class="pickt"><b>Dock</b><div class="seg">${Object.keys(D.docks).map(d=>`<button data-d="${d}" aria-pressed="${pick.dock===d}">${d}</button>`).join('')}</div><label for="hour"><b>Time</b></label><div><span id="hl">${time(pick.h)} to ${time(pick.h+2)}</span><input type="range" id="hour" min="6" max="16" value="${pick.h}"></div></div><div class="go"><button class="btn" id="do">Send Trouble in</button></div></div>`;
+  else if(s.kind==='predict')g='<div class="go"><button class="btn" id="do">Check my guess</button></div>';
+  else g=`<div class="go"><button class="btn" id="do">Run the checker</button></div>`;
+  $('#go').innerHTML=g;
+}
+function setScene(s,q){
+  $('#scene').classList.remove('shake');
+  if(s.kind==='judge'&&q.depart)return scene({docked:q.stays.filter(x=>x.ship.name===q.depart),clock:11});
+  if(s.kind==='judge')return scene({docked:there(q.stays,q.slot),coming:q.ship,clock:q.slot[0]});
+  if(s.kind==='crash')return scene({docked:there([s.stay],[pick.h,pick.h+2]),coming:s.ship,clock:pick.h});
+  if(s.kind==='pick'&&s.stay)return scene({docked:[s.stay],coming:{name:'Trouble',length:60,cargo:'food'},clock:11});
+  if(s.kind==='pick')return scene({docked:[],coming:s.scene.ship,clock:s.scene.slot[0]});
+  if(s.increment)return scene({docked:[],coming:{name:'Limo',length:110,cargo:'passengers'},clock:10});
+  scene({docked:[{ship:{name:'Marigold',length:80,cargo:'food'},dock:'A'},{ship:{name:'Jumbo',length:180,cargo:'passengers'},dock:'B'}],clock:10});
+}
+const lastItem=()=>!step().asks||at===step().asks.length-1, lastStep=()=>st===level().steps.length-1;
+const nextLabel=()=>!lastItem()?'Next ship':!lastStep()?'Continue':lv<L.length-1?`On to level ${lv+2}`:'Finish the shift';
+
+/* ---------------------------------------------------------------- playing */
+function win(h,p,html){solved=true;shown=true;msg={ok:true,h,p,html};
+  if(lastItem()&&lastStep()){msg.html=(msg.html||'')+(p?`<p>${esc(p)}</p>`:'');msg.p='';msg.html+=`<p style="margin-top:8px"><b>${esc(level().idea)}.</b> ${esc(level().learn)}</p>`;save.done=Math.max(save.done,lv+1);keep()}}
+function lose(h,p,html){tries++;msg={ok:false,h,p,html}}
+function act(){
+  const s=step(),q=s.asks&&s.asks[at];
+  if(s.kind==='judge'&&q.depart){win(`${q.depart} has left`,q.tip);const g=$(`#scene [data-n="${q.depart}"]`);if(g){g.classList.add('out');g.style.transform+=' translateX(-900px)'}}
+  else if(s.kind==='judge'){
+    const wrong=[...sel].filter(k=>!q.rules.includes(k)),miss=q.rules.filter(k=>!sel.has(k));
+    if(!wrong.length&&!miss.length){win(q.rules.length?`Turned away: ${q.rules.length===1?'1 reason':q.rules.length+' reasons'}`:'It lands safely',q.tip);q.rules.length?away():land(q.ship,q.dock)}
+    else if(wrong.length)lose(`This ship does not break ${wrong[0]}`,evidence(wrong[0],q).s.replace(/: fine$/,', so that is fine')+'. Take another look.');
+    else if(tries||!sel.size&&q.rules.length===1)lose(`Look at ${miss[0]} again`,`Fill in the numbers: ${evidence(miss[0],q).s.replace(/: broken$/,'')}.`);
+    else lose(sel.size?'There is another reason':'Not so fast','This ship breaks at least one more line. Check each one.');
+  }
+  else if(s.kind==='crash'){
+    setScene(s);land(s.ship,pick.dock);
+    if(s.grid[pick.dock+pick.h]){boom(pick.dock,s.ship);win('Crash! You broke the promise','No rule stopped Trouble, so two ships had dock A at the same time. The checker finds a case like this in under a second. Your turn to fix it.')}
+    else lose('No crash this time',pick.dock==='A'?'The two times do not overlap. Let them.':'Dock B is empty. Marigold is at dock A.');
+  }
+  else if(s.kind==='predict'){
+    const got=[...sel].sort().join(),want=s.answer.join(),list=`<ul>${s.options.map(o=>`<li class="${s.answer.includes(o.id)?'n':'y'}">${esc(s.tips[o.id])}</li>`).join('')}</ul>`;
+    if(got===want)win('Exactly what the checker says','',list);
+    else if(sel.has('I3'))lose('I3 is safe',s.tips.I3.replace('I3 is safe. ',''));
+    else lose(sel.size?'There is one more':'It can break some','Think of a long ship at dock B, and of a dock that is already taken.');
+  }
+  else if(s.kind==='pick'){
+    if(!sel.size)return lose('Pick one first','Tap one of the three options.');
+    const o=s.options.find(o=>sel.has(o.key)),ok=clean(o.result);
+    if(ok){win('The checker agrees',o.tip,checker(o.result));s.stay?away():land(s.scene.ship,s.scene.dock)}else lose(o.result.errors.length?'The checker says no':'Proved, but an example fails',o.tip,checker(o.result));
+  }
+  else if(s.kind==='build'){
+    const k=s.order.filter(i=>sel.has(i)).join('+'),r=s.results[k];
+    if(k===s.best){win('The checker agrees',s.tip,checker(r));if(s.increment)land({length:110},'A')}
+    else lose(!r.errors.length?(clean(r)?'Proved, but too much':'Proved, but the story is not done'):'The checker says no',hint(s,r),checker(r));
+  }
+}
+function hint(s,r){
+  if(!s.increment)return clean(r)?s.extra:'“Move” can still break a promise. Which rule would stop it?';
+  if(sel.has('retire'))return 'Without R1 a ship of any length can land. That is far more than the story asks for.';
+  if(r.errors.length)return 'The rules now let a longer ship in, but I2 still promises that every ship fits exactly. A promise can change too, as long as the story says so.';
+  return 'No promise breaks, but look at the examples: the story asks for more. Ships can land and move.';
+}
+function reset(){sel=new Set();solved=false;tries=0;msg=null;shown=false}
+function next(){
+  if(!lastItem())at++;else if(!lastStep()){st++;at=0}else if(lv<L.length-1)return go(lv+1);else return finish();
+  reset();draw(true);if(at===0)top_();else focusTitle();
+}
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+const top_=()=>{$('#title').focus({preventScroll:true});scrollTo({top:0,behavior:calm()})};
+const focusTitle=()=>{$('#title').focus({preventScroll:true});if(innerWidth<960)$('#scene').scrollIntoView({block:'start',behavior:calm()})};
+function go(i){lv=i;st=at=0;pick={dock:'B',h:14};reset();history.replaceState(null,'','#level-'+(i+1));draw(true);top_()}
+function finish(){
+  $('#game').hidden=true;$('#end').hidden=false;history.replaceState(null,'','#done');
+  $('#title').textContent='You can read FLL now';$('#intro').textContent='The night shift takes over. Here is what you used at the docking desk.';
+  $('#dots').innerHTML=L.map((x,i)=>`<li><button class="done" data-l="${i}" aria-label="Level ${i+1}: ${esc(x.title)}, done"><span>${i+1}</span></button></li>`).join('');
+  $('#end').innerHTML=`<ol>${L.map((x,i)=>`<li><b>${i+1}</b><div><h2>${esc(x.idea)}</h2><p class="m">${esc(x.learn)}</p></div></li>`).join('')}</ol>
+   <div class="go"><a class="btn" href="../viz/#docking-rules">Open the station’s full spec</a><a class="btn o" href="../">What FLL is for</a></div>
+   <p class="m">The full spec has every rule you met, as it was before your last story, with ${D.proved} facts proved. In the first line of a command, <code>new</code> means the id may not exist yet, and <code>known</code> means the thing must exist.</p>`;
+  top_();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.l!=null)return go(+b.dataset.l);
+  if(b.dataset.k!=null){const k=b.dataset.k;if(step().kind==='pick')sel=new Set([k]);else sel.has(k)?sel.delete(k):sel.add(k);msg=null;draw();return refocus(`[data-k="${k}"]`)}
+  if(b.dataset.d){pick.dock=b.dataset.d;msg=null;setScene(step());draw();return refocus(`[data-d="${b.dataset.d}"]`)}
+  if(b.id==='plain'){save.plain=!save.plain;keep();draw();return refocus('#plain')}
+  if(b.id==='do'){act();draw();return refocus(solved?'#next':'#do')}
+  if(b.id==='next')next();
+});
+const refocus=s=>{const x=$(s);if(x)x.focus({preventScroll:true})};
+document.addEventListener('keydown',e=>{const r=e.target.closest('[role=radio]');if(!r||!/^Arrow/.test(e.key))return;e.preventDefault();
+  const all=[...r.parentNode.children],n=all[(all.indexOf(r)+(/Down|Right/.test(e.key)?1:all.length-1))%all.length];n.click()});
+document.addEventListener('input',e=>{if(e.target.id!=='hour')return;pick.h=+e.target.value;msg=null;$('#say').hidden=true;$('#hl').textContent=`${time(pick.h)} to ${time(pick.h+2)}`;setScene(step());
+  $('#info').innerHTML=board([step().stay],{ship:step().ship,dock:pick.dock,slot:[pick.h,pick.h+2]})});
+function route(){const h=location.hash;const m=/^#level-(\d)$/.exec(h);
+  if(h==='#done'&&save.done>=L.length)return finish();
+  go(m&&m[1]-1<=save.done&&L[m[1]-1]?m[1]-1:Math.min(save.done,L.length-1))}
+addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>

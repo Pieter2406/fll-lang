@@ -1,0 +1,10 @@
+"""What gaps.py is made of: the cases that a story most easily forgets. Each file only uses the ones above it.
+
+  worlds      small made-up worlds, in which commands are played by plain calculation (../reference.py)
+  looks       what the rules of a command look at, count and keep, read from their texts
+  telling     a case in words
+  cases       what every question starts from: what each command reads and sets, before and after the story
+  beside      a field that other commands leave alone, or that one command sets and uses
+  sequences   commands one after the other
+  single      one command by itself: what it does, refuses and lets through
+"""

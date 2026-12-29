@@ -1,0 +1,2 @@
+increment ROOM-15 for story "Too long is only a screen check", based on f704841c3e5c
+  set R7.rank to functional, was business

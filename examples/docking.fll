@@ -1,0 +1,50 @@
+context Docking
+uses Kernel.Time, Kernel.Templates
+# The space station of the tutorial game (site/game.html). Every verdict in the game comes from fllc on this spec.
+
+glossary
+  Dock: an arm of the station where one Ship at a time can lie.
+    length count
+  Ship: a vessel that asks for a Dock.
+    length count, cargo food | passengers | medicine | explosives
+  Stay: one Dock kept for one Ship during one slot.
+    dock Dock, ship Ship, slot period, status docked | left
+
+settings
+  open_from 06:00
+
+commands
+  add_dock(new Dock id, length)                                   # rejects duplicate_dock
+    then create Dock id with length                                          [D1]
+
+  register(new Ship id, length, cargo)                            # rejects duplicate_ship
+    then create Ship id with length, cargo                                   [S1]
+
+  land(new Stay id, known dock, known ship, slot)                 # rejects duplicate_stay, unknown_dock, unknown_ship
+    requires ship.length ≤ dock.length else too_long                         [R1]
+    refuses ship.cargo is explosives as explosives                           [R2 mandatory]
+    requires no docked Stay s: s has same dock and s.slot overlaps slot
+      else dock_taken                                                        [R3 integrity]
+    requires minute(slot.start) ≥ open_from unless M1 else closed            [R4 business]
+    requires slot.end > slot.start else no_time                              [R5]
+    then create Stay id with dock, ship, slot, status docked                 [R6]
+    then when ship.cargo is medicine, emits medics.called(id)                [M1 mandatory]
+
+  move(known stay, known dock)                                    # rejects unknown_stay, unknown_dock
+    requires stay.ship.length ≤ dock.length else too_long                    [V1]
+    requires no docked Stay s: s ≠ stay and s has same dock and s.slot overlaps stay.slot
+      else dock_taken                                                        [V2 integrity]
+    requires stay.status is docked else not_docked                           [V3]
+    then stay.dock becomes dock                                              [V4]
+
+  depart(known stay)                                              # rejects unknown_stay
+    requires stay.status is docked else not_docked                           [L1]
+    then stay.status becomes left                                            [L2]
+
+invariants
+  I1 integrity  no two docked Stay a, b: a.dock = b.dock and a.slot overlaps b.slot
+  I2 functional every docked Stay s: s.ship.length ≤ s.dock.length
+  I3 mandatory  every docked Stay s: s.ship.cargo is not explosives
+
+queries
+  board(dock) gives the docked Stays of dock, by start

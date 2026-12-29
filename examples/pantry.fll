@@ -1,0 +1,90 @@
+context Pantry
+uses Kernel.Person, Kernel.Time, Kernel.Templates
+# The pantry of a shared kitchen: what is in stock, the receipts that fill it, and the recipes and menus that empty it.
+# An example with most constructs of FLL in one file. Days are day numbers.
+
+glossary
+  Member: a Person listed in setting people, who shares the kitchen.
+    p is a Member means p in people
+  Product: something in the pantry, with how many there are and what one last cost.
+    count count, barcode optional text, price money, price_day date
+  Inbox: the place where receipts wait until somebody confirms them.
+    waiting count
+  Ticket: a receipt of a shop; a recent one waits, an old one is history at once.
+    key text fixed, status waiting | confirmed | history, day date
+  Recipe: a dish that somebody can cook, for a number of people; put away when nobody wants it now.
+    people count, away yes/no
+  Menu: what is cooked on one day, counted in quarters of a portion.
+    day date, quarters count, dishes count
+  Dish: one Recipe on one Menu.
+    menu Menu fixed, recipe Recipe fixed
+
+settings
+  people [ann, bob], max_waiting 20, history_days 14, max_people 40
+
+commands
+  tick_product(known product) by Member                             # one more was put in the pantry
+    then product.count becomes product.count + 1  [P1]
+
+  untick_product(known product) by Member                           # one was taken out
+    refuses product.count = 0 as none             [P2]
+    then product.count becomes product.count - 1  [P3]
+
+  scan(known product, code text) by Member
+    refuses some Product q: q.barcode = code and q ≠ product as other_product  [P4]
+    then product.barcode becomes code                                          [P5]
+
+  read_ticket(new Ticket id, key, day, known inbox) by Member
+    refuses some Ticket t: t has same key as seen                                         [T1]
+    refuses today - day ≤ history_days and inbox.waiting ≥ max_waiting as inbox_full      [T2]
+    then when today - day ≤ history_days, inbox.waiting becomes inbox.waiting + 1         [T3]
+    then when today - day ≤ history_days, create Ticket id with key, status waiting, day  [T4]
+    then when today - day > history_days, create Ticket id with key, status history, day  [T5]
+
+  confirm_ticket(known ticket, known inbox) by Member
+    requires ticket.status is waiting else not_waiting                                     [T6]
+    then ticket.status becomes confirmed; inbox.waiting becomes max(0, inbox.waiting - 1)  [T7]
+
+  receipt_price(known product, price money, day date) by Member
+    refuses day < product.price_day as older                         [T8]    # an old receipt never replaces a newer price
+    then product.price becomes price; product.price_day becomes day  [T9]
+
+  add_recipe(new Recipe id, people) by Member
+    then create Recipe id with people, away = no  [C1]
+
+  set_people(known recipe, people count) by Member
+    then recipe.people becomes people  [C2]
+
+  add_recipe, set_people
+    refuses people < 1 or people > max_people as silly_people  [C3]
+
+  put_away(known recipe) by Member
+    refuses recipe.away as away   [C4]
+    then recipe.away becomes yes  [C5]
+    undone by bring_back(recipe)  [C8]
+
+  bring_back(known recipe) by Member
+    requires recipe.away else not_away  [C6]
+    then recipe.away becomes no         [C7]
+
+  add_menu(new Menu id, day, quarters) by Member
+    refuses quarters < 1 as no_people                   [M1]
+    then create Menu id with day, quarters, dishes = 0  [M2]
+
+  add_dish(new Dish id, known menu, known recipe) by Member
+    refuses some Dish d: d has same menu and d has same recipe as twice         [M3]
+    refuses recipe.away as away                                                 [M4]
+    then create Dish id with menu, recipe; menu.dishes becomes menu.dishes + 1  [M5]
+
+invariants
+  I1 functional no two Ticket a, b: a.key = b.key
+  I2 functional no two Product a, b: a.barcode = b.barcode
+  I3 functional no two Dish a, b: a.menu = b.menu and a.recipe = b.recipe
+  I4 functional every Inbox b: b.waiting ≤ max_waiting
+  I5 functional every Recipe r: r.people ≥ 1 and r.people ≤ max_people
+
+axioms
+  A1 functional What runs out before the next shopping day is proposed, and never bought by itself.
+
+obligations
+  O1 integrity behaviour: An app that uses the pantry shows a Member what others in the kitchen changed.

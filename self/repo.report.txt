@@ -1,0 +1,15 @@
+fllc: self/repo.fll (context Repository)
+  ✓ [P2] open_change: each of its 1 reject rules can apply (no dead rules)
+  ✓ [P1] open_change: can be accepted, and its effects never contradict
+  ✓ [P3] I1 is kept by open_change (proved; relies on no rule (the effects alone keep it))
+  ✓ [P2] push: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] push: can be accepted, and its effects never contradict
+  ✓ [P3] I1 is kept by push (proved; relies on U1)
+  ✓ [P2] check: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] check: can be accepted, and its effects never contradict
+  ✓ [P3] I1 is kept by check (proved; relies on K1)
+  ✓ [P2] merge: each of its 4 reject rules can apply (no dead rules)
+  ✓ [P1] merge: can be accepted, and its effects never contradict
+  ✓ [P3] I1 is kept by merge (proved; relies on G3, G2)
+  · [M1] 4 of 9 reject rules are relied on by a proof; the others are only tested by examples
+  = 12 proved, 0 errors, 0 warnings, 1 notes

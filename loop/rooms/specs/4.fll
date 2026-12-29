@@ -1,0 +1,91 @@
+context RoomBooking
+uses Kernel.Time, Kernel.Person, Kernel.Templates
+# v0.2: every condition is in the checkable core (glossary predicates have a `means` line)
+
+glossary
+  Admin: a Person listed in setting admins; manages rooms and may cancel any Booking.
+    p is an Admin means p in admins
+  Member: any other Person; books rooms for themself.
+    p is a Member means not p is an Admin
+  Room: a meeting room that can be booked.
+    name text, capacity count, open yes/no
+  Booking: one Room reserved for one slot by one Person.
+    room Room, user Person, slot period, attendees count, status active | in_use | cancelled
+    b is live means b.status is not cancelled
+  Opening hours: Monday to Friday, from open_from to open_until, Brussels time.
+    p is within Opening hours means weekday(p.start) ≤ 4 and minute(p.start) ≥ open_from
+      and p.end ≤ date(p.start) × 1440 + open_until
+  Grid: slots start and end on a whole quarter of an hour.
+    p is on the Grid means p.start mod 15 = 0 and p.end mod 15 = 0
+
+settings
+  admins [admin], open_from 08:00, open_until 18:00, max_minutes 240, max_days_ahead 30, max_active 2, late_minutes 60, early_minutes 15
+
+commands
+  add_room(new Room id, name, capacity) by Admin  # rejects duplicate_room
+    refuses capacity < 1 as invalid_capacity                                       [R1]
+    then create Room id with name, capacity, open = yes; emits room.added(id, name, capacity)  [R2]
+
+  close_room(known room) by Admin
+    requires room.open else already_closed   [R20]
+    then room.open becomes no; emits room.closed(room)   [R21]
+
+  reopen_room(known room) by Admin
+    refuses room.open as already_open        [R22]
+    then room.open becomes yes; emits room.reopened(room)  [R23]
+
+  book(new Booking id, known room, slot, attendees) by Admin, Member  # rejects unknown_room; rejects duplicate_booking
+    requires room.open else room_closed                                                  [R24 business]
+    requires slot is on the Grid else off_grid                                           [R3]
+    refuses slot.end ≤ slot.start as invalid_range                                       [R4]
+    # R5 (spans_days) dropped in round 2: the checker showed it is never the only reason (outside_hours covers it)
+    requires slot is within Opening hours else outside_hours                             [R6 business]
+    refuses slot.end - slot.start > max_minutes as too_long                              [R7 business]
+    refuses slot.start < now as in_past                                                  [R8]
+    refuses date(slot.start) - today > max_days_ahead as too_far                         [R9 business]
+    refuses attendees < 1 as invalid_attendees                                           [R10]
+    refuses room.capacity ≥ 10 and attendees × 2 < room.capacity as room_too_big  [R25 business]
+    refuses attendees > room.capacity as over_capacity                                   [R11 business]
+    refuses some live Booking b: b has same room and b.slot overlaps slot as conflict  [R12 integrity]
+    refuses actor is a Member and count of (active Booking b: b.user = actor and b.slot.end > now) ≥ max_active
+      as limit_reached  [R13 business]
+    then create Booking id with room, user = actor, slot, attendees, status active;
+      emits booking.created(id, room, user = actor, slot, attendees)  [R14]
+
+  cancel(known booking) by Admin, Member  # rejects unknown_booking
+    requires actor = booking.user if actor is a Member else forbidden  [R15]
+    requires booking.status is active else not_active                  [R16]
+    refuses booking.slot.start ≤ now as already_started                [R17]
+    then booking.status becomes cancelled;
+      emits booking.cancelled(booking, by = actor, late = booking.slot.start - now ≤ late_minutes)  [R18]
+
+  check_in(known booking) by Admin, Member
+    requires actor = booking.user else forbidden                     [R30]
+    requires booking.status is active else not_active                [R31 integrity]
+    refuses booking.slot.start - now > early_minutes as too_early    [R32]
+    refuses now ≥ booking.slot.end as too_late                       [R33]
+    then booking.status becomes in_use; emits booking.checked_in(booking, by = actor)  [R34]
+
+  move(known booking, slot) by Admin, Member
+    requires actor = booking.user if actor is a Member else forbidden                    [R40]
+    requires booking.status is active else not_active                                    [R41 integrity]
+    refuses booking.slot.start ≤ now as already_started                                  [R42]
+    requires slot is on the Grid else off_grid                                           [R43]
+    refuses slot.end ≤ slot.start as invalid_range                                       [R44]
+    requires slot is within Opening hours else outside_hours                             [R45 business]
+    refuses slot.end - slot.start > max_minutes as too_long                              [R46 business]
+    refuses slot.start < now as in_past                                                  [R47]
+    refuses some live Booking b: b ≠ booking and b.room = booking.room and b.slot overlaps slot as conflict  [R48 integrity]
+    then booking.slot becomes slot; emits booking.moved(booking, slot, by = actor)       [R49]
+
+invariants
+  I1 integrity no two live Booking a, c: a.room = c.room and a.slot overlaps c.slot
+  I2 functional every live Booking b: b.attendees ≥ 1 and b.slot.start < b.slot.end
+
+axioms
+  A1 business  Rooms are shared fairly: the rules must not let one Member keep a room most of every working day.
+               about Booking, max_active, max_minutes
+
+queries
+  schedule(room, date) gives the active Bookings of room whose slot starts on date, by start
+  mine(person) gives the active Bookings of person whose slot ends after now, by start

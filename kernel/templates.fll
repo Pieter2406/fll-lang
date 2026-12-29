@@ -1,0 +1,12 @@
+context Kernel.Templates
+# The rule templates every spec may use with `apply <Name>(<Param>) on <command>` (language Q9).
+# Each template is one parameterised reject rule, written in FLL itself:
+#   <Name>(<Param>) on command: <rank> rejects <reason> when <condition>
+# A capitalised parameter (Thing) stands for a glossary term; a lowercase one (input) for an input of the command.
+# In the reason and the condition, {thing} is the term's name in lowercase and {input} the input's name.
+# The checker (checker/fllc.py) reads this file and expands every `apply` into a plain rule before it proves anything.
+
+templates
+  Unique(Thing) on command: mandatory rejects duplicate_{thing} when id is known
+  Exists(Thing) on command: mandatory rejects unknown_{thing} when {thing} is not known
+  Exists(input) on command: mandatory rejects unknown_{input} when {input} is given and {input} is not known

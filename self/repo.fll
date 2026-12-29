@@ -1,0 +1,33 @@
+context Repository
+uses Kernel.Templates
+# The rules of this codebase itself, for people and AI sessions alike.
+# checker/test_page.py answers `clean` and `current`; checker/check_all.py runs it on every change.
+
+glossary
+  Page: the front page, what a visitor sees first on GitHub: README.md with all it links to, and the files next to it.
+  Change: one pull request to the main branch.
+    status open | merged, clean yes/no, current yes/no
+    c is presentable means c.clean and c.current
+  Clean: the Page is short, every link on it works, every folder is explained, and of each document only the newest version is here.
+  Current: every command, result, number and piece of spec on the Page is what the repository gives today.
+
+commands
+  open_change(new Change id)
+    then create Change id with status open, clean = no, current = no  [O1]
+
+  push(known change)                                                # new commits: what was checked no longer counts
+    requires change.status is open else already_merged  [U1 mandatory]
+    then change.clean becomes no; change.current becomes no  [U2]
+
+  check(known change, clean, current)
+    requires change.status is open else already_merged  [K1 mandatory]
+    then change.clean becomes clean; change.current becomes current  [K2]
+
+  merge(known change)
+    requires change.status is open else already_merged  [G1]
+    requires change.clean else page_not_clean           [G2 mandatory]
+    requires change.current else page_out_of_date       [G3 mandatory]
+    then change.status becomes merged                   [G4]
+
+invariants
+  I1 mandatory every merged Change c: c is presentable

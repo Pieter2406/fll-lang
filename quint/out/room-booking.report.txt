@@ -1,0 +1,5 @@
+fll2qnt examples/room-booking.fll -> quint/out/room-booking.qnt
+ok    QT  generated model typechecks
+ok    Q2  3 invariants hold in 3000 runs of 15 steps: I1, I2, I0
+warn  Q3  19 of 20 reasons, statuses and guarded effects reached (4 only by Apalache within 4 steps: rare for random runs); not reached within 4 steps: book_R13
+took 72 s

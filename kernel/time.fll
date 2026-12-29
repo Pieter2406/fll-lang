@@ -1,0 +1,10 @@
+context Kernel.Time
+# What the built-in words for time mean. They are types and functions of the language (language-v0.4.md, section 4), so there is
+# nothing to take: `uses Kernel.Time` says that a spec works with time.
+
+glossary
+  Moment: a point in time, counted in minutes; `now` is the moment of the command.
+  Date: a day, counted in days; `today` is the day of `now`, and date(m) the day of a moment m.
+  Minute of the day: 0 to 1439; minute(m) gives it for a moment m, and a setting such as 09:00 is one.
+  Weekday: the day of the week; weekday(m) gives it for a moment or a day.
+  Period: from a start up to an end, two moments; the end is never before the start.

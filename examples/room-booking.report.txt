@@ -1,0 +1,25 @@
+fllc: examples/room-booking.fll (context RoomBooking)
+  ✗ [J1] A1 judged VIOLATED by claude-sonnet-5-5: A Member books room X on a Monday 08:00-12:00 (240 min) and 12:00-16:00 (240 min). Both are on the Grid, within Opening hours, not too long, and only 2 active, so R3-R13 accept both. The Member holds the room 8 of 10 working hours, and can repeat this for the next working days as the earlier bookings end.
+  ✓ [P2] add_room: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] add_room: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Booking.room is kept by add_room (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] N0.Room.capacity is kept by add_room (proved; relies on R1)
+  ✓ [P3] I1 is kept by add_room (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I2 is kept by add_room (proved; relies on no rule (the effects alone keep it))
+  ✓ [P2] book: each of its 12 reject rules can apply (no dead rules)
+  ✓ [P1] book: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Booking.room is kept by book (proved; relies on Exists(Room)@book)
+  ✓ [P3] N0.Booking.slot is kept by book (proved; relies on R4)
+  ✓ [P3] N0.Booking.attendees is kept by book (proved; relies on R10)
+  ✓ [P3] I1 is kept by book (proved; relies on R12)
+  ✓ [P3] I2 is kept by book (proved; relies on R4, R10)
+  ✓ [P2] cancel: each of its 4 reject rules can apply (no dead rules)
+  ✓ [P1] cancel: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Booking.room is kept by cancel (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I1 is kept by cancel (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I2 is kept by cancel (proved; relies on no rule (the effects alone keep it))
+  · [P2] book: the roles after "by" cover every Person, so nobody is forbidden
+  · [P2] cancel: the roles after "by" cover every Person, so nobody is forbidden
+  · [M1] 5 of 18 reject rules are relied on by a proof; the others are only tested by examples
+  · [A1] count of (…) and sum of … over (…) are numbers the checker does not add up: it knows how a command changes them, not what they are
+  = 18 proved, 1 errors, 0 warnings, 4 notes

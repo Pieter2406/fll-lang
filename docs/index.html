@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLL</title>
+<meta name="claude:search" content="FLL, a formal LLM-based specification language for business apps: controlled English that a checker proves where it can and an LLM judges where it cannot. The page explains what FLL is, what it does and why it exists, with an annotated example spec, the checking pipeline and the experiment results, and links to an interactive spec visualizer.">
+<meta name="description" content="FLL: specs an LLM can build from and a checker can prove. Controlled English, ranked rules, Z3 proofs, examples and one LLM judge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#5b6370,#9aa3b2);
+ --line:light-dark(#e3e6eb,#252b35);--card:light-dark(#f5f6f8,#161b23);
+ --red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--grey:light-dark(#8a93a3,#6f7888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+pre{overflow-x:auto;margin:0}
+h1{font-size:clamp(38px,6.4vw,64px);line-height:1.02;font-weight:800;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:800;margin:0 0 14px}
+h3{font-size:19px;margin:0 0 6px;font-weight:800}
+p{margin:0 0 14px;max-width:66ch}
+.band{padding-block:clamp(36px,6vw,80px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:14px}
+nav b{font-size:22px;font-weight:800;margin-right:auto;display:flex;align-items:center;gap:10px}
+nav a{text-decoration:none;font-weight:600;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+nav a:hover{color:var(--ink)}
+@media(max-width:600px){nav a.x{display:none}nav b{margin-right:auto}}
+.logo{width:26px;height:26px;border-radius:50%;border:7px solid var(--ink);display:inline-block}
+.hero{display:grid;gap:clamp(24px,4vw,56px);grid-template-columns:minmax(0,1fr);align-items:center}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mute)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:10px 22px;border-radius:26px;font-weight:800;text-decoration:none;background:var(--ink);color:var(--bg);margin:6px 10px 6px 0}
+.btn.o{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+/* the annotated spec: the picture */
+.spec{background:var(--card);border-radius:20px;padding:18px 0 18px;position:relative}
+.spec .row{display:grid;grid-template-columns:10px minmax(0,1fr);gap:14px;padding:6px 18px 6px 16px;align-items:start}
+.spec .row i{display:block;width:10px;border-radius:5px;align-self:stretch;background:var(--rc,transparent)}
+.spec pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.spec .k{color:var(--blue);font-weight:700}
+.spec .s{color:var(--red);font-weight:800}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;font-weight:700;padding:1px 10px;border-radius:11px;border:1.5px solid currentColor;white-space:nowrap}
+.tag.p{color:var(--blue)}.tag.t{color:var(--green)}.tag.j{color:#c58a00}.tag.r{color:var(--red)}
+.cap{font-size:14px;color:var(--mute);padding:8px 18px 0}
+/* metro pipeline */
+.metro{position:relative;display:grid;gap:0;margin-top:24px}
+.stop{position:relative;padding:0 0 30px 56px}
+.stop::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:12px;background:var(--lc)}
+.stop:last-child::before{bottom:auto;height:22px}
+.stop::after{content:"";position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--bg);border:8px solid var(--ink)}
+.stop h3{padding-top:2px}
+.stop p{color:var(--mute);margin:0}
+@media(min-width:900px){
+ .metro{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}
+ .stop{padding:56px 0 0}
+ .stop::before{left:0;right:-20px;top:10px;bottom:auto;width:auto;height:12px}
+ .stop:last-child::before{right:auto;width:22px;height:12px}
+ .stop::after{left:0;top:0}
+}
+.dark{background:var(--ink);color:var(--bg)}
+.dark .lead,.dark p.m{color:light-dark(#b9c0cc,#4d5563)}
+.bars{display:grid;gap:14px;margin:20px 0 10px;max-width:760px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;font-size:16px}
+.bar .t{height:22px;border-radius:11px;background:light-dark(#2a303b,#d8dce3);overflow:hidden}
+.bar .t span{display:block;height:100%;border-radius:11px}
+.bar b{text-align:right;font-size:20px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bar .t{grid-column:1/-1;grid-row:2}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border-radius:18px;padding:20px}
+.card p{font-size:16px;margin:0}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;display:block;margin-bottom:6px}
+.rk{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.rk span{color:#fff;font-weight:800;padding:6px 14px;border-radius:18px;font-size:15px}
+footer{color:var(--mute);font-size:15px}
+.kw{color:var(--blue);font-weight:700}
+</style>
+</head>
+<body>
+<div class="band" style="padding-block:0">
+ <div class="in"><nav aria-label="Site"><b><span class="logo" aria-hidden="true"></span>FLL</b>
+  <a class="x" href="#what">What it is</a><a class="x" href="#does">What it does</a><a class="x" href="#loop">Story loop</a><a class="x" href="#templates">Templates</a><a class="x" href="#why">Why</a><a href="game/">Play</a><a href="grammar/">Grammar</a><a href="explore/">Explorer</a><a href="viz/">Visualizer</a><a href="increments/">Increments</a></nav></div>
+</div>
+
+<header class="band" style="padding-top:clamp(16px,3vw,40px)">
+ <div class="in hero">
+  <div>
+   <h1>Specs an LLM can build from and a checker can prove.</h1>
+   <p class="lead">FLL, the Formal LLM-based Language, describes what a business app must do in controlled English. A checker proves the rules where it can, examples test them where it cannot, and one LLM judge weighs the plain-text rules that no solver can read.</p>
+   <a class="btn" href="game/">Learn it in a 10-minute game</a><a class="btn o" href="explore/">Explore a spec as a map</a>
+  </div>
+  <figure class="spec" style="margin:0" aria-label="An annotated FLL rule set">
+   <div class="row"><i></i><pre><span class="s">context</span> Leave
+<span class="s">glossary</span>
+  Request: an Employee's request for leave.
+    employee Employee, kind annual | sick | unpaid,
+    status submitted | approved | rejected | cancelled</pre></div>
+   <div class="row" style="--rc:var(--green)"><i></i><div><pre>approve(<span class="k">known</span> request) <span class="k">by</span> Employee, HR
+  <span class="k">requires</span> request.status <span class="k">is</span> submitted
+     <span class="k">else</span> invalid_state  [A1]</pre><div class="tags"><span class="tag t">tested by 2 examples</span></div></div></div>
+   <div class="row" style="--rc:var(--red)"><i></i><div><pre>  <span class="k">refuses</span> request.kind <span class="k">is</span> sick
+     <span class="k">as</span> forbidden  [A3 mandatory]</pre><div class="tags"><span class="tag p">a proof relies on it</span></div></div></div>
+   <div class="row" style="--rc:var(--green)"><i></i><div><pre>  <span class="k">then</span> request.status <span class="k">becomes</span> approved  [A7]</pre></div></div>
+   <div class="row" style="--rc:var(--red)"><i></i><div><pre>I2 mandatory <span class="k">every</span> Request r: r.kind <span class="k">is not</span> sick
+   <span class="k">or</span> r.status <span class="k">is</span> approved <span class="k">or</span> cancelled</pre><div class="tags"><span class="tag p">proved for all 6 commands</span></div></div></div>
+   <div class="row" style="--rc:var(--amber)"><i></i><div><pre>X3 business Rules treat part-time Employees in
+   proportion to their working time, never worse.</pre><div class="tags"><span class="tag j">judged: cannot tell, a person decides</span></div></div></div>
+   <p class="cap">From the leave-request example spec. The bar colour is the rule's rank.</p>
+  </figure>
+ </div>
+</header>
+
+<section class="band" id="what" style="background:var(--card)">
+ <div class="in">
+  <h2>What it is</h2>
+  <p class="lead">A spec language for business and information apps: data, workflows, rules, permissions. A spec describes only what can be observed, so that any capable LLM builds a functionally identical app from it.</p>
+  <div class="grid">
+   <div class="card" style="background:var(--bg)"><h3>Words from a glossary</h3><p>Every spec is one bounded context with a precise glossary, the business's own words. A rule that uses a word not in the glossary is an error.</p></div>
+   <div class="card" style="background:var(--bg)"><h3>Rules, not steps</h3><p>Under each command stands what it requires, what it refuses and what is true after it. A rejected command hears every reason that applies. Rules are unordered; what a spec does not say is free.</p></div>
+   <div class="card" style="background:var(--bg)"><h3>Ranks and exceptions</h3><p>Every rule has a rank. When rules clash the higher one wins, and a named <code>unless</code> exception may only point at a rule of the same or a higher rank.</p></div>
+   <div class="card" style="background:var(--bg)"><h3>Formal where it can be</h3><p>Conditions stay in a decidable core: finite choices, whole numbers, quantifiers over the app's own things. Z3 proves them. What cannot be formal is an axiom in plain text, judged by an LLM.</p></div>
+  </div>
+  <div class="rk" aria-label="Ranks from high to low"><span style="background:var(--red)">mandatory</span><span style="background:var(--blue)">integrity</span><span style="background:var(--amber);color:#1b1400">business</span><span style="background:var(--green)">functional</span><span style="background:var(--grey)">technical</span></div>
+  <p style="color:var(--mute)">Ranks from high to low. Mandatory covers rules nobody may change, such as law; integrity covers what must always hold, such as security and privacy.</p>
+ </div>
+</section>
+
+<section class="band" id="does">
+ <div class="in">
+  <h2>What it does</h2>
+  <p class="lead">From a spec to a built app, with evidence for every statement.</p>
+  <div class="metro">
+   <div class="stop" style="--lc:var(--red)"><h3>Write</h3><p>People say it in plain language, an LLM drafts the FLL, a person approves it.</p></div>
+   <div class="stop" style="--lc:var(--blue)"><h3>Prove</h3><p>fllc and Z3: every command can be accepted, no rule is dead, every invariant holds at the start and is kept, ranks hold, fixed fields stay fixed. What fails comes with a case, told in the spec's own words.</p></div>
+   <div class="stop" style="--lc:var(--green)"><h3>Test</h3><p>The checker generates examples at the edge of every rule; a person approves them; they are replayed on every change.</p></div>
+   <div class="stop" style="--lc:var(--amber)"><h3>Judge</h3><p>One LLM judge, never the author model, says whether the spec satisfies each axiom, and must cite the rules it read.</p></div>
+   <div class="stop" style="--lc:var(--grey)"><h3>Build</h3><p>Any LLM builds the app from the spec. The checker writes its conformance tests, as plain data for any programming language.</p></div>
+  </div>
+  <div class="grid">
+   <div class="card"><span class="big">26 of 26</span><p>planted bugs caught in the room-booking spec after the checker's improvement rounds (4 of 30 at the start).</p></div>
+   <div class="card"><span class="big">32 of 37</span><p>planted bugs caught in the leave-request spec (20 of 62 at the start), all by the proofs and the approved examples.</p></div>
+   <div class="card"><span class="big">562</span><p>properties proved of FLL's own rules, written in FLL, with no errors.</p></div>
+  </div>
+  <p style="color:var(--mute);margin-top:14px">A bug counts as caught when a proof or an approved example changes. The edge examples target the same kind of change as most planted bugs, so these numbers are partly by construction.</p>
+ </div>
+</section>
+
+<section class="band" id="loop" style="background:var(--card)">
+ <div class="in">
+  <h2>The story loop: change the spec, rebuild only what changed</h2>
+  <p class="lead">A user story carries a small change to the spec. The checker then works out what that change means for the code, so that an LLM builds a few commands again instead of the whole app.</p>
+  <div class="grid">
+   <div class="card" style="background:var(--bg)"><h3>What to build again</h3><p>Every command is <b>new</b>, <b>rebuild</b> (with the reason) or <b>keep</b>. Keep is only said when it's proved that the command behaves the same after the story. When in doubt, it's rebuilt.</p></div>
+   <div class="card" style="background:var(--bg)"><h3>The tests of the story</h3><p>The checker makes the story's tests. It also puts mistakes into the rules on purpose, such as a forgotten condition or <code>&lt;</code> for <code>≤</code>, and looks for a test that shows each one. It lists those it can't show.</p></div>
+   <div class="card" style="background:var(--bg)"><h3>Questions before the build</h3><p>What do things that are already stored get for a new field? May <code>move</code> put a booking where <code>book</code> would refuse it? The checker asks; a person decides.</p></div>
+   <div class="card" style="background:var(--bg)"><h3>Tidy up safely</h3><p>Two versions of a spec can be proved to behave the same: the same refusals with the same reasons, the same changes, the same events. So an LLM may tidy up a spec by itself. If the behaviour did change, the checker shows a case or says it can't prove it.</p></div>
+  </div>
+  <h3 style="margin-top:32px">Measured so far</h3>
+  <p>Fresh LLMs built each story from the spec alone, without seeing the tests. A story passes when all its tests pass at the first try.</p>
+  <div class="grid">
+   <div class="card" style="background:var(--bg)"><span class="big">9 of 10</span><p>on a small room-booking app: five stories, each built by two Claude models.</p></div>
+  </div>
+  <p style="color:var(--mute);margin-top:14px">These are few and small stories, written by the makers of the tool, and they cover commands only: no screens, queries or moving of stored data. One room-booking story was built again after a faulty test was put right; it counts as passed. They show that the loop works, not what the pass rate is on a large product. The weak spot is now writing the story, not building it.</p>
+  <a class="btn o" href="increments/#rebuild">See what five stories rebuild</a>
+ </div>
+</section>
+
+<section class="band" id="templates">
+ <div class="in">
+  <h2>Templates: write a rule once, use it everywhere</h2>
+  <p class="lead">Many specs need the same rule: "an id must be new", "the thing you name must exist". A template is such a rule with a blank in it. It's written once, in FLL, in <code>kernel/templates.fll</code>, and a spec uses it with one word in front of an input: <code>new</code> or <code>known</code>.</p>
+  <div class="grid">
+   <div class="card"><h3>1. The template</h3><p>One line: a name with a parameter, a rank, a reason and a condition.</p>
+<pre style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere"><span class="kw">Unique</span>(Thing) on command:
+  mandatory rejects duplicate_{thing}
+  when id is known</pre></div>
+   <div class="card"><h3>2. A spec uses it</h3><p>In the command's inputs: <code>new Booking id</code> uses Unique, <code>known room</code> uses Exists.</p>
+<pre style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">book(<span class="kw">new</span> Booking id, <span class="kw">known</span> room, slot)</pre></div>
+   <div class="card"><h3>3. The checker expands it</h3><p>Before it proves anything, the checker turns the word into a plain rule and proves it like every other rule.</p>
+<pre style="margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere">book rejects duplicate_booking
+  when id is known   <span style="color:var(--mute)">(mandatory)</span></pre></div>
+  </div>
+  <h3 style="margin-top:28px">Make your own</h3>
+  <p>Add one line to <code>kernel/templates.fll</code>. Nothing else changes: no code, no new checker.</p>
+<pre class="card" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 14px"><span class="kw">Named</span>(Thing) on command: business rejects unnamed_{thing} when name is empty</pre>
+  <ul style="max-width:68ch;padding-left:1.2em;margin:0 0 14px">
+   <li><b>The template's own line</b> keeps the older wording (<code>rejects … when</code>): it's the one place where a rule is written apart from its command.</li>
+   <li><b>The parameter.</b> A capitalised one, <code>Thing</code>, stands for a glossary word (<code>Booking</code>, <code>Room</code>). A lowercase one, <code>input</code>, stands for an input of the command (<code>owner</code>).</li>
+   <li><b>The blanks.</b> In the reason and the condition, <code>{thing}</code> becomes the word in lowercase and <code>{input}</code> the input's name. So a line <code>apply Named(Room)</code> under the command <code>rename</code> says no with <code>unnamed_room</code>.</li>
+   <li><b>The rest is plain FLL.</b> The rank (technical to mandatory) and the condition follow the same rules as any rule, so the checker catches a wrong word or a weak rank just as it would in a spec.</li>
+  </ul>
+  <p style="color:var(--mute)">Today there are three templates: <code>Unique(Thing)</code>, <code>Exists(Thing)</code> and <code>Exists(input)</code>. FLL's own spec uses them 26 times.</p>
+ </div>
+</section>
+
+<section class="band dark" id="why">
+ <div class="in">
+  <h2>Why it exists</h2>
+  <p class="lead">An LLM builds what it is told. When a requirement leaves a decision out, each model fills the gap its own way, and the apps differ.</p>
+  <p class="m">In a pre-registered experiment, three Claude models built two payment-matching features 96 times from four kinds of brief, and every build was replayed against an existing app (a private one, so its data is not published) on 300 random scenarios.</p>
+  <div class="bars" role="img" aria-label="Builds fully correct per kind of brief">
+   <div class="bar"><span>One sentence</span><span class="t"><span style="width:0%;background:var(--red)"></span></span><b>0/24</b></div>
+   <div class="bar"><span>Sentence + decision list</span><span class="t"><span style="width:95.8%;background:var(--amber)"></span></span><b>23/24</b></div>
+   <div class="bar"><span>Formal rule</span><span class="t"><span style="width:100%;background:var(--blue)"></span></span><b>24/24</b></div>
+   <div class="bar"><span>Short axioms</span><span class="t"><span style="width:91.7%;background:var(--green)"></span></span><b>22/24</b></div>
+  </div>
+  <p class="m">Builds fully correct on every scenario. Average agreement with the real app: one sentence 47 %, the others 97 to 100 %.</p>
+  <div class="grid">
+   <div class="card" style="background:light-dark(#1b212b,#e9ecf1)"><h3>Completeness decides</h3><p>A complete list of decisions in plain words did almost as well as a formal rule. What a brief leaves out matters more than how it is written.</p></div>
+   <div class="card" style="background:light-dark(#1b212b,#e9ecf1)"><h3>So a machine must check it</h3><p>People do not see their own gaps and contradictions. A formal notation is worth it because a checker can find them before anything is built.</p></div>
+   <div class="card" style="background:light-dark(#1b212b,#e9ecf1)"><h3>But not everything is formal</h3><p>"Decisions are explainable" has no formula. FLL keeps such rules as axioms and has one LLM judge them, with citations, instead of pretending to prove them.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in">
+  <h2>Learn FLL by playing</h2>
+  <p class="lead">Run the docking desk of a space station. In seven short levels you judge ships by the rules, find the hole in a spec and fix it, with the real checker’s verdicts.</p>
+  <a class="btn" href="game/">Play Docking desk</a>
+  <h2 style="margin-top:48px">Write FLL yourself</h2>
+  <p class="lead">The grammar in nine steps, from the shape of a file to a whole story. Every example can be changed, and the page says at once whether it is still FLL and what is wrong if not.</p>
+  <a class="btn" href="grammar/">Learn the grammar</a>
+  <h2 style="margin-top:48px">Explore a whole app</h2>
+  <p class="lead">The explorer finds the structure in any set of .fll files and draws it as one map: files, the things in them, what can be done with each thing, and the rules of every action. Zoom from the whole app to one rule, and see what it touches. Your files are not uploaded.</p>
+  <a class="btn" href="explore/">Open the explorer</a>
+  <h2 style="margin-top:48px">Read one spec closely</h2>
+  <p class="lead">The visualizer reads a .fll file in your browser: its glossary, every rule by command and by rank, the states each thing moves through, and which statements are proved, tested or judged. Your file is not uploaded.</p>
+  <a class="btn" href="viz/">Open the visualizer</a><a class="btn o" href="viz/#leave-guide">How to read a spec</a>
+  <h3 style="margin-top:32px">Stories as spec increments</h3>
+  <p class="lead">A user story carries an increment: a small, checked change to the spec. An increment can add, change or retire a rule, a command, a field, a value or a setting. The checker tells you whether two stories are really independent, and a spec toggle switches a set of increments on or off.</p>
+  <a class="btn o" href="increments/">See the timeline, toggles and rebuilds</a>
+  <h3 style="margin-top:32px">Status</h3>
+  <p style="color:var(--mute)">A research prototype, version 0.4. The checker (Python and Z3) proves, writes the examples and tests, and compares versions of a spec; promises about what must happen in time are checked with Quint, by simulation and bounded search. Still open: a check that a story says what people want, queries and screens in the story loop, and faster example generation (up to three minutes per spec).</p>
+ </div>
+</section>
+
+<footer class="band" style="padding-block:24px;border-top:1px solid var(--line)"><div class="in">FLL, the Formal LLM-based Language.</div></footer>
+</body>
+</html>

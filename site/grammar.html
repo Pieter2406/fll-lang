@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The grammar of FLL</title>
+<meta name="description" content="How FLL is written, step by step: the shape of a file, the sentences of a rule, conditions and effects. With a checker that runs in your browser and a diagram of every rule of the grammar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#5b6370,#9aa3b2);
+ --line:light-dark(#e3e6eb,#252b35);--card:light-dark(#f5f6f8,#161b23);
+ --red:#e6261f;--blue:light-dark(#0a5cff,#6b9dff);--amber:#ffb400;--green:light-dark(#007a45,#3ccf8e);--bad:light-dark(#c21a14,#ff7b74)}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+html{scroll-padding-top:16px}
+a{color:inherit}
+code,pre,textarea,.in1{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+h1{font-size:clamp(38px,6.4vw,64px);line-height:1.02;font-weight:800;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.1;font-weight:800;margin:0 0 12px}
+h3{font-size:19px;margin:28px 0 8px;font-weight:800}
+p,ul{margin:0 0 14px;max-width:68ch}ul{padding-left:1.2em}
+.band{padding-block:clamp(32px,5vw,64px);padding-inline:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+.alt{background:var(--card)}.alt .card{background:var(--bg)}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block:14px}
+nav b{font-size:22px;font-weight:800;margin-right:auto}
+nav b a{display:flex;align-items:center;gap:10px;color:var(--ink)}
+nav a{text-decoration:none;font-weight:600;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+nav a:hover{color:var(--ink)}
+.logo{width:26px;height:26px;border-radius:50%;border:7px solid var(--ink);display:inline-block}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mute)}
+.mute{color:var(--mute)}
+.btn{font:inherit;display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:24px;font-weight:700;text-decoration:none;background:transparent;color:var(--ink);border:2px solid var(--ink);margin:4px 8px 4px 0;cursor:pointer}
+.btn[aria-pressed=true],.btn.f{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--card);border-radius:16px;padding:18px}
+.two{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* the shape of a file */
+.shape{display:grid;gap:3px}
+.shape div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;align-items:baseline;border-radius:6px;padding:2px 8px}
+.shape b{font-size:13px;color:var(--c)}
+.shape div{--c:var(--mute)}
+.shape .s{--c:var(--bad)}.shape .i{--c:var(--blue)}.shape .l{--c:var(--green)}
+.shape pre{white-space:pre;overflow-x:auto}
+.shape pre span{color:var(--c);font-weight:700}
+/* sentences */
+.pat{display:flex;flex-wrap:wrap;gap:6px 7px;align-items:center;margin:0 0 10px;font-size:16px}
+.pat b{color:var(--blue);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+.pat i{font-style:normal;border:1.5px solid var(--ink);border-radius:14px;padding:1px 11px;white-space:nowrap}
+.pat span{display:inline-flex;flex-wrap:wrap;gap:6px 7px;align-items:center;border:1.5px dashed var(--mute);border-radius:12px;padding:3px 9px}
+.ex{display:grid;gap:8px;margin:0 0 14px}
+.ex button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:4px;padding:8px 12px;border-radius:10px;background:var(--card);min-height:44px;align-items:center}
+.alt .ex button{background:var(--bg)}
+.ex button:hover{box-shadow:0 0 0 2px var(--line)}
+.ex button:focus-visible{outline:3px solid var(--blue)}
+.ex .m{font-weight:800;color:var(--green)}.ex .bad .m{color:var(--bad)}
+.ex small{grid-column:2;color:var(--mute);font-size:14px;font-family:Figtree,system-ui,sans-serif}
+.ex .bad small{color:var(--bad)}
+label{font-weight:700;display:block;margin:0 0 6px}
+.in1,textarea{width:100%;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px}
+.say{min-height:3.2em;margin:8px 0 0;font-size:15px;overflow-wrap:anywhere}
+.ok{color:var(--green);font-weight:700}.no{color:var(--bad)}.no b{font-weight:800}
+textarea{display:block;font-size:14px;line-height:22px;min-height:30em;white-space:pre;overflow:auto;resize:vertical;tab-size:2}
+@media(max-width:600px){textarea{font-size:16px;line-height:24px}}
+#found{list-style:none;padding:0;margin:0;max-width:none;display:grid;gap:8px}
+#found button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--bad);font-size:15px;overflow-wrap:anywhere}
+#found button:focus-visible{outline:3px solid var(--blue)}
+.toc{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px}.toc a{min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+/* diagrams */
+.rule{border-top:1px solid var(--line);padding:14px 0}
+.rule h4{margin:0 0 4px;font-size:16px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.rule .d{overflow-x:auto;padding-bottom:4px}
+.rule svg{display:block}
+.rule pre{color:var(--mute);font-size:13px}
+.rule .e code{display:block;overflow-wrap:anywhere;padding-left:1em}
+svg path{fill:none;stroke:var(--mute);stroke-width:1.6}
+svg rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+svg .t rect{fill:light-dark(#e7efff,#17233d);stroke:var(--blue)}
+svg .x rect{stroke:var(--mute);stroke-dasharray:4 3}
+svg text{font:13.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);text-anchor:middle}
+svg .t text{fill:var(--blue);font-weight:700}
+svg a:hover rect{stroke:var(--blue)}
+.rule:target{background:light-dark(#fff6dc,#2a2413)}
+details summary{cursor:pointer;font-weight:800;font-size:19px;min-height:48px;display:flex;align-items:center;gap:8px}
+details summary::before{content:"+";width:1em}details[open]>summary::before{content:"–"}
+footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="band" style="padding-block:0"><div class="in"><nav aria-label="Site"><b><a href="../"><span class="logo" aria-hidden="true"></span>FLL</a></b>
+ <a href="../game/">Play</a><a href="../explore/">Explorer</a><a href="../viz/">Visualizer</a><a href="../increments/">Increments</a></nav></div></div>
+
+<header class="band" style="padding-top:clamp(12px,2vw,28px)"><div class="in">
+ <h1>The grammar of FLL</h1>
+ <p class="lead">FLL reads like English, but it isn’t loose like English. There are a few kinds of sentence, each with fixed words and open places. Know those and you can write a spec that the checker can read.</p>
+ <p>Every box on this page checks what you type, in your browser. Tap an example to put it in the box, then change it.</p>
+ <div class="toc" id="toc"></div>
+</div></header>
+
+<section class="band alt" id="shape"><div class="in">
+ <h2>Start with the shape: where a line stands says what it is</h2>
+ <div class="two">
+  <div class="card shape" aria-label="A small spec with the kind of every line">
+   <div class="s"><b>section</b><pre><span>context</span> Library</pre></div>
+   <div class="s"><b>section</b><pre><span>glossary</span></pre></div>
+   <div class="i"><b>item</b><pre>  <span>Book</span>: something a Member can borrow.</pre></div>
+   <div class="l"><b>line</b><pre>    <span>title</span> text, status in | out</pre></div>
+   <div class="s"><b>section</b><pre><span>commands</span></pre></div>
+   <div class="i"><b>item</b><pre>  <span>lend</span>(known book)</pre></div>
+   <div class="l"><b>line</b><pre>    <span>requires</span> book.status is in</pre></div>
+   <div><b>goes on</b><pre>      else already_out  [R1]</pre></div>
+   <div class="l"><b>line</b><pre>    <span>then</span> book.status becomes out  [R2]</pre></div>
+  </div>
+  <div>
+   <ul>
+    <li><b>At the left edge: a section.</b> A fixed word, such as <code>glossary</code> or <code>commands</code>. The first line is always <code>context</code> with the name of the spec.</li>
+    <li><b>Indented: an item.</b> One term, one command, one invariant.</li>
+    <li><b>Indented again: a line that belongs to the item.</b> The fields of a term, the rules of a command.</li>
+    <li><b>Deeper still: the line above goes on.</b> Break a long line wherever you like.</li>
+    <li><b>After <code>#</code>: a comment.</b> The checker skips it.</li>
+   </ul>
+   <p>How many spaces you use is up to you, as long as things of the same kind line up. Use spaces, not tabs.</p>
+   <p><b>Capitals matter.</b> A word with a capital is a kind of thing: <code>Book</code>. A small letter is one thing, a field or a command: <code>book</code>, <code>title</code>, <code>lend</code>.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="try"><div class="in">
+ <h2>Try a whole spec</h2>
+ <p>Change anything. Every mistake is listed with its line and what could stand there instead.</p>
+ <div id="samples" role="group" aria-label="Samples"></div>
+ <div class="two" style="margin-top:10px">
+  <div><label for="spec">Your FLL</label><textarea id="spec" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
+  <div class="card" style="align-self:start"><div id="verdict" role="status"></div><ol id="found"></ol></div>
+ </div>
+</div></section>
+
+<div id="steps"></div>
+
+<section class="band" id="not"><div class="in">
+ <h2>What the grammar doesn’t tell you</h2>
+ <p>The grammar says whether something is a sentence, not whether it’s true. <code>requires book.colour is 7 else blue [R1]</code> is good grammar, even when a book has no colour. After the grammar, the full checker (<code>fllc</code>) looks up every word in the glossary, checks that the types fit and proves the rules.</p>
+ <p>Where a sentence could be read in two ways, the grammar takes the first way that fits. So every file has exactly one reading.</p>
+ <h3>Use it yourself, or give it to an AI</h3>
+ <p>All of the syntax stands in one text file, with an example at every rule. The checker, this page and its diagrams all read that same file.</p>
+ <a class="btn f" href="fll.grammar" download>Download the grammar</a><a class="btn" href="grammar.js" download>Download the checker (JavaScript)</a>
+</div></section>
+
+<section class="band alt" id="all"><div class="in">
+ <h2>Every rule, as a diagram</h2>
+ <p>Follow the line from left to right. Blue is a word or sign you type as it is. A box is another rule: tap it to go there. Where the line splits, choose a way; where it loops back, you may go again.</p>
+ <div id="rules"></div>
+</div></section>
+
+<footer class="band" style="padding-block:24px"><div class="in">FLL, the Formal LLM-based Language. A research prototype. What you type here stays in your browser.</div></footer>
+
+<script type="application/json" id="data">
+{"samples":[
+ {"name":"A small spec","text":"context Library\n\nglossary\n  Book: something a Member can borrow.\n    title text, status in | out, due optional date\n  Member: a person who may borrow a Book.\n    since date\n\nsettings\n  loan_days 21\n\ncommands\n  add(new Book id, title) by Member\n    then create Book id with title, status in, due = none  [A1]\n\n  lend(known book) by Member\n    requires book.status is in else already_out            [R1]\n    then book.status becomes out;\n      book.due becomes today + loan_days                   [R2]\n\n  give_back(known book) by Member\n    refuses book.status is in as not_lent                  [B1]\n    then book.status becomes in; book.due becomes none     [B2]\n\ninvariants\n  I1 business every out Book b: b.due is not none\n"},
+ {"name":"With five mistakes","text":"context Library\n\nglossary\n  Book: something a Member can borrow\n    title text, status in | out, due optional date\n  Member: a person who may borrow a Book.\n    since date\n\nsettings\n  loan_days = 21\n\ncommands\n  add(new Book id, title) by Member\n    then create Book id with title, status in, due = none\n\n  lend(known book) by Member\n    requires book.status is in or already_out              [R1]\n    then book.status becomes out;\n      book.due becomes today + loan_days                   [R2]\n\ninvariants\n  I1 every out Book b: b.due is not none\n"},
+ {"name":"A story","text":"increment LIB-4 for story \"Renew a book once\"\n  add field to Book: renewed yes/no\n  add command renew(known book) by Member\n      requires book.status is out else not_lent  [N1]\n      refuses book.renewed as already_renewed    [N2 business]\n      then book.due becomes book.due + loan_days; book.renewed becomes yes  [N3]\n  set A1.then to \"create Book id with title, status in, due = none, renewed = no\", was \"create Book id with title, status in, due = none\"\n  set setting.loan_days to 14, was 21\n"}],
+"steps":[
+ {"id":"glossary","title":"The glossary: name your things","rules":["Entry"],"intro":"A term is a word with a capital, a colon and a definition that ends with a full stop. Under it stand its fields: a name and a type, with commas between them.",
+  "patterns":["[Term] : [definition] .","[field] [type] , [field] [type] …"],
+  "box":"Fields","label":"Write the fields of a term",
+  "good":[["title text, pages count","text, count, number, money, percent, date, moment, period and yes/no are the plain types"],["status in | out","a choice: one of these words"],["owner Member, due optional date","a field can hold another thing, and optional means it may be empty"],["code text fixed","fixed: set when the thing is made, never changed"],["parent optional Part tree","tree: the thing this one is inside"]],
+  "bad":["title: text","status in, out"],
+  "more":"You can give a condition or a sum a name of its own, on a line under the fields. After that, rules can say <code>b is late</code>.","box2":"EntryLine","good2":[["b is late means today > b.due","a word for a condition"],["days_left(b Book) means b.due - today","a function: a name for a value"],["distance(a Place, b Place) gives count","gives: what comes out is a number, how is not said here"]]},
+ {"id":"commands","title":"Commands: what can be done","rules":["Head"],"intro":"A command is a name with its inputs between brackets. The bracket stands right behind the name. After <code>by</code> you say who may do it.",
+  "patterns":["[name] ( [input] , [input] … ) (by [Role] , [Role] …)"],
+  "box":"Head","label":"Write the first line of a command",
+  "good":[["lend(known book, days count) by Member","known: the book must exist"],["add(new Book id, title)","new: this command makes a Book, and the id may not exist yet"],["move(known part, known to optional Part)","an optional input is only checked when it’s given"],["rename(known room, name text trimmed cut at 40)","trimmed, cut at 40: what is done to a text that is sent, before any rule reads it"],["tidy()","no inputs"]],
+  "bad":["lend (known book)","lend(known book) for Member"],
+  "more":"Write the type behind an input, or leave it out when the input is called after a field or a term: <code>title</code> is then what a title is in the glossary. Two commands that share rules can stand together as <code>lend, renew</code>, with those rules under them."},
+ {"id":"rules-step","title":"Rules: three sentences","rules":["Requires","Refuses","Then"],"intro":"Under a command there are three kinds of sentence. What it needs, what it refuses, and what is true afterwards. Each one ends with its own id between square brackets.",
+  "patterns":["requires [condition] (if [condition]) (unless [rule id]) else [reason] [[id]]","refuses [condition] (unless [rule id]) as [reason] [[id]]","then (when [condition] ,) [effect] ; [effect] … [[id]]"],
+  "box":"Rule","label":"Write a rule",
+  "good":[["requires book.status is in else already_out [R1]","needs this; otherwise it says no with already_out"],["refuses member.fines > 500 as unpaid [R2 business]","the opposite: with this it says no. The rank stands behind the id"],["requires days ≤ 21 if days is given unless R9 else too_long [R3]","only when days is given, and not where rule R9 applies"],["then book.status becomes out [R4]","what changes"]],
+  "bad":["requires book.status is in [R1]","refuses book.lost else gone [R2]","then book.status = out [R4]","requires(days > 0) else none [R5]"],
+  "more":"<code>requires</code> goes with <code>else</code>, <code>refuses</code> goes with <code>as</code>. The rank is <code>technical</code>, <code>business</code>, <code>integrity</code> or <code>mandatory</code>. Leave it out and the rule is functional, the normal kind."},
+ {"id":"conditions","title":"Conditions: something that is true or not","rules":["Condition","Quantified","Comparison","Is"],"intro":"Every condition is built from small ones. Start with a comparison. Join comparisons with <code>and</code>, <code>or</code> and <code>not</code>. Put <code>every</code>, <code>some</code> or <code>no</code> in front to speak of many things.",
+  "patterns":["[value] = ≠ < ≤ > ≥ [value]","[value] is (not) [word]","[condition] and [condition] or not [condition]","every / some / no ([status]) [Term] [name] : [condition]"],
+  "box":"Condition","label":"Write a condition",
+  "good":[["book.pages > 100 and not book.lost","a yes/no field stands on its own"],["book.status is in or repair","one of two words"],["book.due is none or book.due < today","none: the field is empty"],["some Book b: b.owner = member and b.due < today","there is a Book, call it b, for which this holds"],["no two out Book a, b: a.copy = b.copy","no pair. out is a status of Book"],["slot overlaps other.slot","two periods share a moment"],["part is inside box","in a tree, at any depth"]],
+  "bad":["book.pages > 100 && book.lost","every Book: b.pages > 0","book.status is in, out","book.pages between 1 and 9"],
+  "more":"<b>What belongs together?</b> <code>not</code> takes the least, then <code>and</code>, then <code>or</code>. So <code>a or b and c</code> means <code>a or (b and c)</code>. After <code>every … :</code> the condition runs on as far as it can. Use brackets when you mean something else. No <code>≤</code> on your keyboard? <code>&lt;=</code>, <code>&gt;=</code> and <code>!=</code> work too."},
+ {"id":"values","title":"Values: numbers, texts, things and times","rules":["Expression","Path","CountOf","SumOf"],"intro":"A value is a number, a text between quotes, a name, or something worked out from those. With a dot you go from a thing to its field.",
+  "patterns":["[thing] . [field] . [field]","[value] + - × ÷ mod [value]","count of ( [Term] [name] : [condition] )","sum of [value] over ( [Term] [name] : [condition] )"],
+  "box":"Expression","label":"Write a value",
+  "good":[["loan.book.title","the title of the book of the loan"],["today + 7 × weeks","× and ÷ go before + and -"],["count of (out Book b: b.owner = member)","how many"],["sum of f.amount over (Fine f: f.member = member)","added up"],["max(0, limit - used)","min and max take two or more"],["9..17","from 9 up to and including 17"]],
+  "bad":["today + ","count of Book b: b.lost","\"no end quote"],
+  "more":"These names always mean the same: <code>now</code> is the moment of the command, <code>today</code> its day and <code>actor</code> the person who gives it."},
+ {"id":"effects","title":"Effects: what changes","rules":["Effect","Create","Becomes","ForEvery","Emits"],"intro":"After <code>then</code> stand one or more effects, with <code>;</code> between them. What you don’t mention stays as it was.",
+  "patterns":["create [Term] [name] with [field] , [field] = [value] …","[thing] . [field] becomes [value]","for every [Term] [name] (with [condition]) : [effect]","emits [event] ( [value] … )"],
+  "box":"Effects","label":"Write one or more effects",
+  "good":[["create Loan new with book, member, due = today + 21, status open","book on its own takes the input called book. status open picks a word"],["book.status becomes out; book.due becomes none","two effects; none empties a field"],["when book.wanted, emits book.ready(book)","only when; emits tells the outside world"],["for every Loan l with l.member = member: l.status becomes closed","many at once"],["book.late becomes (today > book.due)","a condition as a value stands between brackets"]],
+  "bad":["create Loan with book","status becomes out","book.status is out","book.late becomes today > book.due"]},
+ {"id":"undone","title":"An undo: what brings everything back","rules":["Undone","Sent","Within","Left"],"intro":"Under a command you can say which other command takes it back. Right after the first one, the second one then puts everything back as it was. The checker proves that, or shows a case where it does not.",
+  "patterns":["undone (when [condition] ,) by [command] ( [input] , [input] = [value] … ) (within [number] minutes) (, leaving [Term] . [field] …) [[id]]"],
+  "box":"Undone","label":"Say what takes a command back",
+  "good":[["undone by bring_back(book) [U1]","bring_back gets the same book"],["undone by rename(book, title = book.title) [U2]","what is sent is worked out before the command, so this is the old title"],["undone by throw_away(book = new Book), leaving Book b with b.away [U3]","new Book: the book that was made. It may stay when it is thrown away"],["undone when not book.lost, by lend(book) within 60 minutes, leaving Book.times_lent [U4]","only then, only so long, and this field may be another one afterwards"]],
+  "bad":["undone bring_back(book) [U1]","undone by bring_back [U1]","undone by bring_back(book)"],
+  "more":"The undo is a normal command with its own rules under it. This line only promises that it fits."},
+ {"id":"always","title":"What always holds, and what no formula can say","rules":["Invariant","Promise","Axiom","Query"],"intro":"An invariant is an id, a rank and a condition. The checker proves that no command can ever break it.",
+  "patterns":["[id] [rank] [condition]"],
+  "box":"Invariant","label":"Write an invariant",
+  "good":[["I1 business every out Book b: b.due is not none","here the rank is always written"],["I2 integrity no two open Loan a, b: a.book = b.book","a book is lent once at a time"]],
+  "bad":["I1 every out Book b: b.due is not none","I2 important no Book b: b.lost"],
+  "more":"Four more sections hold plain sentences behind a fixed start.","box2":"Prose",
+  "table":[["promises","P1 business every open Loan leaves open within 21 days about people","what must happen in time"],["axioms","X1 business A refusal says what the Member can do next. about Member","a rule in plain words, judged by an AI"],["obligations","Q1 integrity behaviour: What a person typed is never lost.","holds in every spec that uses this one"],["queries","mine(member) gives the open Loans of member, by due","what can be asked"]]},
+ {"id":"settings","title":"Settings, and words from another spec","rules":["Setting","UsesLine","Published"],"intro":"A setting is a name with its value, without an equals sign. Values are whole numbers, times, days or a list of people.",
+  "patterns":["[name] [value] , [name] [value]"],
+  "box":"SettingLine","label":"Write settings",
+  "good":[["loan_days 21, opens 09:00","a number and a time"],["year_end 12-31","month and day"],["desk [ann, bob]","a list of people, for actor in desk"]],
+  "bad":["loan_days = 21","price 2.50"],
+  "more":"A spec can take words from another one, and has to say which words others may use.",
+  "table":[["uses","Kernel.Time, Kernel.Templates","the specs it builds on"],["uses","Company: Employee, Manager","these two words of Company"],["publishes","Book(title, status), Member","what others may use, and which fields they may read"]]},
+ {"id":"stories","title":"Stories: a change to a spec","rules":["Change","Add","Set"],"intro":"A story file starts with <code>increment</code> and its name. Under it stands one change per line: add, set, remove or retire. The new parts are written exactly as in a spec.",
+  "patterns":["add rule to [command] : [rule]","add field to [Term] : [field] [type]","set [id] . [part] to \" [new] \" , was \" [old] \"","retire [id]"],
+  "box":"Change","label":"Write a change",
+  "good":[["add rule to lend: refuses member.fines > 500 as unpaid [R7 business]","a rule goes under its command"],["add field to Book: renewed yes/no",""],["add value to Book.status: repair",""],["set R1.requires to \"days ≤ 14\", was \"days ≤ 21\"","with the old value, so that it can be undone"],["set R7.rank to mandatory, was business",""],["retire R3","takes the rule away"],["add published Member(name, blocked)","gives a word to other spec files"],["add use of Members: Member","takes that word, in the file that reads it"]],
+  "bad":["add R7 to lend: refuses member.blocked as blocked [R7]","set R1.requires to \"days ≤ 14\"","delete R3"]}
+]}
+</script>
+<script>/*GRAMMAR_JS*/</script>
+<script type="text/plain" id="grammar">/*GRAMMAR*/</script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), source = $('grammar').textContent;
+const G = FLLGrammar.load(source), data = JSON.parse($('data').textContent);
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); e.append(...kids); return e; };
+
+// what is wrong with one piece of FLL, or null
+function wrong(rule, text) {
+  if (!text.trim()) return 'write something';
+  return G.explain(text, rule);
+}
+// `requires [condition] (if [condition])` as words, open places and parts that may be left out
+function pattern(p) {
+  const out = el('div', {className: 'pat'}); let into = out;
+  for (const t of p.match(/\[\[id\]\]|\[[^\]]*\]|\((?=\S)|\)(?! \()(?=$| )|\S+/g)) {
+    if (t === '[[id]]') into.append(el('b', {}, '['), el('i', {}, 'id'), el('b', {}, ']'));
+    else if (t[0] === '[') into.append(el('i', {}, t.slice(1, -1)));
+    else if (t === '(' ) { const s = el('span', {title: 'may be left out'}); into.append(s); into = s; }
+    else if (into !== out && t.endsWith(')')) { if (t.length > 1) into.append(el('b', {}, t.slice(0, -1))); into = out; }
+    else into.append(el('b', {}, t));
+  }
+  return out;
+}
+function live(rule, label, first, id) {
+  const input = el('input', {className: 'in1', id, value: first, spellcheck: false, autocomplete: 'off'}), say = el('p', {className: 'say'});
+  input.setAttribute('autocapitalize', 'off'); say.setAttribute('role', 'status');
+  const go = () => { const w = wrong(rule, input.value); say.replaceChildren(w ? el('span', {className: 'no'}, w) : el('span', {className: 'ok'}, '✓ This is FLL')); };
+  input.addEventListener('input', go); go();
+  const l = el('label', {htmlFor: id}, label);
+  return {node: el('div', {}, l, input, say), set: t => { input.value = t; go(); input.focus(); }};
+}
+function examples(good, bad, rule, set) {
+  const box = el('div', {className: 'ex'});
+  const one = (t, why, ok) => { const b = el('button', {type: 'button', className: ok ? '' : 'bad'}, el('span', {className: 'm'}, ok ? '✓' : '✗'), el('code', {}, t));
+    b.firstChild.setAttribute('aria-label', ok ? 'right' : 'wrong'); if (why) b.append(el('small', {}, why)); b.addEventListener('click', () => set(t)); box.append(b); };
+  good.forEach(([t, why]) => one(t, why, true)); (bad || []).forEach(t => one(t, wrong(rule, t), false));
+  return box;
+}
+
+$('toc').append(el('a', {href: '#shape'}, 'The shape'), el('a', {href: '#try'}, 'Try a spec'));
+data.steps.forEach((s, n) => {
+  const box = live(s.box, s.label, s.good[0][0], 'box-' + s.id);
+  const intro = el('p'); intro.innerHTML = s.intro;
+  const left = el('div', {}, ...s.patterns.map(pattern), box.node), right = el('div', {}, examples(s.good, s.bad, s.box, box.set));
+  const inside = el('div', {className: 'in'}, el('h2', {}, (n + 1) + '. ' + s.title), intro, el('div', {className: 'two'}, left, right));
+  if (s.more) { const m = el('p', {style: 'margin-top:18px'}); m.innerHTML = s.more; inside.append(m); }
+  if (s.good2) { const b2 = live(s.box2, 'Write such a line', s.good2[0][0], 'box2-' + s.id); inside.append(el('div', {className: 'two'}, b2.node, examples(s.good2, [], s.box2, b2.set))); }
+  if (s.table) inside.append(el('div', {className: 'ex'}, ...s.table.map(([sec, t, why]) => el('div', {className: 'card', style: 'padding:10px 14px'}, el('b', {style: 'color:var(--blue)'}, sec), ' ', el('code', {}, t), el('div', {className: 'mute', style: 'font-size:14px'}, why)))));
+  const links = el('p', {className: 'mute'}, 'The exact rules: ');
+  s.rules.forEach((r, i) => links.append(i ? ', ' : '', el('a', {href: '#r-' + r}, r)));
+  inside.append(links);
+  $('steps').append(el('section', {className: 'band' + (n % 2 ? '' : ' alt'), id: s.id}, inside));
+  $('toc').append(el('a', {href: '#' + s.id}, (n + 1) + '. ' + s.title.split(':')[0].split(',')[0]));
+});
+$('toc').append(el('a', {href: '#all'}, 'Every rule'));
+
+// ---- a whole spec
+const spec = $('spec');
+function check() {
+  const found = spec.value.trim() ? G.check(spec.value) : [[1, 1, 'nothing here yet: start with "context" and a name']];
+  $('verdict').replaceChildren(found.length ? el('p', {className: 'no'}, el('b', {}, found.length + (found.length > 1 ? ' mistakes' : ' mistake'))) : el('p', {className: 'ok'}, '✓ This is well-formed FLL'));
+  if (!found.length) $('verdict').append(el('p', {className: 'mute'}, 'The grammar is right. Whether the words exist and the rules hold is for the full checker.'));
+  $('found').replaceChildren(...found.map(([n, c, m]) => { const b = el('button', {type: 'button'}, el('b', {}, 'Line ' + n + ': '), m);
+    b.addEventListener('click', () => { const ls = spec.value.split('\n'), at = ls.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0);
+      spec.focus(); spec.setSelectionRange(at, at + ls[n - 1].length); spec.scrollTop = Math.max(0, (n - 6) * parseFloat(getComputedStyle(spec).lineHeight)); });
+    return el('li', {}, b); }));
+}
+let wait; spec.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(check, 150); });
+const buttons = data.samples.map(s => { const b = el('button', {type: 'button', className: 'btn'}, s.name);
+  b.addEventListener('click', () => { spec.value = s.text; buttons.forEach(x => x.setAttribute('aria-pressed', x === b)); check(); }); return b; });
+$('samples').append(...buttons); buttons[0].click();
+
+// ---- the diagrams: every piece says how wide it is and how far it reaches above and below its line, and draws itself at (x, y)
+const NS = 'http://www.w3.org/2000/svg', CH = 8.2, H = 28, GAP = 12, R = 9;
+const svg = (tag, at, ...kids) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); e.append(...kids); return e; };
+const line = d => svg('path', {d});
+function box(text, cls, href) {
+  const w = [...text].length * CH + 20;
+  return {w, up: H / 2, down: H / 2, draw(x, y) {
+    const g = svg('g', {class: cls}, svg('rect', {x, y: y - H / 2, width: w, height: H, rx: cls === 't' ? H / 2 : 5}), svg('text', {x: x + w / 2, y: y + 4.7}, text));
+    return href ? [svg('a', {href}, g)] : [g]; }};
+}
+const nothing = {w: 0, up: 0, down: 0, draw: () => []};
+function sequence(parts) {
+  parts = parts.filter(p => p !== nothing); if (!parts.length) return nothing;
+  return {w: parts.reduce((a, p) => a + p.w, 0) + GAP * (parts.length - 1), up: Math.max(...parts.map(p => p.up)), down: Math.max(...parts.map(p => p.down)), draw(x, y) {
+    const out = [];
+    parts.forEach((p, i) => { if (i) { out.push(line(`M${x} ${y}h${GAP}`)); x += GAP; } out.push(...p.draw(x, y)); x += p.w; });
+    return out; }};
+}
+function choice(ways) {                                    // the first way goes straight on, the others branch off below
+  const inner = Math.max(...ways.map(w => w.w)), off = [0];
+  for (let i = 1; i < ways.length; i++) off.push(off[i - 1] + ways[i - 1].down + ways[i].up + 9);
+  return {w: inner + 4 * R, up: ways[0].up, down: off[off.length - 1] + ways[ways.length - 1].down, draw(x, y) {
+    const out = [], a = x + 2 * R, b = a + inner, e = x + inner + 4 * R;
+    ways.forEach((w, i) => { const v = y + off[i];
+      out.push(i ? line(`M${x} ${y}q${R} 0 ${R} ${R}V${v - R}q0 ${R} ${R} ${R}`) : line(`M${x} ${y}H${a}`), ...w.draw(a, v), line(`M${a + w.w} ${v}H${b}`),
+        i ? line(`M${b} ${v}q${R} 0 ${R} ${-R}V${y + R}q0 ${-R} ${R} ${-R}`) : line(`M${b} ${y}H${e}`)); });
+    return out; }};
+}
+function again(p, back) {
+  const w = Math.max(p.w, back.w), d = p.down + back.up + 9;
+  return {w: w + 4 * R, up: p.up, down: d + back.down + 2, draw(x, y) {
+    const a = x + 2 * R, b = a + w, v = y + d;
+    return [line(`M${x} ${y}H${a}`), ...p.draw(a, y), line(`M${a + p.w} ${y}H${b + 2 * R}`), ...back.draw(a, v), line(`M${a + back.w} ${v}H${b}`),
+      line(`M${b} ${y}q${R} 0 ${R} ${R}V${v - R}q0 ${R} ${-R} ${R}M${a} ${v}q${-R} 0 ${-R} ${-R}V${y + R}q0 ${-R} ${R} ${-R}`)]; }};
+}
+const MARK = {SECTION: 'new section', ITEM: 'new item', LINE: 'new line'};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function draw(x, name) {
+  const [k, v] = x;
+  if (k === 'lit') return box(v, 't');
+  if (k === 're') return box(G.rules[name][0] ? 'text of this shape' : 'text', 'x');
+  if (k === 'mark') return box(MARK[v], 'x');
+  if (k === 'ref') return box(v, 'r', '#r-' + v);
+  if (k === 'opt') return choice([draw(v, name), nothing]);
+  if (k === 'plus') return again(draw(v, name), nothing);
+  if (k === 'star') return choice([again(draw(v, name), nothing), nothing]);
+  if (k === 'alt') return choice(v.map(y => draw(y, name)));
+  if (k === 'seq') {                                       // `A (sep A)*` is a loop with the separator on the way back
+    const out = [];
+    for (let i = 0; i < v.length; i++) { const n = v[i + 1];
+      if (n && n[0] === 'star' && n[1][0] === 'seq' && n[1][1].length >= 2 && same(n[1][1][n[1][1].length - 1], v[i])) { out.push(again(draw(v[i], name), sequence(n[1][1].slice(0, -1).map(y => draw(y, name))))); i++; }
+      else out.push(draw(v[i], name)); }
+    return sequence(out);
+  }
+  return nothing;                                          // a look ahead reads nothing; the text of the rule shows it
+}
+function diagram(name) {
+  const d = draw(G.rules[name][1], name), w = d.w + 44, y = d.up + 6;
+  const s = svg('svg', {width: w, height: d.up + d.down + 12, viewBox: `0 0 ${w} ${d.up + d.down + 12}`, 'aria-hidden': 'true'});
+  s.append(line(`M4 ${y - 7}v14M4 ${y}H22`), ...d.draw(22, y), line(`M${22 + d.w} ${y}H${w - 4}M${w - 4} ${y - 7}v14`));
+  return s;
+}
+// the rules under the headings of the file, each with its own text
+let part = null, own = {}, cur = null;
+const parts = [];
+for (const l of source.split('\n')) {
+  let m;
+  if ((m = l.match(/^## (.*)/))) { parts.push(part = {title: m[1], rules: []}); cur = null; }
+  else if ((m = l.match(/^([A-Za-z]\w*) .*=/)) && part) { part.rules.push(cur = m[1]); own[cur] = [l]; }
+  else if (/^\s+\S/.test(l) && cur) own[cur].push(l); else cur = null;
+}
+for (const p of parts) {
+  const d = el('details', {}, el('summary', {}, p.title));
+  const fill = () => { if (d.dataset.full) return; d.dataset.full = 1;
+    for (const r of p.rules) {
+      const e = el('div', {className: 'rule', id: 'r-' + r}, el('h4', {}, r));
+      e.append(el('div', {className: 'd'}, diagram(r)), el('pre', {}, own[r].join('\n')));
+      if (G.examples[r]) e.append(el('div', {className: 'e'}, 'For example', ...G.examples[r].map(t => el('code', {}, t))));
+      d.append(e); } };
+  d.addEventListener('toggle', () => d.open && fill());
+  p.fill = fill; p.node = d; $('rules').append(d);
+}
+function open() {
+  const r = decodeURIComponent(location.hash.slice(3)), p = location.hash.startsWith('#r-') && parts.find(q => q.rules.includes(r));
+  if (p) { p.fill(); p.node.open = true; requestAnimationFrame(() => $('r-' + r).scrollIntoView()); }
+}
+addEventListener('hashchange', open);
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a'); if (a) { const h = a.getAttribute('href'); if (h && h.startsWith('#r-') && h === location.hash) { e.preventDefault(); open(); } } });
+open();
+})();
+</script>
+</body>
+</html>

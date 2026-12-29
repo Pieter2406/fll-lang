@@ -1,0 +1,72 @@
+[
+ {
+  "axiom": "X1",
+  "rank": "mandatory",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "cannot_tell",
+  "citations": [
+   "request",
+   "team",
+   "calendar",
+   "balance"
+  ],
+  "unknown_citations": [],
+  "why": "The queries request, team and balance state no restriction on who may call them, and calendar only points back at X1, so the builder could go either way. Nothing in the spec requires or forbids showing sick leave (S12) to other people.",
+  "case": "",
+  "pins": {
+   "X1": "c470e648cd7d",
+   "Request": "6c336ee66e81",
+   "request": "0fda4c04b36c",
+   "team": "abc9f056044d",
+   "calendar": "255ae9008bcb",
+   "balance": "f60184bfc990"
+  }
+ },
+ {
+  "axiom": "X2",
+  "rank": "business",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "cannot_tell",
+  "citations": [
+   "J6",
+   "J7",
+   "S9",
+   "A6"
+  ],
+  "unknown_citations": [],
+  "why": "Every command rejection carries a named reason and a manual reject needs a non-empty reason (J6), but the spec does not say the reason is delivered to the Employee or that it is actionable. Codes such as forbidden and the free-text reason can be vague.",
+  "case": "",
+  "pins": {
+   "X2": "08ad19e1a550",
+   "J6": "618c38ea0954",
+   "J7": "88fb880802e4",
+   "S9": "55c4e699fb8d",
+   "A6": "292b933be4e1"
+  }
+ },
+ {
+  "axiom": "X3",
+  "rank": "business",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "cannot_tell",
+  "citations": [
+   "Entitlement",
+   "team_pct",
+   "S8",
+   "S11"
+  ],
+  "unknown_citations": [],
+  "why": "Entitlement scales with pct, which is proportional. But Slots are counted on all Monday-to-Friday working days whatever the Employee's own schedule, and the amount is rounded down, so a part-timer could be charged more than the time actually missed. The spec leaves this open.",
+  "case": "",
+  "pins": {
+   "X3": "b5870cc0f412",
+   "Entitlement": "2de4914554ee",
+   "team_pct": "1a6562590ef1",
+   "S8": "f4f3879f5aa8",
+   "S11": "ec81200a44da"
+  }
+ }
+]

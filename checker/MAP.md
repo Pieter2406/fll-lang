@@ -1,0 +1,31 @@
+# Where to change what
+
+For who changes the checker, person or AI: find the line, open those files, run those tests. What the tools do and how to call them is in
+[`README.md`](README.md). A tool is one file here; when it is large, its parts stand in a folder, and the `__init__.py` of that folder says
+what each part does. No file is over 600 lines and no function over 80: `test_size.py` keeps it so, and keeps this map complete.
+
+| You change | Open | Run |
+|---|---|---|
+| what may be written in FLL | `../grammar/fll.grammar` first, then `reader.py` (what it means); `grammar.py` only follows the grammar | `test_grammar.py`, `test_notation.py`, `../viz/test_parse.py` |
+| the second reading, by plain calculation | `reference.py` (on its own on purpose: take nothing from `core/`) | `test_reference.py`, `test_cross.py` |
+| what is proved of a spec, and how a finding is told | `core/`; the command itself is `fllc.py` | `test_case.py`, `test_sound.py`, `test_empty.py`, `test_totals.py`, `test_tree.py`, `test_robust.py`, `mutations.py` |
+| what an undo puts back (`undone by …`) | `core/undone.py` | `test_undone.py` (with a second reading of its own) |
+| words from another spec file, rule templates | `core/contexts.py`, `core/spec.py` | `test_words.py`, `test_templates.py` |
+| how a story changes a spec: applying, undoing, independence, toggles | `diffs/`, `increments.py` (the command) | `test_increments.py` |
+| whether two versions behave the same | `same.py` | `test_same.py` |
+| what a story rebuilds | `stories/compare.py`, `story.py` | `test_story.py` |
+| the tests of a story, the mistakes they catch | `stories/making.py`, `stories/texts.py`, `mistakes.py` | `test_story.py`, `test_mistakes.py`, `test_loop.py` |
+| the examples of a spec, a limit in them with a lower number | `examples.py`, `limits.py` | `test_limits.py`, `test_story.py`, `examples.py check` |
+| the cases a story forgets | `overlooked/`, `gaps.py` | `test_gaps.py` |
+| the questions about what a story does not say | `unsaid.py` | `test_unsaid.py` |
+| hints for a shorter or safer spec | `optimize.py` | `test_optimize.py` |
+| what a builder gets to read, the rules of many specs | `rulebook/`, `rules.py`; one command only: `slice.py` | `test_rules.py`, `test_slice.py` |
+| limits and words that several apps share | `drift.py` | `test_drift.py` |
+| questions and answers kept in a spec | `answers.py` | `test_answers.py` |
+| judging the axioms | `judge.py` | `test_increments.py` (stored judgments) |
+| playing tests on built code, planted code mistakes (`../loop/`) | `../loop/loop.py`, `../loop/cases.py`, `../loop/breaks.py` | `test_loop.py`, `test_loop_cases.py`, `test_breaks.py` |
+| measuring, what the checker understands of a spec | `scorecard.py`, `snapshot.py`, `mutations.py` | themselves |
+| every check at once, the GitHub page | `check_all.py`, `test_page.py` | `check_all.py --fast` |
+
+Who uses whom, from the bottom up: `grammar.py`, `reader.py`, `core/` with `fllc.py`, then `diffs/` and `same.py`, `limits.py`, `examples.py` and
+`mistakes.py`, then `stories/`, and on top `overlooked/`, `unsaid.py`, `rulebook/` and `slice.py`. `core/` takes nothing from above it.

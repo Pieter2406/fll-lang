@@ -1,0 +1,17 @@
+"""What increments.py is made of: a spec changed by the stories (.fli) on it. Each file only uses the ones above it.
+
+  lines          the code of a few lines, split at its commas and changed in place: comments and layout stay
+  terms          a term of the glossary taken apart and written back
+  doc            a spec as sections with items (Doc), the fields of an item, the hash of a spec
+  increment      a story as the operations it asks for (Op, Increment, load)
+  shared         the sections `uses` and `publishes`
+  inside         one part of a term, or one setting, added or taken away
+  apply          an increment applied, and taken back
+  commuting      do two increments commute?
+  judgments      stored judgments, pinned to the text of what was judged
+  independence   commuting, no proof lost, and a grade
+  toggles        increments behind a switch, proved for every combination
+  history        the backlog, the gate, who may apply, what happened to a spec
+
+A name that starts with _ is for the files of this folder only.
+"""

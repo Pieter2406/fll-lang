@@ -1,0 +1,30 @@
+[
+ {
+  "axiom": "A1",
+  "rank": "business",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "violated",
+  "citations": [
+   "R7",
+   "R13",
+   "R12",
+   "max_active",
+   "max_minutes",
+   "Opening hours"
+  ],
+  "unknown_citations": [],
+  "why": "R13 lets a Member hold 2 active bookings and R7 lets each last up to 240 minutes, so one Member can hold a room for 480 of the 600 opening minutes on one day. No rule limits bookings per day or total minutes per Member.",
+  "case": "A Member books room X on a Monday 08:00-12:00 (240 min) and 12:00-16:00 (240 min). Both are on the Grid, within Opening hours, not too long, and only 2 active, so R3-R13 accept both. The Member holds the room 8 of 10 working hours, and can repeat this for the next working days as the earlier bookings end.",
+  "pins": {
+   "A1": "4f6837fc9e1b",
+   "Booking": "981e0593e71e",
+   "max_active": "d4735e3a265e",
+   "max_minutes": "6af1f692e949",
+   "R7": "e30daded9fe6",
+   "R13": "6013f2a99242",
+   "R12": "f5beb676d9ee",
+   "Opening hours": "561dda5eb060"
+  }
+ }
+]

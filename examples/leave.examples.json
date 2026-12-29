@@ -1,0 +1,11104 @@
+[
+ {
+  "id": "add_employee-1",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Employee#1.manager?": "False",
+    "Employee#1.pct": "1",
+    "Employee#1.hired": "0"
+   }
+  },
+  "situation": {
+   "cmd": "add_employee",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 2,
+      "hired": 1
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 32,
+      "hired": 44
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Person",
+     "i": 1
+    },
+    "manager": {
+     "el": "Person",
+     "i": 0
+    },
+    "manager?": false,
+    "pct": 1,
+    "hired": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "add_employee-2",
+  "about": "only duplicate_employee (Unique(Employee)@add_employee)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "duplicate_employee"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "add_employee",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Person",
+     "i": 1
+    },
+    "manager": {
+     "el": "Person",
+     "i": 0
+    },
+    "manager?": false,
+    "pct": 1,
+    "hired": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "add_employee-3",
+  "about": "only unknown_manager (E1)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "unknown_manager"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "add_employee",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Person",
+     "i": 2
+    },
+    "manager": {
+     "el": "Person",
+     "i": 0
+    },
+    "manager?": true,
+    "pct": 1,
+    "hired": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "add_employee-4",
+  "about": "only invalid_pct (E2)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_pct"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "add_employee",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Person",
+     "i": 1
+    },
+    "manager": {
+     "el": "Person",
+     "i": 0
+    },
+    "manager?": false,
+    "pct": 0,
+    "hired": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "add_employee-5",
+  "about": "edge of E2 at \"<\" #4",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Employee#0.manager?": "False",
+    "Employee#0.pct": "1",
+    "Employee#0.hired": "0"
+   }
+  },
+  "situation": {
+   "cmd": "add_employee",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Person",
+     "i": 0
+    },
+    "manager": {
+     "el": "Person",
+     "i": 1
+    },
+    "manager?": false,
+    "pct": 1,
+    "hired": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "add_employee-6",
+  "about": "edge of E2 at \">\" #15",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Employee#0.manager?": "False",
+    "Employee#0.pct": "100",
+    "Employee#0.hired": "0"
+   }
+  },
+  "situation": {
+   "cmd": "add_employee",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Person",
+     "i": 0
+    },
+    "manager": {
+     "el": "Person",
+     "i": 1
+    },
+    "manager?": false,
+    "pct": 100,
+    "hired": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-7",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#1.kind": "annual",
+    "Request#1.first": "54143",
+    "Request#1.last": "54144",
+    "Request#1.year": "16759",
+    "Request#1.status": "submitted",
+    "Request#1.from_carry": "1",
+    "Request#1.from_entitlement": "1",
+    "Request#1.refunded": "0"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 66206,
+      "last": 54145,
+      "year": 0,
+      "status": {
+       "enum": "cancelled"
+      },
+      "from_carry": 0,
+      "from_entitlement": 1,
+      "refunded": 1
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 66,
+      "last": 61,
+      "year": 69,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 59,
+      "from_entitlement": 75,
+      "refunded": 71
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 17723,
+      "last": 17724,
+      "year": 0,
+      "status": {
+       "enum": "cancelled"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 16758,
+      "slots": 9
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 16759,
+      "slots": 1
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 16758,
+      "slots": 9
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "annual"
+    },
+    "first": 54143,
+    "last": 54144
+   },
+   "now": 39025440,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 16759
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 2
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 2
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 1
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 43
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-8",
+  "about": "only unknown_employee (Exists(Employee)@submit)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "unknown_employee"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 14,
+      "last": 11,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 10,
+      "from_entitlement": 12,
+      "refunded": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 14,
+      "last": 11,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 10,
+      "from_entitlement": 12,
+      "refunded": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 14,
+      "last": 11,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 10,
+      "from_entitlement": 12,
+      "refunded": 9
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 13
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 13
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 13
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 2
+    },
+    "employee": {
+     "el": "Person",
+     "i": 1
+    },
+    "kind": {
+     "enum": "sick"
+    },
+    "first": 39940,
+    "last": 88275
+   },
+   "now": 28801439,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 4
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-9",
+  "about": "only duplicate_request (Unique(Request)@submit)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "duplicate_request"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 21,
+      "last": 18,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 17,
+      "from_entitlement": 19,
+      "refunded": 16
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 21,
+      "last": 18,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 17,
+      "from_entitlement": 19,
+      "refunded": 16
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 2
+    },
+    "kind": {
+     "enum": "sick"
+    },
+    "first": 39940,
+    "last": 93393
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 4
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-10",
+  "about": "only forbidden (S1)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 26,
+      "last": 23,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 22,
+      "from_entitlement": 24,
+      "refunded": 21
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 26,
+      "last": 23,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 22,
+      "from_entitlement": 24,
+      "refunded": 21
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 26,
+      "last": 23,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 22,
+      "from_entitlement": 24,
+      "refunded": 21
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 25
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 25
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 25
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 0
+    },
+    "employee": {
+     "el": "Person",
+     "i": 1
+    },
+    "kind": {
+     "enum": "annual"
+    },
+    "first": 39940,
+    "last": 64598
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 4
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 1
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-11",
+  "about": "only invalid_range (S2)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_range"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 15,
+      "last": 12,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 11,
+      "from_entitlement": 13,
+      "refunded": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 15,
+      "last": 12,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 11,
+      "from_entitlement": 13,
+      "refunded": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 15,
+      "last": 12,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 11,
+      "from_entitlement": 13,
+      "refunded": 10
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 14
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 0
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "sick"
+    },
+    "first": 39940,
+    "last": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 4
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-13",
+  "about": "only no_working_days (S4)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "no_working_days"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 19,
+      "last": 16,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 15,
+      "from_entitlement": 17,
+      "refunded": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 19,
+      "last": 16,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 15,
+      "from_entitlement": 17,
+      "refunded": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 19,
+      "last": 16,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 15,
+      "from_entitlement": 17,
+      "refunded": 14
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 18
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 18
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 18
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 2
+    },
+    "employee": {
+     "el": "Person",
+     "i": 2
+    },
+    "kind": {
+     "enum": "unpaid"
+    },
+    "first": 42145,
+    "last": 42146
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 4
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-14",
+  "about": "only too_late (S5)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "too_late"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 21,
+      "last": 18,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 17,
+      "from_entitlement": 19,
+      "refunded": 16
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 21,
+      "last": 18,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 17,
+      "from_entitlement": 19,
+      "refunded": 16
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 20
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 20
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 20
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 2
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "unpaid"
+    },
+    "first": 13920,
+    "last": 13923
+   },
+   "now": 28801439,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 9
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 43107
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-15",
+  "about": "only overlap (S6)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "overlap"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 27,
+      "last": 24,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 23,
+      "from_entitlement": 25,
+      "refunded": 22
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 58428,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 27,
+      "last": 24,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 23,
+      "from_entitlement": 25,
+      "refunded": 22
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 26
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 26
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 26
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 0
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "unpaid"
+    },
+    "first": 58428,
+    "last": 58431
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 6
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-16",
+  "about": "only overlap (S7)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "overlap"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 21,
+      "last": 18,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 17,
+      "from_entitlement": 19,
+      "refunded": 16
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 20
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 20
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 20
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 0
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "sick"
+    },
+    "first": 1,
+    "last": 11708
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 6
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 11
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-18",
+  "about": "edge of S2 at \"<\" #5",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#0.kind": "unpaid",
+    "Request#0.first": "39940",
+    "Request#0.last": "39940",
+    "Request#0.year": "4",
+    "Request#0.status": "submitted",
+    "Request#0.from_carry": "0",
+    "Request#0.from_entitlement": "1",
+    "Request#0.refunded": "0"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 19,
+      "last": 16,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 15,
+      "from_entitlement": 17,
+      "refunded": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 19,
+      "last": 16,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 15,
+      "from_entitlement": 17,
+      "refunded": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 19,
+      "last": 16,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 15,
+      "from_entitlement": 17,
+      "refunded": 14
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 18
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 18
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 18
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 0
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "unpaid"
+    },
+    "first": 39940,
+    "last": 39940
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 4
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-19",
+  "about": "edge of S5 at \"<\" #31",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#1.kind": "unpaid",
+    "Request#1.first": "39940",
+    "Request#1.last": "65174",
+    "Request#1.year": "5",
+    "Request#1.status": "submitted",
+    "Request#1.from_carry": "0",
+    "Request#1.from_entitlement": "1",
+    "Request#1.refunded": "0",
+    "Request#2.kind": "annual",
+    "Request#2.first": "0",
+    "Request#2.last": "0",
+    "Request#2.year": "0",
+    "Request#2.status": "approved",
+    "Request#2.from_carry": "0",
+    "Request#2.from_entitlement": "1",
+    "Request#2.refunded": "0"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 20,
+      "last": 17,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 16,
+      "from_entitlement": 18,
+      "refunded": 15
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 20,
+      "last": 17,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 16,
+      "from_entitlement": 18,
+      "refunded": 15
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 1,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 19
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 19
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 19
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "unpaid"
+    },
+    "first": 39940,
+    "last": 65174
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 5
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-21",
+  "about": "accepted with S11",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#1.kind": "unpaid",
+    "Request#1.first": "39940",
+    "Request#1.last": "39943",
+    "Request#1.year": "0",
+    "Request#1.status": "submitted",
+    "Request#1.from_carry": "7",
+    "Request#1.from_entitlement": "0",
+    "Request#1.refunded": "0",
+    "Request#2.kind": "annual",
+    "Request#2.first": "39944",
+    "Request#2.last": "39944",
+    "Request#2.year": "0",
+    "Request#2.status": "approved",
+    "Request#2.from_carry": "1",
+    "Request#2.from_entitlement": "1",
+    "Request#2.refunded": "1"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 1,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 60,
+      "last": 55,
+      "year": 63,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 53,
+      "from_entitlement": 69,
+      "refunded": 65
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 39944,
+      "last": 39944,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 1
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 4
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 3
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 1
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "unpaid"
+    },
+    "first": 39940,
+    "last": 39943
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 7
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 7
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-22",
+  "about": "accepted with S12",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#1.kind": "sick",
+    "Request#1.first": "2",
+    "Request#1.last": "7",
+    "Request#1.year": "0",
+    "Request#1.status": "approved",
+    "Request#1.from_carry": "0",
+    "Request#1.from_entitlement": "0",
+    "Request#1.refunded": "0",
+    "Request#2.kind": "annual",
+    "Request#2.first": "6",
+    "Request#2.last": "28182",
+    "Request#2.year": "0",
+    "Request#2.status": "approved",
+    "Request#2.from_carry": "0",
+    "Request#2.from_entitlement": "0",
+    "Request#2.refunded": "0"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 25531,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 44,
+      "last": 39,
+      "year": 47,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 37,
+      "from_entitlement": 53,
+      "refunded": 49
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 6,
+      "last": 28182,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "sick"
+    },
+    "first": 2,
+    "last": 7
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 9
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-23",
+  "about": "accepted with S9",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#1.kind": "sick",
+    "Request#1.first": "3",
+    "Request#1.last": "8",
+    "Request#1.year": "0",
+    "Request#1.status": "approved",
+    "Request#1.from_carry": "0",
+    "Request#1.from_entitlement": "0",
+    "Request#1.refunded": "0",
+    "Request#2.kind": "annual",
+    "Request#2.first": "2",
+    "Request#2.last": "2807",
+    "Request#2.year": "0",
+    "Request#2.status": "approved",
+    "Request#2.from_carry": "0",
+    "Request#2.from_entitlement": "0",
+    "Request#2.refunded": "1"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 13358,
+      "last": 41926,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 44,
+      "last": 0,
+      "year": 47,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 37,
+      "from_entitlement": 53,
+      "refunded": 49
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 2,
+      "last": 2807,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "sick"
+    },
+    "first": 3,
+    "last": 8
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 10
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 1
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-24",
+  "about": "accepted with S13",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#1.kind": "sick",
+    "Request#1.first": "80420",
+    "Request#1.last": "160843",
+    "Request#1.year": "0",
+    "Request#1.status": "approved",
+    "Request#1.from_carry": "0",
+    "Request#1.from_entitlement": "0",
+    "Request#1.refunded": "0",
+    "Request#2.kind": "unpaid",
+    "Request#2.first": "80419",
+    "Request#2.last": "80420",
+    "Request#2.year": "0",
+    "Request#2.status": "rejected",
+    "Request#2.from_carry": "1",
+    "Request#2.from_entitlement": "1",
+    "Request#2.refunded": "0"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 160844,
+      "year": 1,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 1
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 47,
+      "last": 42,
+      "year": 50,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 40,
+      "from_entitlement": 56,
+      "refunded": 52
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 80419,
+      "last": 80420,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "sick"
+    },
+    "first": 80420,
+    "last": 160843
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 7
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 43
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-25",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#0.status": "approved",
+    "Request#1.status": "approved",
+    "Request#2.status": "approved"
+   }
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 1
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-26",
+  "about": "only unknown_request (Exists(Request)@approve)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "unknown_request"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 8,
+      "last": 5,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 4,
+      "from_entitlement": 6,
+      "refunded": 3
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 8,
+      "last": 5,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 4,
+      "from_entitlement": 6,
+      "refunded": 3
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 8,
+      "last": 5,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 4,
+      "from_entitlement": 6,
+      "refunded": 3
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 7
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 7
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 7
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-27",
+  "about": "only invalid_state (A1)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_state"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 9
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 1
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-28",
+  "about": "only forbidden (A2)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 1
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-29",
+  "about": "forbidden (A3)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden",
+    "unknown_request"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-30",
+  "about": "only forbidden (A4)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 0
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-31",
+  "about": "only forbidden (A5)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 8
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 8
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 8
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-32",
+  "about": "only team_capacity (A6)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "team_capacity"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 32285,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 32285,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 32285,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 13
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 13
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 13
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 1
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "approve-33",
+  "about": "edge of A6 at \">\" #169",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#0.status": "approved",
+    "Request#1.status": "approved",
+    "Request#2.status": "approved"
+   }
+  },
+  "situation": {
+   "cmd": "approve",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 1,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 12
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 12
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 12
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "force": false
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-34",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#0.status": "approved",
+    "Request#1.status": "rejected",
+    "Request#2.status": "approved"
+   }
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 1
+    },
+    "reason": {
+     "el": "Text",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-35",
+  "about": "only unknown_request (Exists(Request)@reject)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "unknown_request"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "reason": {
+     "el": "Text",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-36",
+  "about": "only invalid_state (A1)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_state"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 8
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 8
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 8
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "reason": {
+     "el": "Text",
+     "i": 0
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-37",
+  "about": "only forbidden (A2)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 9
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 0
+    },
+    "reason": {
+     "el": "Text",
+     "i": 0
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-38",
+  "about": "forbidden (A3)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden",
+    "unknown_request"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "sick"
+      },
+      "first": 7,
+      "last": 4,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 3,
+      "from_entitlement": 5,
+      "refunded": 2
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 6
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 1
+    },
+    "reason": {
+     "el": "Text",
+     "i": 0
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-39",
+  "about": "only forbidden (A4)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 0
+    },
+    "reason": {
+     "el": "Text",
+     "i": 0
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-40",
+  "about": "only forbidden (A5)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 9
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    },
+    "reason": {
+     "el": "Text",
+     "i": 1
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "reject-41",
+  "about": "only reason_required (J6)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "reason_required"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "reject",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 8
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 8
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 8
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 0
+    },
+    "reason": {
+     "el": "Text",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": true
+    }
+   }
+  }
+ },
+ {
+  "id": "cancel-42",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#0.status": "approved",
+    "Request#1.status": "cancelled",
+    "Request#2.status": "approved"
+   }
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 0
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 1
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "cancel-43",
+  "about": "only unknown_request (Exists(Request)@cancel)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "unknown_request"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 8,
+      "last": 5,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 4,
+      "from_entitlement": 6,
+      "refunded": 3
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 8,
+      "last": 5,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 4,
+      "from_entitlement": 6,
+      "refunded": 3
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 8,
+      "last": 5,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 4,
+      "from_entitlement": 6,
+      "refunded": 3
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 7
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 7
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 7
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 0
+    }
+   },
+   "now": 28801439,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "cancel-44",
+  "about": "only forbidden (C1)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40002,
+      "last": 40002,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40002,
+      "last": 40002,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40002,
+      "last": 40002,
+      "year": 0,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 10
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "cancel-45",
+  "about": "only invalid_state (C2)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_state"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40002,
+      "last": 40002,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40002,
+      "last": 40002,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40002,
+      "last": 40002,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 14
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 14
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 0
+    }
+   },
+   "now": 28801439,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "cancel-46",
+  "about": "only already_started (C3)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "already_started"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 1,
+      "from_entitlement": 1,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 15
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 15
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 15
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "cancel-47",
+  "about": "edge of C3 at \"\u2264\" #69",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "already_started"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40000,
+      "last": 40000,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40000,
+      "last": 40000,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 40000,
+      "last": 40000,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 15
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 15
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 0,
+      "slots": 15
+     }
+    ]
+   },
+   "inputs": {
+    "request": {
+     "el": "Request",
+     "i": 0
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "close_year-48",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {}
+  },
+  "situation": {
+   "cmd": "close_year",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 1
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 0,
+      "last": 0,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 0,
+      "from_entitlement": 0,
+      "refunded": 0
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 2
+     },
+     {
+      "exists": false,
+      "year": 71
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 3,
+      "slots": 11
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 4,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "year": 2,
+      "slots": 12
+     }
+    ]
+   },
+   "inputs": {
+    "year": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 2
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "close_year-49",
+  "about": "only year_not_over (Y1)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "year_not_over"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "close_year",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     }
+    ],
+    "Closing": [
+     {
+      "exists": true,
+      "year": 5
+     },
+     {
+      "exists": true,
+      "year": 5
+     },
+     {
+      "exists": true,
+      "year": 5
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     }
+    ]
+   },
+   "inputs": {
+    "year": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "close_year-50",
+  "about": "only already_closed (Y2)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "already_closed"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "close_year",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     }
+    ],
+    "Closing": [
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     },
+     {
+      "exists": true,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     }
+    ]
+   },
+   "inputs": {
+    "year": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 1
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "close_year-51",
+  "about": "edge of Y1 at \"\u2265\" #5",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "year_not_over"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "close_year",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": false,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 11,
+      "last": 8,
+      "year": 0,
+      "status": {
+       "enum": "approved"
+      },
+      "from_carry": 7,
+      "from_entitlement": 9,
+      "refunded": 6
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 5
+     },
+     {
+      "exists": false,
+      "year": 5
+     },
+     {
+      "exists": false,
+      "year": 5
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 10
+     }
+    ]
+   },
+   "inputs": {
+    "year": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-49",
+  "about": "only spans_years (S3)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "spans_years"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 18,
+      "last": 15,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 14,
+      "from_entitlement": 16,
+      "refunded": 13
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 18,
+      "last": 15,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 14,
+      "from_entitlement": 16,
+      "refunded": 13
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 18,
+      "last": 15,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 14,
+      "from_entitlement": 16,
+      "refunded": 13
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 17
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 17
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 17
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 0
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "unpaid"
+    },
+    "first": 39940,
+    "last": 73347
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [
+      [
+       [
+        36673
+       ],
+       1
+      ]
+     ],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [
+      [
+       [
+        39940,
+        73347
+       ],
+       1
+      ]
+     ],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-50",
+  "about": "only insufficient_balance (S8)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "insufficient_balance"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 2
+      },
+      "manager?": false,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 39,
+      "last": 36,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 35,
+      "from_entitlement": 37,
+      "refunded": 34
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 39,
+      "last": 36,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 35,
+      "from_entitlement": 37,
+      "refunded": 34
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "annual"
+      },
+      "first": 72609,
+      "last": 72609,
+      "year": 17525,
+      "status": {
+       "enum": "submitted"
+      },
+      "from_carry": 3,
+      "from_entitlement": 2,
+      "refunded": 3
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 2
+      },
+      "year": 0,
+      "slots": 38
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 17525,
+      "slots": 8
+     },
+     {
+      "exists": true,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 17525,
+      "slots": 1
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 0
+    },
+    "employee": {
+     "el": "Person",
+     "i": 0
+    },
+    "kind": {
+     "enum": "annual"
+    },
+    "first": 39940,
+    "last": 72608
+   },
+   "now": 28801439,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [
+      [
+       [
+        19970
+       ],
+       17525
+      ],
+      [
+       [
+        36304
+       ],
+       17525
+      ]
+     ],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [
+      [
+       [
+        39940,
+        72608
+       ],
+       8
+      ]
+     ],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [
+      [
+       [
+        39940,
+        72608
+       ],
+       7
+      ]
+     ],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ },
+ {
+  "id": "submit-51",
+  "about": "edge of S8 at \">\" #120",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Request#1.kind": "annual",
+    "Request#1.first": "68467",
+    "Request#1.last": "68468",
+    "Request#1.year": "24703",
+    "Request#1.status": "submitted",
+    "Request#1.from_carry": "0",
+    "Request#1.from_entitlement": "1",
+    "Request#1.refunded": "0"
+   }
+  },
+  "situation": {
+   "cmd": "submit",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Request": 3,
+    "Closing": 3,
+    "Carry": 3
+   },
+   "state": {
+    "Employee": [
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     },
+     {
+      "exists": true,
+      "manager": {
+       "el": "Person",
+       "i": 0
+      },
+      "manager?": true,
+      "pct": 0,
+      "hired": 0
+     }
+    ],
+    "Request": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 30,
+      "last": 27,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 26,
+      "from_entitlement": 28,
+      "refunded": 25
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 1
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 30,
+      "last": 27,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 26,
+      "from_entitlement": 28,
+      "refunded": 25
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "kind": {
+       "enum": "unpaid"
+      },
+      "first": 30,
+      "last": 27,
+      "year": 0,
+      "status": {
+       "enum": "rejected"
+      },
+      "from_carry": 26,
+      "from_entitlement": 28,
+      "refunded": 25
+     }
+    ],
+    "Closing": [
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     },
+     {
+      "exists": false,
+      "year": 0
+     }
+    ],
+    "Carry": [
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 29
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 29
+     },
+     {
+      "exists": false,
+      "employee": {
+       "el": "Person",
+       "i": 0
+      },
+      "year": 0,
+      "slots": 29
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Request",
+     "i": 1
+    },
+    "employee": {
+     "el": "Person",
+     "i": 2
+    },
+    "kind": {
+     "enum": "annual"
+    },
+    "first": 68467,
+    "last": 68468
+   },
+   "now": 28801439,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "hr": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {
+    "year_of": {
+     "entries": [
+      [
+       [
+        34233
+       ],
+       24703
+      ],
+      [
+       [
+        34234
+       ],
+       24703
+      ]
+     ],
+     "else": 0
+    },
+    "working_slots": {
+     "entries": [
+      [
+       [
+        68467,
+        68468
+       ],
+       1
+      ]
+     ],
+     "else": 0
+    },
+    "early_slots": {
+     "entries": [
+      [
+       [
+        68467,
+        68468
+       ],
+       1
+      ]
+     ],
+     "else": 0
+    },
+    "entitlement": {
+     "entries": [
+      [
+       [
+        {
+         "el": "Person",
+         "i": 2
+        },
+        24703
+       ],
+       1
+      ]
+     ],
+     "else": 0
+    },
+    "overlap_slots": {
+     "entries": [],
+     "else": 0
+    },
+    "most_away": {
+     "entries": [],
+     "else": 0
+    },
+    "team_size": {
+     "entries": [],
+     "else": 0
+    },
+    "empty": {
+     "entries": [],
+     "else": false
+    }
+   }
+  }
+ }
+]

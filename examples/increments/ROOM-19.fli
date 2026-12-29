@@ -1,0 +1,3 @@
+increment ROOM-19 for story "Big rooms need ten people", based on f704841c3e5c
+  toggle big-rooms
+  add to R11.when: room.capacity ≥ 10

@@ -1,0 +1,7 @@
+fllc: examples/two-files/members.fll (context Members)
+  ✓ [P2] join: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] join: can be accepted, and its effects never contradict
+  ✓ [P2] block: each of its 1 reject rules can apply (no dead rules)
+  ✓ [P1] block: can be accepted, and its effects never contradict
+  · [M1] 0 of 3 reject rules are relied on by a proof; the others are only tested by examples
+  = 4 proved, 0 errors, 0 warnings, 1 notes

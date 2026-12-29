@@ -1,0 +1,6 @@
+fll2qnt examples/leave.fll -> quint/out/leave.qnt
+ok    QT  generated model typechecks
+warn  Q1  P1: not compiled; write it as "every <value> <Thing> leaves <value> within <N> days by <command>" or "... about people"
+ok    Q2  6 invariants hold in 3000 runs of 15 steps: I1, I2, I3, I4, I5, I0
+warn  Q3  41 of 44 reasons, statuses and guarded effects reached (1 only by Apalache within 4 steps: rare for random runs); not reached within 4 steps: approve_A6; not reached in simulation and not searched (Apalache budget of 300 s used up): close_year_Y2, Request_status_rejected
+took 322 s

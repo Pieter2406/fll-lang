@@ -1,0 +1,3 @@
+increment ROOM-21 for story "Admins may book as long as they like (behind a toggle)", based on f704841c3e5c
+  toggle admin-long
+  add to R7.when: actor is a Member

@@ -1,0 +1,22 @@
+context Members
+uses Kernel.Person
+publishes Librarian
+# The small half of an example of a story over two spec files (increments-v0.2.md, "A story over two spec files").
+# This file keeps the members of a library; loans.fll keeps what is lent.
+
+glossary
+  Librarian: a Person listed in setting librarians.
+    p is a Librarian means p in librarians
+  Member: someone who may borrow.
+    name text, blocked yes/no
+
+settings
+  librarians [ann, bob]
+
+commands
+  join(new Member id, name) by Librarian
+    refuses name is empty as no_name            [M1 business]
+    then create Member id with name, blocked = no  [M2]
+
+  block(known member) by Librarian
+    then member.blocked becomes yes             [M3]

@@ -1,0 +1,10 @@
+{
+  "year_of": "d / 365",
+  "working_slots": "if (last < first) 0 else last - first + 1",
+  "early_slots": "0",
+  "overlap_slots": "if ((if (b <= d) b else d) < (if (a >= c) a else c)) 0 else (if (b <= d) b else d) - (if (a >= c) a else c) + 1",
+  "entitlement": "40",
+  "carry": "0",
+  "team_size": "2",
+  "most_away": "0"
+}

@@ -1,0 +1,20 @@
+fll2qnt quint/examples/approval.fll -> quint/out/approval.qnt
+ok    QT  generated model typechecks
+ok    Q1  P1: checked in 3000 runs of 15 steps: at every deadline expire is accepted
+info  Q1  P2 (about people): monitored, not checked. Quint found a run where nobody acts in time:
+      expire(actor = p3, request = 2) at 0 → rejected {unknown_request}
+      submit(actor = p1, id = 1) at 0 → rejected {forbidden}
+      submit(actor = p2, id = 3) at 0 → accepted
+      decide(actor = p2, approve = false, request = 2) at 0 → rejected {unknown_request}
+      … time passes (1 ticks)
+      expire(actor = p1, request = 3) at 1440 → rejected {too_early}
+      submit(actor = p3, id = 1) at 1440 → accepted
+      expire(actor = p3, request = 3) at 1440 → rejected {too_early}
+      expire(actor = p3, request = 2) at 1440 → rejected {unknown_request}
+      … time passes (1 ticks)
+      submit(actor = p2, id = 2) at 1500 → accepted
+      expire(actor = p1, request = 3) at 1500 → rejected {too_early}
+      … time passes (1 ticks) to 7200
+ok    Q2  1 invariants hold in 3000 runs of 15 steps: I1
+ok    Q3  13 of 13 reasons, statuses and guarded effects reached
+took 17 s

@@ -1,0 +1,48 @@
+context Screens.Parts
+uses Kernel.Person
+# A screen built of parts inside parts, to any depth: the example for a tree field and "is inside".
+
+glossary
+  Screen: a screen of an app.
+    name text fixed
+  Part: a part of a screen; its parent is the part it is directly inside, none at the top of the screen.
+    screen Screen fixed, parent optional Part tree, kind section | list | button fixed, label text fixed, uses_item yes/no fixed, gone yes/no
+    in_list(p Part) means some Part l: l.kind is list and p is inside l
+
+commands
+  add_screen(id, name)
+    refuses id is known as taken     [S1 mandatory]
+    then create Screen id with name  [S2]
+
+  add(id, screen, parent, kind, label, uses_item)
+    refuses id is known as taken                                                   [A1 mandatory]
+    requires screen is known and (parent is none or parent is known) else unknown  [A2 mandatory]
+    requires parent is none or parent.screen = screen else other_screen            [A3 mandatory]
+    refuses some Part p: p has same screen and p has same label as label_used      [A4 mandatory]
+    requires parent is not none and (parent.kind is list or in_list(parent)) if uses_item else no_item  [A5 mandatory]  # the item of a list, however far up the list is
+    requires parent is none if parent.gone else gone                               [A6 mandatory]
+    then create Part id with screen, parent, kind, label, uses_item, gone = no     [A7]
+
+  move(part, to optional Part)
+    requires part is known and (to is none or to is known) else unknown  [M1 mandatory]
+    requires to is none or to ≠ part and to is not inside part else circle  [M2 mandatory]  # without this rule T0 fails: a part would be inside itself
+    requires to is none or to.screen = part.screen else other_screen     [M3 mandatory]
+    requires to is not none and (to.kind is list or in_list(to)) if part.uses_item
+      or (some Part p: p is inside part and p.uses_item) else no_item  [M4 mandatory]  # all that is inside it moves along
+    requires to is none if to.gone else gone                             [M5 mandatory]
+    then part.parent becomes to                                          [M6]
+
+  lift(part)
+    requires part is known else unknown                                                 [L1 mandatory]
+    refuses part.uses_item or some Part p: p is inside part and p.uses_item as no_item  [L2 mandatory]
+    then part.parent becomes none                                                       [L3]
+
+  remove(part)
+    requires part is known else unknown                                                     [R1 mandatory]
+    then part.gone becomes yes; for every Part p with p is inside part: p.gone becomes yes  [R2 mandatory]  # the part and all that is inside it
+
+invariants
+  V1 mandatory every Part p, q: p is not inside q or p.screen = q.screen
+  V2 mandatory every Part p: not p.uses_item or in_list(p)   # an item is only used inside a list
+  V3 mandatory no two Part a, b: a.screen = b.screen and a.label = b.label
+  V4 mandatory every Part p, q: p is not inside q or not q.gone or p.gone

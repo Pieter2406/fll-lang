@@ -1,0 +1,3 @@
+increment ROOM-11 for story "Managers are admins", based on f704841c3e5c
+  add term Manager: an Admin who may approve long bookings.
+    p is a Manager means p in admins

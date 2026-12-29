@@ -1,0 +1,35 @@
+context Approval
+uses Kernel.Time, Kernel.Person, Kernel.Templates
+# Demo for quint/fll2qnt.py: a promise kept by a deadline rule (P1) and one about people (P2).
+
+glossary
+  Manager: a Person listed in setting managers; decides Requests.
+    p is a Manager means p in managers
+  Member: any other Person; asks for approval.
+    p is a Member means not p is a Manager
+  Request: something a Member asks a Manager to approve.
+    owner Person, submitted moment, status submitted | approved | rejected | expired
+
+settings
+  managers [m], decide_days 5
+
+commands
+  submit(new Request id) by Member  # rejects duplicate_request
+    then create Request id with owner = actor, submitted = now, status submitted; emits request.submitted(id)  [R1]
+
+  decide(known request, approve yes/no) by Manager  # rejects unknown_request
+    requires request.status is submitted else not_open                                       [R2]
+    then when approve, request.status becomes approved; emits request.approved(request)      [R3]
+    then when not approve, request.status becomes rejected; emits request.rejected(request)  [R4]
+
+  expire(known request)  # rejects unknown_request
+    requires request.status is submitted else not_open                   [R5]
+    refuses now - request.submitted < decide_days × 1440 as too_early    [R6 business]
+    then request.status becomes expired; emits request.expired(request)  [R7 business]
+
+invariants
+  I1 functional every Request r: r.submitted ≤ now
+
+promises
+  P1 business every submitted Request leaves submitted within 5 days by expire
+  P2 business every submitted Request leaves submitted within 2 days about people

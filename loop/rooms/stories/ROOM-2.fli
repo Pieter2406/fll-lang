@@ -1,0 +1,2 @@
+increment ROOM-2 for story "A large room is not for a small group", based on 8c9b7d8fe29d
+  add rule to book: refuses room.capacity ≥ 10 and attendees × 2 < room.capacity as room_too_big  [R25 business]

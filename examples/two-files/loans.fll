@@ -1,0 +1,19 @@
+context Loans
+uses Kernel.Person
+  Members: Librarian   # who works at the desk lends
+# The other half: what is lent. A copy is out once.
+
+glossary
+  Loan: a copy of a book that is out, or was.
+    copy text, borrower text, status out | back
+
+commands
+  lend(new Loan id, copy, borrower) by Librarian
+    refuses some Loan l: l.status is out and l.copy = copy as is_out  [L1 integrity]
+    then create Loan id with copy, borrower, status out                [L2]
+
+  take_back(known loan) by Librarian
+    then loan.status becomes back                                      [L3]
+
+invariants
+  I1 integrity every Loan l, k: l = k or l.status is not out or k.status is not out or l.copy ≠ k.copy

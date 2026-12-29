@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLL spec visualizer</title>
+<meta name="claude:search" content="An interactive map of FLL specifications, a controlled-English language for business apps. Pick a spec to see its glossary, its commands with their reject and effect rules drawn as coloured lines by rank, the states each thing moves through, and which statements the fllc checker proved, the examples tested and the LLM judge judged. Works like a metro map for rules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#5b6370,#9aa3b2);
+ --line:light-dark(#e3e6eb,#252b35);--card:light-dark(#f5f6f8,#161b23);
+ --mandatory:#e6261f;--invariant:#0a5cff;--business:#ffb400;--functional:#00a05a;--technical:light-dark(#8a93a3,#6f7888);
+ --ok:#00a05a;--warn:#ffb400;--err:#e6261f;--info:light-dark(#8a93a3,#6f7888)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+a{color:inherit}
+button{font:inherit;color:inherit}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px}
+h2{font-size:22px;line-height:1.2;font-weight:800;margin:28px 0 10px}
+h3{font-size:17px;margin:0 0 6px;font-weight:800}
+p{margin:0 0 10px;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;gap:8px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:6px 14px;border-radius:20px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .chip{border-radius:8px;border-width:0;background:transparent;color:var(--mute)}
+.tabs .chip[aria-pressed=true]{background:var(--card);color:var(--ink)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--invariant);outline-offset:2px}
+main{padding-block:20px 60px}
+.lead{color:var(--mute);font-size:17px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:8px}
+@media(min-width:860px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}}
+.ev{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--card);margin:12px 0 8px}
+.ev span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:4px 16px;margin:18px 0}
+.nums b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+.nums span{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.grid .card{margin:0}
+.fields{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.f{font-size:14px;padding:2px 9px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.f i{font-style:normal;color:var(--mute)}
+.f a{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px;cursor:pointer}
+.small{font-size:14px;color:var(--mute)}
+.rank{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:10px;color:#fff;white-space:nowrap}
+.rank.business{color:#1b1400}
+.issue{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.issue:first-child{border-top:0}
+.mk{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.mk.ok{background:var(--ok)}.mk.warn{background:var(--warn);color:#1b1400}.mk.error{background:var(--err)}.mk.info{background:var(--info)}
+/* metro lines: one per command */
+.line{position:relative;padding-left:34px;margin:6px 0 26px}
+.line::before{content:"";position:absolute;left:12px;top:30px;bottom:10px;width:8px;border-radius:4px;background:var(--lc,var(--ink))}
+.line>h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-left:-34px;padding-left:34px;position:relative;font-size:19px}
+.line>h3::before{content:"";position:absolute;left:2px;top:2px;width:28px;height:28px;border-radius:50%;background:var(--bg);border:6px solid var(--ink)}
+.st{position:relative;display:block;width:100%;text-align:left;background:none;border:0;padding:8px 8px 8px 6px;border-radius:10px;cursor:pointer}
+.st:hover{background:var(--card)}
+.st::before{content:"";position:absolute;left:-25px;top:13px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:4px solid var(--rc)}
+.st.does::before{border-radius:3px;background:var(--rc)}
+.st .t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.st .id{font-weight:800}
+.st .c{display:block;color:var(--mute);font-size:15px;margin-top:2px}
+.seg{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 0 -2px}
+.badge{font-size:12px;font-weight:700;padding:1px 7px;border-radius:9px;border:1px solid currentColor;white-space:nowrap}
+.badge.p{color:var(--invariant)}.badge.x{color:var(--functional)}.badge.u{color:var(--mandatory)}
+.ul{font-size:14px;font-weight:700;color:var(--mandatory);text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 16px}
+input[type=search],select{font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=search]{flex:1 1 220px}
+/* states */
+svg text{font-family:Figtree,system-ui,sans-serif}
+.sm{width:100%;display:block}
+.tr{font-size:15px;padding:6px 0;border-top:1px solid var(--line)}
+/* evidence matrix */
+table{border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+thead th{font-weight:700;color:var(--mute);vertical-align:bottom}
+td.c{font-weight:800}
+td.c.ok{color:var(--ok)}td.c.warn{color:#c58a00}td.c.error{color:var(--err)}
+.verdict{border-left:6px solid var(--line);padding-left:12px}
+.verdict.satisfied{border-color:var(--ok)}.verdict.violated{border-color:var(--err)}.verdict.cannot_tell{border-color:var(--warn)}
+/* source */
+.src{background:var(--card);border-radius:14px;padding:10px 0;font-size:13.5px;line-height:1.6}
+.src div{white-space:pre;padding:0 14px 0 0;display:flex}
+.src div.hit{background:light-dark(#fff3c4,#3a3208)}
+.src .n{flex:none;width:44px;text-align:right;padding-right:12px;color:var(--mute);user-select:none}
+.k{font-weight:700;color:var(--invariant)}.cm{color:var(--mute);font-style:italic}.sec{font-weight:800;color:var(--mandatory)}
+.str{color:light-dark(#a3159b,#ff8ce6)}.num{color:light-dark(#b45309,#ffb86b)}.sym{color:var(--mute)}.term{color:light-dark(#0b6b4a,#5ee0a8)}.rid{font-weight:800}
+.rk-mandatory{color:var(--mandatory);font-weight:700}.rk-invariant{color:var(--invariant);font-weight:700}.rk-business{color:#c58a00;font-weight:700}.rk-functional{color:var(--functional);font-weight:700}.rk-technical{color:var(--technical);font-weight:700}
+.ed{position:relative;height:min(68vh,720px);border-radius:14px;background:var(--card);border:2px solid var(--line);overflow:hidden}
+.ed:focus-within{border-color:var(--invariant)}
+.ed pre,.ed textarea{position:absolute;inset:0;margin:0;padding:12px 12px 40px 52px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;tab-size:2;overflow:auto;border:0;letter-spacing:0;word-spacing:0}
+.ed pre{pointer-events:none;color:var(--ink)}
+.ed pre span.l{display:block;position:relative;min-height:1.6em}
+.ed pre span.l::before{content:attr(data-n);position:absolute;left:-46px;width:34px;text-align:right;color:var(--mute);font-size:12px}
+.ed pre span.l.bad{background:light-dark(#ffe1df,#3b1412)}
+.ed pre span.l.bad::before{color:var(--mandatory);font-weight:800}
+.ed textarea{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.ed textarea::selection{background:light-dark(rgba(10,92,255,.25),rgba(10,92,255,.45))}
+@media(max-width:600px){.ed pre,.ed textarea{font-size:13px;padding-left:44px}.ed pre span.l::before{left:-40px;width:30px}}
+.prob{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;cursor:pointer;font-size:15px}
+.prob:first-child{border-top:0}
+/* sheet */
+#sheet{position:fixed;inset:auto 0 0 0;max-height:78vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -10px 40px rgba(0,0,0,.18);border-radius:18px 18px 0 0;z-index:9;padding:8px 0 calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease}
+#sheet.open{transform:none;visibility:visible}
+#sheet:not(.open){visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+@media(min-width:900px){#sheet{inset:72px 16px auto auto;width:440px;max-height:calc(100vh - 90px);border-radius:16px;border:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+.close{float:right;min-width:44px;min-height:44px;border:0;background:var(--card);border-radius:22px;font-size:20px;cursor:pointer}
+.mapbox{background:var(--card);border-radius:16px;padding:8px}
+.empty{color:var(--mute);font-style:italic}
+.imbox{background:var(--card);border-radius:16px;padding:8px;max-height:78vh;overflow:auto}
+.im{display:block}
+.im .as{fill:none;stroke:var(--invariant);stroke-width:2.2}
+.im .as.fx{stroke-dasharray:7 5}
+.im .nm{font:800 15px Figtree,system-ui,sans-serif}
+.im .st2{font:600 11px Figtree,system-ui,sans-serif;opacity:.85}
+.im .at{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:var(--ink)}
+.im .at.rf{fill:var(--invariant);font-weight:700}
+.im .at.dv{fill:var(--mute);font-style:italic}
+.im .al{font:700 12px Figtree,system-ui,sans-serif;fill:var(--invariant)}
+.im .ac{font:800 12px Figtree,system-ui,sans-serif;fill:var(--ink)}
+.im .ib:hover rect{stroke:var(--invariant)}
+.drop{display:grid;gap:6px;place-items:center;text-align:center;padding:32px 16px;border:3px dashed var(--line);border-radius:16px;cursor:pointer;margin:12px 0}
+.drop.over,.drop:hover{border-color:var(--invariant)}
+.drop b{font-size:20px}
+textarea{width:100%;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+@media(max-width:600px){textarea{font-size:16px}}
+.chip.open{border-style:dashed}
+a.chip{text-decoration:none;display:inline-flex;align-items:center}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <nav class="bar" id="specs" aria-label="Specs"></nav>
+  <nav class="bar tabs" id="tabs" aria-label="Views"></nav>
+ </div>
+</header>
+<main class="wrap" id="view"><p>Loading the specs…</p></main>
+<aside id="sheet" aria-live="polite"><div class="wrap" id="sheetIn"></div></aside>
+<script id="data" type="application/json">/*__FLL_DATA__*/null</script>
+<script>/*__FLL_PARSE__*/</script>
+<script>
+{
+const HOME = /*__FLL_HOME__*/null;
+const RAW = JSON.parse(document.getElementById('data').textContent) || {specs: []};
+const DATA = {specs: RAW.specs.map(FLL.model)};
+const OPENED_KEY = 'fllviz-opened';
+function loadOpened() { try { return JSON.parse(localStorage.getItem(OPENED_KEY) || '[]'); } catch (e) { return []; } }
+function saveOpened() {
+  const keep = DATA.specs.filter(s => s.opened).map(s => s.raw);
+  try { localStorage.setItem(OPENED_KEY, JSON.stringify(keep)); }
+  catch (e) { try { localStorage.setItem(OPENED_KEY, JSON.stringify(keep.map(r => ({path: r.path, source: r.source})))); } catch (e2) {} }
+}
+function addOpened(raw) {
+  const m = FLL.model(raw); m.opened = true; m.raw = raw;
+  const i = DATA.specs.findIndex(s => s.opened && s.path === raw.path);
+  if (i >= 0) DATA.specs[i] = m; else DATA.specs.push(m);
+  return m;
+}
+loadOpened().forEach(addOpened);
+const RANKS = ['mandatory', 'invariant', 'business', 'functional', 'technical'];
+const VIEWS = [['overview', 'Overview'], ['glossary', 'Glossary'], ['model', 'Model'], ['rules', 'Rules'], ['states', 'States'],
+               ['evidence', 'Evidence'], ['source', 'Source'], ['edit', 'Edit'], ['guide', 'How to read'], ['open', 'Open a file']];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const slug = s => (s.context + (s.opened ? '-file' : '')).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const rankWord = r => r === 'invariant' ? 'integrity' : r;   // v0.4 writes the rank `integrity`; the reader keeps its old name
+const rk = r => `<span class="rank ${esc(r)}" style="background:var(--${RANKS.includes(r) ? r : 'technical'})">${esc(rankWord(r))}</span>`;
+// a rule as it is written under its command, without the word in front and the id at the end
+const written = r => r.form ? r.text.replace(/^\s*\w+\s+/, '').replace(/\s*\[[^\]]*\]\s*$/, '') : null;
+const RX = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mentions = (S, id) => {
+  const re = new RegExp('(^|[^\\w.@(])' + RX(id) + '($|[^\\w(@])');
+  return S.findings.filter(f => re.test(f.msg));
+};
+let cur = DATA.specs[0], view = 'overview', ruleMode = 'command', q = '', lvl = 'all';
+
+function evidence(S) {
+  const c = S.counts || {};
+  const tested = (S.examples && S.examples.approved) || 0;
+  const v = Object.values(S.verdicts || {});
+  const judged = v.filter(x => x.answer === 'satisfied').length;
+  return [['proved', c.ok - judged, 'var(--invariant)'], ['tested by examples', tested, 'var(--functional)'],
+          ['judged satisfied', judged, 'var(--business)'], [c.warn === 1 ? 'warning' : 'warnings', c.warn || 0, '#ff8a00'], [c.error === 1 ? 'error' : 'errors', c.error || 0, 'var(--mandatory)']];
+}
+
+function renderNav() {
+  document.getElementById('specs').innerHTML = (HOME ? `<a class="chip home" href="${esc(HOME)}">What is FLL?</a><a class="chip home" href="../explore/${cur ? '#' + encodeURI(cur.context) : ''}">Explore as a map</a>` : '')
+    + `<button class="chip open" data-view="open" aria-pressed="${view === 'open'}">+ Open a file</button>` + DATA.specs.map((s, i) =>
+    `<button class="chip" data-spec="${i}" aria-pressed="${s === cur && view !== 'open'}">${esc(s.context)}${s.opened ? ' <span class="small">file</span>' : ''}</button>`).join('')
+;
+  document.getElementById('tabs').innerHTML = VIEWS.filter(v => v[0] !== 'open').map(([k, n]) =>
+    `<button class="chip" data-view="${k}" aria-pressed="${k === view}">${n}</button>`).join('');
+}
+
+// ---------------------------------------------------------------- overview
+function contextMap() {
+  // the specs as stations, a line from each spec to every context it uses
+  const sp = DATA.specs, W = Math.max(340, Math.min(640, (document.getElementById('view').clientWidth || 360) - 16)), rowH = 84;
+  const names = sp.map(s => s.context);
+  const kern = [...new Set(sp.flatMap(s => s.uses || []).filter(u => !names.includes(u)))];
+  const lvl = {}; const depth = n => { if (n in lvl) return lvl[n]; lvl[n] = 0;
+    const s = sp.find(x => x.context === n); const us = (s ? s.uses : []).filter(u => names.includes(u));
+    return lvl[n] = us.length ? 1 + Math.max(...us.map(depth)) : 0; };
+  names.forEach(depth);
+  const rows = {}; names.forEach(n => (rows[lvl[n]] = rows[lvl[n]] || []).push(n));
+  const R = Object.keys(rows).length;
+  const pos = {};
+  Object.entries(rows).forEach(([d, ns]) => ns.forEach((n, i) => pos[n] = [(i + .5) * W / ns.length, 40 + (R - 1 - d) * rowH]));
+  const kh = 40 + R * rowH; kern.forEach((k, i) => pos[k] = [(i + .5) * W / kern.length, kh]);
+  const H = (kern.length ? kh + 34 : 40 + (R - 1) * rowH + 34) + 10;
+  let lines = '', st = '';
+  sp.forEach(s => (s.uses || []).forEach(u => { const a = pos[s.context], b = pos[u]; if (!b) return;
+    const kernel = !names.includes(u);
+    lines += `<path d="M${a[0]},${a[1]} C${a[0]},${(a[1] + b[1]) / 2} ${b[0]},${(a[1] + b[1]) / 2} ${b[0]},${b[1]}" fill="none" stroke="${kernel ? 'var(--line)' : 'var(--invariant)'}" stroke-width="${kernel ? 2 : 7}" opacity="${kernel ? .5 : 1}" stroke-linecap="round"/>`; }));
+  names.forEach((n, i) => { const [x, y] = pos[n], s = sp[i], bad = s.counts && s.counts.error;
+    st += `<g style="cursor:pointer" data-spec="${i}"><circle cx="${x}" cy="${y}" r="13" fill="var(--bg)" stroke="${bad ? 'var(--mandatory)' : 'var(--ink)'}" stroke-width="6"/>
+      <text x="${x}" y="${y + 32 + (rows[lvl[n]].length > 3 && rows[lvl[n]].indexOf(n) % 2 ? 17 : 0)}" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">${esc(n)}</text></g>`; });
+  kern.forEach(k => { const [x, y] = pos[k];
+    st += `<circle cx="${x}" cy="${y}" r="6" fill="var(--bg)" stroke="var(--mute)" stroke-width="3"/><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="13" fill="var(--mute)">${esc(k.replace('Kernel.', ''))}</text>`; });
+  return `<svg class="sm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Which context uses which">${lines}${st}</svg>`;
+}
+
+function overview(S) {
+  const ev = S.checked ? evidence(S) : [['problems found while reading', S.counts.error || 0, 'var(--mandatory)'], ['warnings', S.counts.warn || 0, '#ff8a00']], tot = ev.reduce((a, x) => a + Math.max(0, x[1]), 0) || 1;
+  const issues = S.findings.filter(f => f.level === 'error' || f.level === 'warn');
+  const rej = S.rules.filter(r => r.kind === 'reject').length;
+  const c = S.counts;
+  const head = !S.checked ? (c.error ? `${c.error} problem${c.error > 1 ? 's' : ''} found while reading` : 'read, not checked yet')
+    : c.error ? `${c.error} error${c.error > 1 ? 's' : ''} to fix` : c.warn ? `proved, ${c.warn} warning${c.warn > 1 ? 's' : ''}` : 'fully proved';
+  return `<section class="hero"><div>
+    <h1>${esc(S.context)}: ${esc(head)}</h1>
+    <p class="lead">${esc(S.path)}${S.uses.length ? ' · uses ' + S.uses.map(esc).join(', ') : ''}</p>
+    <div class="ev" role="img" aria-label="Evidence">${ev.map(([n, v, col]) => v > 0 ? `<span title="${esc(n)}: ${v}" style="width:${100 * v / tot}%;background:${col}"></span>` : '').join('')}</div>
+    <div class="legend">${ev.map(([n, v, col]) => `<span><i class="dot" style="background:${col}"></i>${v} ${esc(n)}</span>`).join('')}</div>
+    <div class="nums">
+     <div><b>${S.terms.length}</b><span>glossary terms</span></div>
+     <div><b>${S.commands.length}</b><span>commands</span></div>
+     <div><b>${rej}</b><span>reject rules</span></div>
+     <div><b>${S.invariants.length}</b><span>invariants</span></div>
+     <div><b>${S.axioms.length}</b><span>axioms</span></div>
+     <div><b>${S.examples ? S.examples.count : 0}</b><span>examples</span></div>
+    </div>
+    ${S.metrics && S.metrics.rejects ? `<p class="small">${S.metrics.protected} of ${S.metrics.rejects} reject rules are relied on by a proof; the others are only tested by examples.</p>` : ''}
+   </div>
+   ${S.opened ? `<div class="card"><h3>Opened in this browser</h3><p class="small">${S.checked ? 'With fllc\'s report: the proofs below are fllc\'s.' : 'Only read here: nothing is proved yet. To add proofs, run <code>python3 checker/fllc.py ' + esc(S.path) + ' > ' + esc(S.path.replace(/\.fll$/, '')) + '.report.txt</code> and open the .fll file together with that report.'} The file stays in this browser; nothing is uploaded.</p><button class="chip" data-remove="${esc(S.path)}">Remove from this page</button></div>` : ''}
+   <div><div class="mapbox">${contextMap()}</div><p class="small">Every spec in this page. A thick line: this context uses that one and inherits its obligations. Tap a station to open it.</p></div>
+  </section>
+  <h2>${issues.length ? 'What needs a look' : 'Nothing needs a look'}</h2>
+  <div class="card">${issues.length ? issues.map(issue).join('') : '<p class="empty">No errors and no warnings.</p>'}</div>`;
+}
+const MK = {ok: '✓', warn: '!', error: '✗', info: '·'};
+const issue = f => `<div class="issue"><span class="mk ${f.level}" aria-label="${f.level}">${MK[f.level]}</span><div><b>${esc(f.code)}</b> ${linkIds(esc(f.msg))}</div></div>`;
+
+// ids in text become buttons that open the sheet
+function linkIds(html) {
+  const S = cur, ids = new Set([...S.rules.map(r => r.id), ...S.invariants.map(x => x.id), ...S.axioms.map(x => x.id), ...S.promises.map(x => x.id)]);
+  return html.replace(/(Architecture\.)?\b([A-Z][A-Za-z]*\d+|Unique\([A-Za-z]+\)@\w+|Exists\([A-Za-z]+\)@\w+)/g, (m, pre, id) => {
+    const full = (pre || '') + id;
+    return ids.has(full) ? `<a href="#" data-open="${esc(full)}">${esc(full)}</a>` : m;
+  });
+}
+
+// ---------------------------------------------------------------- glossary
+function glossary(S) {
+  const used = {};
+  S.terms.forEach(t => t.fields.forEach(f => f.ref && (used[f.ref] = (used[f.ref] || []).concat(t.name))));
+  return `<h1>Glossary</h1><p class="lead">${S.terms.length} terms of the ${esc(S.context)} context. Every word a rule uses must be here. Underlined types point at another term.</p>
+  <div class="ctl"><button class="chip" data-view="model" aria-pressed="true">Show the information model</button></div>
+  ${S.settings.length ? `<div class="card"><h3>Settings</h3><div class="fields">${S.settings.map(s => `<span class="f">${esc(s.name)} <i>${s.list ? 'list' : s.clock ? clock(s.default) : esc(s.default)}</i></span>`).join('')}</div><p class="small" style="margin-top:8px">Proofs hold for every value; examples use these defaults.</p></div>` : ''}
+  <div class="grid">${S.terms.map(t => `<div class="card" id="t-${esc(t.name.replace(/\W/g, ''))}">
+    <h3>${esc(t.name)} ${t.person ? '<span class="badge p">person</span>' : ''}${t.from ? ` <span class="badge p">word of ${esc(t.from)}</span>` : ''}</h3>
+    <p style="font-size:15px">${esc(t.def)}</p>
+    ${t.fields.length ? `<div class="fields">${t.fields.map(f => `<span class="f">${esc(f.name)} <i>${f.optional ? 'optional ' : ''}</i>${f.ref ? `<a data-term="${esc(f.ref)}">${esc(f.type)}</a>` : `<i>${esc(f.type)}</i>`}${f.tree ? ' <i>tree</i>' : ''}${f.fixed ? ' <i>fixed</i>' : ''}</span>`).join('')}</div>` : ''}
+    ${t.preds.map(p => `<p class="small" style="margin-top:8px"><b>${esc(p.x)} is ${esc(p.words)}</b> means <code>${esc(p.means)}</code></p>`).join('')}
+    ${t.funcs.map(fn => `<p class="small" style="margin-top:6px"><b>${esc(fn.name)}(${esc(fn.params.join(', '))})</b> ${fn.how === 'gives' ? `gives ${esc(fn.body)} <span class="badge u">opaque: tested, never proved</span>` : `means <code>${esc(fn.body)}</code>`}</p>`).join('')}
+    ${used[t.name] ? `<p class="small" style="margin-top:8px">Referred to by ${used[t.name].map(n => `<a href="#" data-term="${esc(n)}">${esc(n)}</a>`).join(', ')}</p>` : ''}
+   </div>`).join('')}</div>`;
+}
+const clock = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+function termMap(S) {
+  // things (terms with fields) with arrows for references, laid out in layers: referenced things lower
+  const T = S.terms.filter(t => t.fields.length || t.person), names = T.map(t => t.name);
+  const refs = T.flatMap(t => t.fields.filter(f => f.ref && names.includes(f.ref) && f.ref !== t.name).map(f => [t.name, f.ref, f.name]));
+  const d = {}; const depth = (n, seen = new Set()) => { if (n in d) return d[n]; if (seen.has(n)) return 0; seen.add(n);
+    const out = refs.filter(r => r[0] === n).map(r => depth(r[1], seen)); return d[n] = out.length ? 1 + Math.max(...out) : 0; };
+  names.forEach(n => depth(n));
+  const maxd = Math.max(0, ...Object.values(d)), rows = [];
+  names.forEach(n => (rows[maxd - d[n]] = rows[maxd - d[n]] || []).push(n));
+  const W = 640, rh = 74, pos = {};
+  rows.forEach((ns, r) => (ns || []).forEach((n, i) => pos[n] = [(i + .5) * W / ns.length, 34 + r * rh]));
+  const H = 34 + (rows.length - 1) * rh + 34;
+  const pills = names.map(n => { const [x, y] = pos[n], w = Math.max(56, n.length * 8.4 + 22), t = S.terms.find(z => z.name === n);
+    return `<g data-term="${esc(n)}" style="cursor:pointer"><rect x="${x - w / 2}" y="${y - 15}" width="${w}" height="30" rx="15" fill="${t.person ? 'var(--bg)' : 'var(--ink)'}" stroke="var(--ink)" stroke-width="2"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${t.person ? 'var(--ink)' : 'var(--bg)'}">${esc(n)}</text></g>`; }).join('');
+  const arrows = refs.map(([a, b]) => { const p = pos[a], q = pos[b];
+    return `<path d="M${p[0]},${p[1] + 15} C${p[0]},${(p[1] + q[1]) / 2} ${q[0]},${(p[1] + q[1]) / 2} ${q[0]},${q[1] - 17}" fill="none" stroke="var(--invariant)" stroke-width="3" marker-end="url(#ah)" opacity=".75"/>`; }).join('');
+  return `<svg class="sm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Which thing refers to which"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--invariant)"/></marker></defs>${arrows}${pills}</svg>`;
+}
+
+// ---------------------------------------------------------------- information model: terms as boxes, references as associations
+function infoModel(S, minW) {
+  const CW = 7.6, LH = 19, HEAD = 40, PADB = 10, GAPX = 64, GAPY = 96, M = 24;
+  const names = S.terms.map(t => t.name);
+  const ghost = [...new Set(S.terms.flatMap(t => t.fields.filter(f => f.ref && !names.includes(f.ref)).map(f => f.ref)))];
+  const nodes = S.terms.map(t => ({t, name: t.name, kind: t.fields.length ? 'thing' : t.person ? 'role' : 'concept'}))
+    .concat(ghost.map(g => ({t: null, name: g, kind: 'kernel'})));
+  const by = Object.fromEntries(nodes.map(n => [n.name, n]));
+  const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+  nodes.forEach(n => {
+    n.lines = !n.t ? [] : [
+      ...n.t.fields.map(f => ({txt: `${f.name}${f.optional ? '?' : ''} : ${short(f.ref ? f.type : f.type, 30)}${f.fixed ? ' {fixed}' : ''}`, ref: !!f.ref, fixed: f.fixed})),
+      ...n.t.preds.map(p => ({txt: `/is ${p.words}`, der: true})),
+      ...n.t.funcs.map(fn => ({txt: `${fn.name}(${fn.params.map(x => x.split(' ')[0]).join(', ')})${fn.how === 'gives' ? ' : ' + fn.body : ''}`, der: true, opaque: fn.how === 'gives'}))];
+    n.lines.forEach(l => l.txt = short(l.txt, 36));
+    const stereo = {thing: '', role: '«role»', concept: '«concept»', kernel: '«kernel»'}[n.kind];
+    n.stereo = stereo;
+    n.w = Math.max(132, Math.min(312, Math.max(n.name.length * 9.4, stereo.length * 7, ...n.lines.map(l => l.txt.length * CW)) + 28));
+    n.h = HEAD + (n.lines.length ? n.lines.length * LH + PADB + 6 : 0);
+  });
+  const edges = [];
+  S.terms.forEach(t => t.fields.forEach(f => { if (f.ref && by[f.ref]) edges.push({a: by[t.name], b: by[f.ref], f}); }));
+  // layers: a thing sits above every thing it refers to; terms without links go in the last row
+  const linked = new Set(edges.flatMap(e => [e.a.name, e.b.name]));
+  const d = {}, depth = (n, seen) => { if (n.name in d) return d[n.name]; if (seen.has(n.name)) return 0; seen.add(n.name);
+    const out = edges.filter(e => e.a === n && e.b !== n).map(e => depth(e.b, seen)); return d[n.name] = out.length ? 1 + Math.max(...out) : 0; };
+  nodes.filter(n => linked.has(n.name)).forEach(n => depth(n, new Set()));
+  const maxd = Math.max(0, ...Object.values(d)), rows = [];
+  nodes.filter(n => linked.has(n.name)).forEach(n => (rows[maxd - d[n.name]] = rows[maxd - d[n.name]] || []).push(n));
+  const loose = nodes.filter(n => !linked.has(n.name));
+  if (loose.length) rows.push(loose);
+  const filled = rows.filter(Boolean);
+  // order each row by the mean x of what it links to in the row above (fewer crossings), then place
+  const rowW = r => r.reduce((a, n) => a + n.w, 0) + GAPX * (r.length - 1);
+  // a row wider than the screen wraps into several rows
+  const maxRow = Math.max(minW - 2 * M, 640);
+  const final = [];
+  filled.forEach(r => { let cur = []; r.forEach(n => { if (cur.length && rowW(cur.concat(n)) > maxRow) { final.push(cur); cur = []; } cur.push(n); }); final.push(cur); });
+  const W = Math.max(minW, ...final.map(r => rowW(r) + 2 * M));
+  let y = M;
+  final.forEach((r, ri) => {
+    if (ri) r.sort((p, q) => bx(p) - bx(q));
+    let x = (W - rowW(r)) / 2;
+    const hmax = Math.max(...r.map(n => n.h));
+    r.forEach(n => { n.x = x; n.y = y; x += n.w + GAPX; });
+    y += hmax + GAPY;
+  });
+  function bx(n) { const xs = edges.filter(e => e.a === n && e.b.x != null).map(e => e.b.x + e.b.w / 2).concat(edges.filter(e => e.b === n && e.a.x != null).map(e => e.a.x + e.a.w / 2));
+    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : W / 2; }
+  const H = y - GAPY + M + 10;
+  // spread the attachment points along each box side
+  const outs = {}, ins = {};
+  edges.forEach(e => { (outs[e.a.name] = outs[e.a.name] || []).push(e); (ins[e.b.name] = ins[e.b.name] || []).push(e); });
+  const slot = (list, e, n) => (list.indexOf(e) + 1) / (list.length + 1) * n.w;
+  let lines = '', labels = '';
+  const lab = (x, y, t, anchor, cls) => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${esc(t)}</text>`;
+  edges.forEach(e => {
+    const {a, b, f} = e, one = f.optional ? '0..1' : '1';
+    if (a === b) {          // self reference: a loop on the right side
+      const x = a.x + a.w, y1 = a.y + 14, y2 = a.y + 34;
+      lines += `<path d="M${x},${y1} C${x + 46},${y1 - 10} ${x + 46},${y2 + 10} ${x},${y2}" class="as"/>`;
+      labels += lab(x + 40, y1 - 4, f.name, 'start', 'al') + lab(x + 6, y2 + 14, one, 'start', 'ac');
+      return;
+    }
+    const down = b.y > a.y;
+    const sx = a.x + slot(outs[a.name], e, a), tx = b.x + slot(ins[b.name], e, b);
+    let p, l1, l2;
+    if (down) {
+      const sy = a.y + a.h, ty = b.y, my = (sy + ty) / 2;
+      p = `M${sx},${sy} C${sx},${my} ${tx},${my} ${tx},${ty}`;
+      l1 = [sx + 5, sy + 16]; l2 = [tx + 10, ty - 8];
+    } else {                // same row or upwards: go round the side
+      const right = b.x >= a.x, ax = right ? a.x + a.w : a.x, bxx = right ? b.x : b.x + b.w, ay = a.y + 22, by2 = b.y + 22;
+      const bend = Math.abs(ay - by2) < 4 ? 0 : 30 * (right ? 1 : -1);
+      p = `M${ax},${ay} C${(ax + bxx) / 2 + bend},${ay} ${(ax + bxx) / 2 + bend},${by2} ${bxx},${by2}`;
+      l1 = [ax + (right ? 5 : -5), ay - 6]; l2 = [bxx + (right ? -5 : 5), by2 + 15];
+    }
+    lines += `<path d="${p}" class="as${f.fixed ? ' fx' : ''}" marker-end="url(#im)"/>`;
+    const anchor = down ? 'start' : (b.x >= a.x ? 'start' : 'end');
+    labels += lab(l1[0], l1[1], `${f.name}  *`, anchor, 'al') + lab(l2[0], l2[1], one, down ? 'start' : (b.x >= a.x ? 'end' : 'start'), 'ac');
+  });
+  const boxes = nodes.filter(n => n.x != null).map(n => {
+    const fill = n.kind === 'thing' ? 'var(--bg)' : 'var(--card)';
+    const head = n.kind === 'thing' ? 'var(--ink)' : n.kind === 'role' ? 'var(--invariant)' : 'transparent';
+    const hc = n.kind === 'thing' || n.kind === 'role' ? 'var(--bg)' : 'var(--ink)';
+    return `<g class="ib" data-term="${n.t ? esc(n.name) : ''}" style="cursor:${n.t ? 'pointer' : 'default'}">
+      <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${fill}" stroke="${n.kind === 'kernel' ? 'var(--mute)' : 'var(--ink)'}" stroke-width="2" ${n.kind === 'kernel' || n.kind === 'concept' ? 'stroke-dasharray="5 4"' : ''}/>
+      <path d="M${n.x},${n.y + 10} a10,10 0 0 1 10,-10 h${n.w - 20} a10,10 0 0 1 10,10 v${HEAD - 10} h${-n.w} z" fill="${head}"/>
+      ${n.stereo ? `<text x="${n.x + n.w / 2}" y="${n.y + 14}" text-anchor="middle" class="st2" fill="${hc}">${esc(n.stereo)}</text>` : ''}
+      <text x="${n.x + n.w / 2}" y="${n.y + (n.stereo ? 32 : 26)}" text-anchor="middle" class="nm" fill="${hc}">${esc(n.name)}</text>
+      ${n.lines.map((l, i) => `<text x="${n.x + 12}" y="${n.y + HEAD + 18 + i * LH}" class="at${l.ref ? ' rf' : ''}${l.der ? ' dv' : ''}">${esc(l.txt)}</text>`).join('')}</g>`;
+  }).join('');
+  return {W, H, svg: `<svg class="im" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Information model of ${esc(S.context)}">
+    <defs><marker id="im" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L11,6L1,11" fill="none" stroke="var(--invariant)" stroke-width="2"/></marker></defs>
+    ${lines}${boxes}${labels}</svg>`};
+}
+let imZoom = 0;   // 0: fit to the screen, 1: full size
+function modelView(S) {
+  const avail = Math.max(340, (document.getElementById('view').clientWidth || 360) - 20);
+  const m = infoModel(S, avail);
+  const fit = Math.min(1, avail / m.W);
+  const z = imZoom === 1 ? 1 : fit;
+  const links = S.terms.reduce((a, t) => a + t.fields.filter(f => f.ref).length, 0);
+  return `<h1>Information model</h1><p class="lead">The ${S.terms.length} glossary terms of ${esc(S.context)} and the ${links} links between them. A box is a thing with its fields; an arrow is a field that points at another thing.</p>
+   <div class="ctl"><button class="chip" id="imFit" aria-pressed="${imZoom !== 1}">Fit to screen</button><button class="chip" id="imFull" aria-pressed="${imZoom === 1}">Full size</button></div>
+   <div class="imbox scroll"><div style="width:${m.W * z}px;height:${m.H * z}px">${m.svg.replace('<svg class="im"', `<svg class="im" style="width:${m.W * z}px;height:${m.H * z}px"`)}</div></div>
+   <div class="legend" style="margin-top:12px"><span><b>name : type</b> a field</span><span><b style="color:var(--invariant)">blue</b> a link to another thing</span><span><b>?</b> optional</span><span><i>/is …</i> a defined word</span><span><i>f() : type</i> a function</span><span><b>* → 1</b> many of this point at one of that (0..1: optional)</span><span>dashed: a concept or a kernel term</span><span>«role»: a person</span></div>
+   <p class="small" style="margin-top:8px">Tap a box for its glossary entry. Dashed arrows are fixed fields: once set they never change.</p>`;
+}
+
+// ---------------------------------------------------------------- rules
+function station(S, r) {
+  const ex = S.examples && S.examples.by_rule[r.id];
+  const what = r.template ? `refuses, as ${r.reason}` : r.form ? r.form : r.kind === 'reject' ? `rejects ${r.reason}` : 'does';
+  const body = r.template ? (r.template === 'Unique' ? `new ${r.arg}: one with this id exists` : `known ${r.arg}: it does not exist`) : r.form ? written(r) : r.kind === 'reject' ? 'when ' + r.cond : r.body;
+  const target = S.rules.find(x => x.id === r.unless);
+  return `<button class="st ${r.kind}" style="--rc:var(--${r.rank})" data-open="${esc(r.id)}">
+    <span class="t"><span class="id">${esc(r.id.replace(/@.*/, ''))}</span>${rk(r.rank)}<span>${esc(what)}</span>
+     ${r.protected ? '<span class="badge p">a proof relies on it</span>' : ''}${ex ? `<span class="badge x">${ex.length} example${ex.length > 1 ? 's' : ''}</span>` : ''}
+     ${r.unless ? `<span class="badge u">unless ${esc(r.unless)}${target ? '' : ' ?'}</span>` : ''}</span>
+    <span class="c">${esc(body)}</span></button>`;
+}
+function rules(S) {
+  const match = r => !q || JSON.stringify(r).toLowerCase().includes(q);
+  const ordered = rs => rs.slice().sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'reject' ? -1 : 1) || RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank));
+  let body;
+  if (ruleMode === 'command') {
+    body = S.commands.map(c => {
+      const rs = ordered(S.rules.filter(r => r.cmd === c.name && match(r)));
+      if (q && !rs.length && !c.name.includes(q)) return '';
+      const top = rs[0] ? rs[0].rank : 'technical';
+      const ex = S.examples && S.examples.by_cmd[c.name];
+      const rej = rs.filter(r => r.kind === 'reject'), does = rs.filter(r => r.kind === 'does'), undone = rs.filter(r => r.kind === 'undone');
+      return `<div class="line" style="--lc:var(--${top})" id="c-${esc(c.name)}"><h3>${esc(c.name)}<span class="small" style="font-weight:400">(${c.args.map(a => esc(a.name) + (a.type ? ' ' + esc(a.type) : '')).join(', ')})${c.roles.length ? ' by ' + c.roles.map(esc).join(', ') : ''}${ex ? ` · ${ex.total} examples` : ''}</span></h3>
+        ${rej.length ? `<div class="seg">What it requires and refuses</div>${rej.map(r => station(S, r)).join('')}` : ''}
+        ${does.length ? `<div class="seg">Accepted: what is true after</div>${does.map(r => station(S, r)).join('')}` : '<div class="seg">Changes nothing</div>'}
+        ${undone.length ? `<div class="seg">Undone by</div>${undone.map(r => station(S, r)).join('')}` : ''}</div>`;
+    }).join('');
+  } else {
+    body = RANKS.map(rnk => {
+      const rs = S.rules.filter(r => r.rank === rnk && match(r));
+      const st = [...S.invariants, ...S.promises, ...S.axioms].filter(x => x.rank === rnk && match(x));
+      if (!rs.length && !st.length) return '';
+      return `<div class="line" style="--lc:var(--${rnk})"><h3>${esc(rankWord(rnk))} <span class="small" style="font-weight:400">${rs.length} rules, ${st.length} other statements</span></h3>
+        ${rs.map(r => station(S, r).replace('<span class="id">', `<span class="small">${esc(r.cmd)}</span><span class="id">`)).join('')}
+        ${st.map(x => `<button class="st does" style="--rc:var(--${rnk})" data-open="${esc(x.id)}"><span class="t"><span class="id">${esc(x.id)}</span><span>${kindOf(S, x)}</span></span><span class="c">${esc(x.text)}</span></button>`).join('')}</div>`;
+    }).join('');
+  }
+  return `<h1>Rules</h1><p class="lead">${ruleMode === 'command' ? 'One line per command. Its colour is the highest rank on it. Rejected with every reason that applies; otherwise every effect whose condition holds. Each rule is shown as it is written.' : 'Ranks from high to low: a rule may only be overruled (unless) by one of the same or a higher rank.'}</p>
+   <div class="ctl"><button class="chip" id="mCmd" aria-pressed="${ruleMode === 'command'}">By command</button><button class="chip" id="mRank" aria-pressed="${ruleMode === 'rank'}">By rank</button>
+    <input type="search" id="q" placeholder="Filter rules, e.g. status or S9" value="${esc(q)}" aria-label="Filter rules"></div>
+   <div class="legend" style="margin-bottom:18px">${RANKS.map(r => `<span><i class="dot" style="background:var(--${r})"></i>${rankWord(r)}</span>`).join('')}<span>○ requires or refuses</span><span>■ then: an effect</span></div>
+   ${body || '<p class="empty">No rule matches.</p>'}`;
+}
+const kindOf = (S, x) => S.invariants.includes(x) ? 'invariant' : S.promises.includes(x) ? 'promise' : x.inherited ? 'obligation from ' + esc(x.inherited) : 'axiom';
+
+// ---------------------------------------------------------------- states
+const lx0 = (a, c, b) => (a + 2 * c + b) / 4;
+function machineSvg(m, W) {
+  const vals = m.values, start = '●';
+  const out = {}; m.edges.forEach(e => e.from.forEach(f => { const k = f === '*' ? start : f; (out[k] = out[k] || new Set()).add(e.to); }));
+  const depth = {[start]: 0}, queue = [start];
+  while (queue.length) { const n = queue.shift(); for (const t of out[n] || []) if (!(t in depth)) { depth[t] = depth[n] + 1; queue.push(t); } }
+  const rows = []; [start, ...vals].forEach(v => { const d = v in depth ? depth[v] : -1; if (d >= 0) (rows[d] = rows[d] || []).push(v); });
+  const lost = vals.filter(v => !(v in depth)); if (lost.length) rows.push(lost);
+  W = Math.max(W, ...rows.map(r => r.length * 112));
+  const rh = 104, pos = {}, ins = {};
+  m.edges.forEach(e => e.from.forEach(f => (ins[e.to] = ins[e.to] || []).push(f === '*' ? start : f)));
+  rows.forEach((ns, r) => {
+    if (r) ns.sort((a, b) => bary(a) - bary(b));
+    ns.forEach((n, i) => pos[n] = [(i + .5) * W / ns.length, 34 + r * rh]);
+  });
+  function bary(n) { const ps = (ins[n] || []).filter(p => pos[p]); return ps.length ? ps.reduce((a, p) => a + pos[p][0], 0) / ps.length : W; }
+  const H = 34 + (rows.length - 1) * rh + 40;
+  // one arrow per (from, to), its label lists the commands
+  const pairs = {};
+  m.edges.forEach(e => e.from.forEach(f => { const a = f === '*' ? start : f; if (a === e.to) return;
+    const k = a + '→' + e.to; (pairs[k] = pairs[k] || {a, b: e.to, cmds: new Set()}).cmds.add(e.cmd); }));
+  let arrows = '', labels = '';
+  Object.values(pairs).forEach(p => {
+    const [x1, y1] = pos[p.a], [x2, y2] = pos[p.b], back = pairs[p.b + '→' + p.a];
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+    const bend = (back ? 26 : 0) + (Math.abs(dy) < 4 ? 30 : 0) + (dy < -4 ? 50 : 0);
+    const cx = (x1 + x2) / 2 - dy / L * bend, cy = (y1 + y2) / 2 + dx / L * bend;
+    const r0 = p.a === start ? 9 : 17, r1 = 19;
+    const s0 = [x1 + (cx - x1) / Math.hypot(cx - x1, cy - y1) * r0, y1 + (cy - y1) / Math.hypot(cx - x1, cy - y1) * r0];
+    const e0 = [x2 - (x2 - cx) / Math.hypot(x2 - cx, y2 - cy) * r1, y2 - (y2 - cy) / Math.hypot(x2 - cx, y2 - cy) * r1];
+    arrows += `<path d="M${s0[0]},${s0[1]} Q${cx},${cy} ${e0[0]},${e0[1]}" fill="none" stroke="var(--mute)" stroke-width="2.5" marker-end="url(#ma)"/>`;
+    const lx = (x1 + 2 * cx + x2) / 4 + (e0[0] - lx0(x1, cx, x2)) * .3, ly = (y1 + 2 * cy + y2) / 4 + (e0[1] - (y1 + 2 * cy + y2) / 4) * .3, t = [...p.cmds].join(', ');
+    const w = t.length * 6.6 + 10;
+    labels += `<rect x="${lx - w / 2}" y="${ly - 9}" width="${w}" height="18" rx="6" fill="var(--card)"/><text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="12" fill="var(--ink)">${esc(t)}</text>`;
+  });
+  const nodes = [start, ...vals].filter(v => pos[v]).map(v => { const [x, y] = pos[v];
+    if (v === start) return `<circle cx="${x}" cy="${y}" r="8" fill="var(--ink)"/><text x="${x + 14}" y="${y + 5}" font-size="13" fill="var(--mute)">new</text>`;
+    const w = Math.max(64, v.length * 8.6 + 22), dead = !(out[v] && out[v].size), lostv = lost.includes(v);
+    return `<rect x="${x - w / 2}" y="${y - 16}" width="${w}" height="32" rx="16" fill="${lostv ? 'var(--bg)' : 'var(--ink)'}" stroke="${lostv ? 'var(--mandatory)' : 'var(--ink)'}" stroke-width="${dead && !lostv ? 5 : 2}" ${lostv ? 'stroke-dasharray="5 4"' : ''}/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${lostv ? 'var(--mandatory)' : 'var(--bg)'}">${esc(v)}</text>`; }).join('');
+  return `<svg class="sm" viewBox="0 0 ${W} ${H}" style="width:${W}px;max-width:none" role="img" aria-label="States of ${esc(m.thing)}.${esc(m.field)}"><defs><marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--mute)"/></marker></defs>${arrows}${labels}${nodes}</svg>`;
+}
+function states(S) {
+  if (!S.machines.length) return `<h1>States</h1><p class="empty">No thing in ${esc(S.context)} has a choice field that a rule changes.</p>`;
+  const W = Math.min(680, Math.max(340, (document.getElementById('view').clientWidth || 360) - 24));
+  return `<h1>States</h1><p class="lead">For every choice field a rule sets: which command moves a thing from which value to which. Read from the rules: the start values come from what a command requires, such as <code>requires request.status is submitted</code>.</p>
+   ${S.machines.map(m => `<h2>${esc(m.thing)}.${esc(m.field)}</h2><div class="mapbox scroll">${machineSvg(m, W)}</div>
+    <div style="margin-top:8px">${m.edges.map(e => `<div class="tr"><a href="#" data-open="${esc(e.rule)}"><b>${esc(e.cmd)}</b> (${esc(e.rule)})</a>:
+      ${e.from[0] === '*' ? 'new' : esc(e.from.join(' or '))} → <b>${esc(e.to)}</b>${e.input ? ' (the value given)' : ''}
+      ${e.guard ? `<span class="small"> when ${esc(e.guard)}</span>` : ''}
+      ${e.by && e.by.length ? `<span class="small"> · start values from ${e.by.map(b => `<a href="#" data-open="${esc(b)}">${esc(b)}</a>`).join(', ')}</span>` : e.from[0] !== '*' && !e.bulk ? '<span class="small"> · no rule limits the start value</span>' : ''}
+      ${e.partial ? '<span class="small"> · and more conditions</span>' : ''}</div>`).join('')}
+     ${m.values.filter(v => !m.edges.some(e => e.to === v)).map(v => `<div class="tr"><span class="mk error" style="display:inline-grid">!</span> <b>${esc(v)}</b> is never set by a rule</div>`).join('')}</div>`).join('')}
+   <p class="small" style="margin-top:16px">A thick outline: no command leaves that value. The diagram is read from the rule text, so a start value that depends on more than one condition shows as "and more conditions".</p>`;
+}
+
+// ---------------------------------------------------------------- evidence
+function p3(S) {
+  const cells = {}, rows = [];
+  S.findings.filter(f => f.code === 'P3').forEach(f => {
+    let m, inv, cmd, lv = f.level, why = '';
+    if ((m = f.msg.match(/^(\S+) is kept by (\w+) \(proved; relies on (.*)\)$/))) [, inv, cmd, why] = m;
+    else if ((m = f.msg.match(/^(\S+) not proved for (\w+):/))) [, inv, cmd] = m;
+    else if ((m = f.msg.match(/^(\S+) can be broken by (\w+):/))) [, inv, cmd] = m;
+    else if ((m = f.msg.match(/^(\S+) with (\w+):/))) [, inv, cmd] = m;
+    else return;
+    if (!rows.includes(inv)) rows.push(inv);
+    cells[inv + '|' + cmd] = {lv, why, msg: f.msg};
+  });
+  return {rows, cells};
+}
+function evidenceView(S) {
+  const {rows, cells} = p3(S), cmds = S.commands.map(c => c.name);
+  const levels = ['all', 'error', 'warn', 'ok', 'info'];
+  const fs = S.findings.filter(f => (lvl === 'all' || f.level === lvl));
+  const fixed = S.findings.filter(f => f.code === 'P6');
+  return `<h1>Evidence</h1><p class="lead">What backs each statement: <b>proved</b> by Z3 for every setting, <b>tested</b> by approved examples, <b>judged</b> by one LLM judge, or still open.</p>
+  <h2>Invariants × commands</h2><p class="small">✓ proved kept · ! not proved (opaque function or count) · ✗ can be broken. Rows starting I0 are the built-in rule that references point at existing things.</p>
+  ${rows.length ? `<div class="scroll"><table><thead><tr><th>Invariant</th>${cmds.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+   ${rows.map(r => { const inv = S.invariants.find(x => x.id === r);
+     return `<tr><td>${inv ? `<a href="#" data-open="${esc(r)}"><b>${esc(r)}</b></a> ${rk(inv.rank)}` : `<span class="small">${esc(r.replace(/^I0\./, 'ref '))}</span>`}</td>${cmds.map(c => { const x = cells[r + '|' + c];
+       return x ? `<td class="c ${x.lv}" title="${esc(x.msg)}">${MK[x.lv]}</td>` : '<td></td>'; }).join('')}</tr>`; }).join('')}
+  </tbody></table></div>` : '<p class="empty">No invariants.</p>'}
+  ${fixed.length ? `<p class="small" style="margin-top:10px">Fixed fields: ${fixed.filter(f => f.level === 'ok').length} of ${fixed.length} "stays fixed" proofs hold.</p>` : ''}
+  <h2>Axioms and obligations: the judge</h2>
+  ${S.axioms.length ? S.axioms.map(a => { const v = S.verdicts[a.id];
+    return `<div class="card verdict ${v ? esc(v.answer) : ''}"><h3><a href="#" data-open="${esc(a.id)}">${esc(a.id)}</a> ${rk(a.rank)} <span class="small">${v ? esc(v.answer.replace('_', ' ')) : 'not judged yet'}</span></h3>
+      <p style="font-size:15px">${esc(a.text)}</p>
+      ${v ? `<p class="small">${esc(v.case || v.why || '')}</p><p class="small">Judge ${esc(v.judge_model)}, author ${esc(v.author_model)}${v.citations && v.citations.length ? ' · cites ' + v.citations.map(esc).join(', ') : ''}</p>` : ''}</div>`; }).join('') : '<p class="empty">No axioms.</p>'}
+  ${S.obligations.length ? `<h2>Obligations handed down</h2><p class="small">Every context that uses ${esc(S.context)} inherits these. Behaviour ones are judged against that context's spec; build ones are checked on its repo.</p>
+    ${S.obligations.map(o => `<div class="card"><h3>${esc(o.id)} ${rk(o.rank)} <span class="badge ${o.kind === 'build' ? 'x' : 'p'}">${esc(o.kind)}</span></h3><p style="font-size:15px">${esc(o.text)}</p></div>`).join('')}` : ''}
+  ${S.promises.length ? `<h2>Promises</h2>${S.promises.map(p => `<div class="card"><h3>${esc(p.id)} ${rk(p.rank)} <span class="small">to be model-checked (Quint, not built yet)</span></h3><p style="font-size:15px">${esc(p.text)}</p></div>`).join('')}` : ''}
+  ${S.queries.length ? `<h2>Queries</h2><div class="card">${S.queries.map(x => `<p style="font-size:15px">${esc(x)}</p>`).join('')}</div>` : ''}
+  <h2>All findings</h2>
+  <div class="ctl">${levels.map(l => `<button class="chip" data-lvl="${l}" aria-pressed="${l === lvl}">${l === 'all' ? 'All' : l === 'ok' ? 'Proved' : l === 'warn' ? 'Warnings' : l === 'error' ? 'Errors' : 'Notes'} ${l === 'all' ? S.findings.length : S.findings.filter(f => f.level === l).length}</button>`).join('')}</div>
+  <div class="card" id="findings">${fs.length ? fs.slice(0, 400).map(issue).join('') : '<p class="empty">None.</p>'}${fs.length > 400 ? `<p class="small">and ${fs.length - 400} more</p>` : ''}</div>`;
+}
+
+// ---------------------------------------------------------------- source
+// one pass per line: comment, string, section head, rank, id at the start of a statement, keyword, number, symbol
+const KWS = 'requires refuses then undone leaving else as if create becomes has same rejects when unless does emits exists with new for every no some and or not is means gives by apply on uses about optional fixed count of sum over in none known empty always eventually within until after before satisfies actor today now two min max mod date minute weekday'.split(' ');
+const RANKSET = new Set(['mandatory', 'invariant', 'integrity', 'business', 'functional', 'technical']);
+const SECSET = new Set(['context', 'uses', 'publishes', 'glossary', 'settings', 'commands', 'rules', 'invariants', 'promises', 'axioms', 'obligations', 'queries']);
+const TOKRE = /(#.*$)|("[^"]*")|([A-Za-z_][A-Za-z0-9_]*)|(\d+(?::\d\d)?)|(\.\.|[≤≥≠<>=+\-×÷*/|:;,.()[\]])|(\s+)|(.)/g;
+function hl(line, plain) {   // plain: axioms and obligations are prose after their id and rank
+  let out = '', first = true, n = 0, br = 0;   // br: place inside a rule's closing [id rank]
+  const top = !/^\s/.test(line);
+  for (const m of line.matchAll(TOKRE)) {
+    const [t, cm, str, w, num, sym] = m, e = esc(t);
+    if (cm) out += `<span class="cm">${e}</span>`;
+    else if (str) out += `<span class="str">${e}</span>`;
+    else if (w) {
+      n++;
+      if (top && first && SECSET.has(w)) out += `<span class="sec">${e}</span>`;
+      else if (br === 1 && /^[A-Z][A-Za-z_]*\d+\w*$/.test(w)) { out += `<span class="rid">${e}</span>`; br = 2; }
+      else if (br === 2 && RANKSET.has(w)) out += `<span class="rk-${w === 'integrity' ? 'invariant' : w}">${e}</span>`;
+      else if (RANKSET.has(w) && n === 2) out += `<span class="rk-${w === 'integrity' ? 'invariant' : w}">${e}</span>`;
+      else if (n === 1 && /^[A-Z][A-Za-z]*\d+$/.test(w) || n === 1 && RANKSET.has(line.trim().split(/\s+/)[1])) out += `<span class="rid">${e}</span>`;
+      else if (plain && w !== 'about') out += e;
+      else if (KWS.includes(w)) out += `<span class="k">${e}</span>`;
+      else if (/^[A-Z]/.test(w)) out += `<span class="term">${e}</span>`;
+      else out += e;
+      first = false;
+    }
+    else if (num) out += `<span class="num">${e}</span>`;
+    else if (sym) { out += `<span class="sym">${e}</span>`; br = t === '[' ? 1 : t === ']' ? 0 : br; }
+    else out += e;
+    if (w && br === 1) br = 0;
+  }
+  return out;
+}
+const hlAll = text => { let sec = ''; return text.split('\n').map(l => { if (l.trim() && !/^\s/.test(l)) sec = l.trim().split(/\s+/)[0]; return hl(l, sec === 'axioms' || sec === 'obligations'); }); };
+function source(S, hit) {
+  const lines = S.source.split('\n');
+  const hs = hlAll(S.source);
+  return `<h1>Source</h1><p class="lead">${esc(S.path)}, ${lines.length} lines.</p>
+   <div class="ctl"><button class="chip" data-view="edit">Edit this spec</button></div>
+   <div class="src scroll" id="src">${lines.map((l, i) => `<div id="L${i + 1}"${hit === i + 1 ? ' class="hit"' : ''}><span class="n">${i + 1}</span><span>${hs[i]}</span></div>`).join('')}</div>`;
+}
+
+// ---------------------------------------------------------------- sheet: one statement and its evidence
+function openSheet(id) {
+  const S = cur, r = S.rules.filter(x => x.id === id);
+  const st = [...S.invariants, ...S.promises, ...S.axioms].find(x => x.id === id);
+  const fs = mentions(S, id).filter(f => f.code !== 'M1');
+  const ex = (S.examples && S.examples.by_rule[id]) || [];
+  const line = S.lines[id] || (st && st.inherited ? null : null);
+  let head = '', body = '';
+  if (r.length) {
+    const a = r[0];
+    head = `<h2 style="margin-top:6px">${esc(id.replace(/@.*/, ''))} ${rk(a.rank)}</h2><p class="small">on ${r.map(x => `<a href="#" data-cmd="${esc(x.cmd)}">${esc(x.cmd)}</a>`).join(', ')}${a.form === 'undone' ? ' · the checker proves it' : a.protected ? ' · a proof relies on this rule' : ' · no proof relies on it: only examples test it'}</p>`;
+    body = a.template ? `<p><code>${a.template === 'Unique' ? 'new' : 'known'} ${esc(a.arg)}</code> in the command's inputs: rejects <b>${esc(a.reason)}</b>. A built-in template (${esc(a.template)}), rank mandatory.</p>`
+      : a.form === 'requires' ? `<p>Requires <code>${esc(a.need)}</code>${a.if ? ` if <code>${esc(a.if)}</code>` : ''}. Else the command is rejected with <b>${esc(a.reason)}</b>.</p>${a.unless ? `<p>Unless <a href="#" data-open="${esc(a.unless)}">${esc(a.unless)}</a> applies: there, this rule does not reject.</p>` : ''}`
+      : a.form === 'refuses' ? `<p>Refuses <code>${esc(written(a).replace(/\s+as \w+$/, '').replace(/\s+unless \w+$/, ''))}</code>, as <b>${esc(a.reason)}</b>.</p>${a.unless ? `<p>Unless <a href="#" data-open="${esc(a.unless)}">${esc(a.unless)}</a> applies: there, this rule does not reject.</p>` : ''}`
+      : a.form === 'then' ? `<p>Then <code>${esc(written(a))}</code></p>`
+      : a.form === 'undone' ? `<p>Undone <code>${esc(written(a))}</code>. Right after it, <a href="#" data-cmd="${esc(a.by)}">${esc(a.by)}</a> puts everything back as it was${/, leaving /.test(a.text) ? ', but for what stands behind <code>leaving</code>' : ''}.</p>`
+      : a.kind === 'reject' ? `<p>Rejects <b>${esc(a.reason)}</b> when <code>${esc(a.cond)}</code></p>${a.unless ? `<p>Unless <a href="#" data-open="${esc(a.unless)}">${esc(a.unless)}</a> applies: there, this rule does not reject.</p>` : ''}`
+      : `<p><code>${esc(a.body)}</code></p>`;
+    const over = S.rules.filter(x => x.unless === id);
+    if (over.length) body += `<p class="small">Overrules ${over.map(x => `<a href="#" data-open="${esc(x.id)}">${esc(x.id)}</a>`).join(', ')}.</p>`;
+  } else if (st) {
+    const v = S.verdicts[id];
+    head = `<h2 style="margin-top:6px">${esc(id)} ${rk(st.rank)}</h2><p class="small">${kindOf(S, st)}</p>`;
+    body = `<p>${esc(st.text)}</p>${v ? `<div class="card verdict ${esc(v.answer)}"><b>${esc(v.answer.replace('_', ' '))}</b><p class="small">${esc(v.case || v.why || '')}</p></div>` : ''}`;
+  } else { head = `<h2>${esc(id)}</h2>`; }
+  const P = fs.filter(f => f.level === 'ok').length;
+  document.getElementById('sheetIn').innerHTML = `<button class="close" id="xs" aria-label="Close">×</button>${head}${body}
+    ${fs.length ? `<h3 style="margin-top:14px">Checker: ${P} proved${fs.length - P ? `, ${fs.length - P} other` : ''}</h3><div>${fs.slice(0, 40).map(issue).join('')}</div>` : ''}
+    ${ex.length ? `<h3 style="margin-top:14px">Examples (${ex.length})</h3>${ex.map(e => `<div class="issue"><span class="mk ${e.status === 'approved' ? 'ok' : 'warn'}">${e.status === 'approved' ? '✓' : '?'}</span><div>${esc(e.about)} <span class="small">· ${e.reasons.length ? 'rejected: ' + e.reasons.map(esc).join(', ') : 'accepted'} · ${esc(e.status)}</span></div></div>`).join('')}` : ''}
+    ${line ? `<p style="margin-top:14px"><a href="#" data-line="${line}">Show in source, line ${line}</a></p>` : ''}
+    ${HOME ? `<p><a data-out href="${onMap(S, id)}">See it on the map</a></p>` : ''}`;
+  document.getElementById('sheet').classList.add('open');
+  document.getElementById('xs').focus();
+}
+// the same rule in the explorer; only on the site, where that page stands beside this one
+const onMap = (S, id) => { const r = S.rules.find(x => x.id === id), kind = [['invariants', 'invariant'], ['promises', 'promise'], ['axioms', 'axiom']].find(([k]) => S[k].some(x => x.id === id));
+  return '../explore/#' + encodeURI(S.context + (r && r.template ? `/${r.cmd}()` : r ? `/${r.cmd}()/${id}` : kind ? `/${kind[1]}/${id}` : '')); };
+const closeSheet = () => document.getElementById('sheet').classList.remove('open');
+
+// ---------------------------------------------------------------- editor: highlighted text with live checks
+const lineOf = (S, f) => {   // the source line a finding is about: the first id it names that has a line
+  let best = null, at = Infinity;   // the id mentioned first; a rule id beats a command or term of the same name
+  for (const [id, n] of Object.entries(S.lines || {})) {
+    const bare = id.replace(/^(cmd|term):/, ''), m = new RegExp('(^|[^\\w.@(])' + RX(bare) + '($|[^\\w(@])').exec(f.msg);
+    const pos = m ? m.index + (id === bare ? 0 : 0.5) : Infinity;
+    if (pos < at) { at = pos; best = n; }
+  }
+  return best;
+};
+function editView(S) {
+  return `<h1>Edit ${esc(S.context)}</h1><p class="lead">Type FLL; it is highlighted and read again as you type. Problems the browser can find show below. Your changes stay in this browser${S.opened ? '' : ' as a copy, next to the original'}.</p>
+  <div class="ctl"><button class="chip" id="edApply" aria-pressed="true">Show in the other views</button><button class="chip" id="edCopy">Copy</button>${window.claude ? '' : '<button class="chip" id="edSave">Download .fll</button>'}${S.opened ? '' : ''}<span class="small" id="edMsg" role="status"></span></div>
+  <div class="ed"><pre id="edHl" aria-hidden="true"></pre><textarea id="edTa" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="FLL source of ${esc(S.context)}">${esc(S.source)}</textarea></div>
+  <h2 id="edHead">Problems</h2><div class="card" id="edProbs"></div>
+  <p class="small">Proofs need fllc: run <code>python3 checker/fllc.py spec.fll</code>. Here you get the structure and the checks that need no solver.</p>`;
+}
+let edTimer = null, edModel = null;
+function edPaint(bad) {
+  const ta = document.getElementById('edTa'), pre = document.getElementById('edHl');
+  if (!ta) return;
+  pre.innerHTML = hlAll(ta.value).map((h, i) => `<span class="l${bad && bad.has(i + 1) ? ' bad' : ''}" data-n="${i + 1}">${h || ' '}</span>`).join('');
+  pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft;
+}
+function edCheck() {
+  const ta = document.getElementById('edTa'); if (!ta) return;
+  const m = FLL.model({path: cur.path, source: ta.value});
+  edModel = m;
+  const fs = m.fatal ? [{level: 'error', code: 'S0', msg: m.fatal, line: null}] : m.findings.filter(f => f.code !== 'B1').map(f => Object.assign({line: lineOf(m, f)}, f));
+  const bad = new Set(fs.filter(f => f.level === 'error' && f.line).map(f => f.line));
+  edPaint(bad);
+  const n = fs.filter(f => f.level === 'error').length, w = fs.filter(f => f.level === 'warn').length;
+  document.getElementById('edHead').textContent = n || w ? `${n} error${n === 1 ? '' : 's'}, ${w} warning${w === 1 ? '' : 's'}` : 'No problems found';
+  document.getElementById('edProbs').innerHTML = fs.length ? fs.map(f => `<button class="prob" data-goto="${f.line || ''}"><span class="mk ${f.level}">${MK[f.level]}</span><span>${f.line ? `<b>line ${f.line}</b> · ` : ''}<b>${esc(f.code)}</b> ${esc(f.msg)}</span></button>`).join('')
+    : `<p class="empty">${m.terms ? `${m.terms.length} terms, ${m.commands.length} commands, ${m.rules.length} rules read.` : ''} Nothing the browser can check is wrong.</p>`;
+}
+function edApply() {
+  const ta = document.getElementById('edTa'); if (!ta) return;
+  const raw = {path: cur.opened ? cur.path : cur.path.replace(/^.*\//, ''), source: ta.value};
+  if (cur.opened && cur.raw && cur.raw.source === ta.value) return cur;
+  const m = addOpened(raw); saveOpened(); return m;
+}
+document.addEventListener('input', e => { if (e.target.id !== 'edTa') return; edPaint(); clearTimeout(edTimer); edTimer = setTimeout(edCheck, 350); });
+document.addEventListener('scroll', e => { if (e.target.id === 'edTa') { const p = document.getElementById('edHl'); p.scrollTop = e.target.scrollTop; p.scrollLeft = e.target.scrollLeft; } }, true);
+document.addEventListener('keydown', e => {
+  if (e.target.id !== 'edTa' || e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey) return;
+  e.preventDefault(); document.execCommand ? document.execCommand('insertText', false, '  ') : null;
+});
+
+// ---------------------------------------------------------------- open a file
+function openView() {
+  return `<h1>Open a .fll file</h1><p class="lead">Pick or drop a spec. It is read here, in your browser, and kept only in this browser: nothing is uploaded.</p>
+  <label class="drop" id="drop" for="file"><b>Choose files</b> or drop them here<span class="small">A <code>.fll</code> spec, optionally with fllc's files next to it:
+   <code>name.report.txt</code> (proofs), <code>name.verdicts.json</code> (the judge), <code>name.examples.json</code> (examples).</span></label>
+  <input type="file" id="file" multiple accept=".fll,.txt,.json,text/plain,application/json" hidden>
+  <p class="small" id="openmsg" role="status"></p>
+  <h2>Or paste a spec</h2>
+  <textarea id="paste" rows="12" spellcheck="false" aria-label="FLL spec text" placeholder="context Library&#10;glossary&#10;  Book: a book the library lends.&#10;    status available | lent&#10;commands&#10;  lend(known book)&#10;    requires book.status is available else not_available  [L1]&#10;    then book.status becomes lent  [L2]"></textarea>
+  <div class="ctl"><button class="chip" id="show" aria-pressed="true">Show this spec</button><button class="chip" data-example="1">Paste an example</button></div>
+  <h2>What you get without fllc</h2><p>The glossary, every rule by command and by rank, the states, the source, and the checks that need no solver:
+   unknown commands and roles, ids used twice, <code>unless</code> pointing at a missing or lower-ranked rule, inputs without a type.
+   Proofs (P1 to P6) need fllc and Z3: run it once and open the report with the spec.</p>`;
+}
+const GUIDE = [
+ ['A spec', 'One bounded context: its own words (glossary), the commands people or systems give, and the rules for them. What it does not say is free for the builder.'],
+ ['Glossary', 'Every word a rule uses. A term with fields is a thing the app keeps (a Request with a status). A term that is a person is a role. "x is open means …" defines a word; a function that "gives" a value is opaque: tested by examples, never proved.'],
+ ['Commands', '<code>approve(known request) by Employee, HR</code>: what can be asked, with which inputs, by whom. Its rules stand under it. <code>known request</code>: the request must be there; <code>new Request id</code>: this command makes one, so the id may not be in use.'],
+ ['Requires and refuses', '<code>requires request.status is pending else invalid_state  [A1]</code>: what the command needs, and the reason it gives when that does not hold. <code>refuses actor = request.by as own_request  [A2]</code>: what it does not take. A command is refused with every reason that applies, in no order.'],
+ ['Then', '<code>then request.status becomes approved  [A7]</code>: what is true after an accepted command. Fields that are not mentioned keep their value.'],
+ ['Undone', '<code>undone by bring_back(book)  [U1]</code>: right after it, that command puts everything back as it was. The checker proves it, or shows a case where it does not.'],
+ ['Ranks', 'From high to low: <b style="color:var(--mandatory)">mandatory</b> (law and other rules nobody may change), <b style="color:var(--invariant)">integrity</b> (always true: security, privacy), <b style="color:#c58a00">business</b>, <b style="color:var(--functional)">functional</b>, <b style="color:var(--technical)">technical</b>. A rule with only its id between the brackets is functional. When rules clash, the higher one wins.'],
+ ['unless', '<code>refuses … unless S9 as overlap  [S6]</code>: a named exception. It may only point at a rule on the same command with the same or a higher rank.'],
+ ['Invariants', '<code>every Request r: r.first ≤ r.last</code>: true in every state. The checker proves each accepted command keeps it, and names the rules the proof relies on.'],
+ ['Promises', 'What must happen in time ("within 5 working days"). To be model-checked; not built yet.'],
+ ['Axioms', 'Plain-text rules a solver cannot check ("decisions are explainable"). One LLM judge, never the author model, says satisfied, violated or cannot tell, and must cite the spec.'],
+ ['Evidence', '<b>Proved</b>: Z3 shows it for every value of the settings. <b>Tested</b>: approved examples replay it. <b>Judged</b>: the LLM judge. Anything else is open.'],
+ ['On this page', 'Rules shows each command as a metro line: circles are what a command requires or refuses, squares are what it does then, colours are ranks. States draws how a status moves. Evidence shows which invariant is proved for which command. Tap any id for its text, the checker\'s findings and its examples.'],
+];
+const guide = () => `<h1>How to read a spec</h1><p class="lead">FLL is controlled English with a fixed set of keywords: formal where a checker can prove it, plain text where only an LLM can judge it.${HOME ? ` <a href="${esc(HOME)}">More about FLL</a>.` : ''}</p>
+  <div class="grid">${GUIDE.map(([h, t]) => `<div class="card"><h3>${h}</h3><p style="font-size:15px">${t}</p></div>`).join('')}</div>`;
+
+async function openFiles(list) {
+  const files = [...list], by = {}, msg = [];
+  const base = n => n.replace(/\.(fll|report\.txt|verdicts\.json|examples\.json)$/, '');
+  for (const f of files) {
+    const b = base(f.name), slot = by[b] = by[b] || {};
+    const text = await f.text();
+    if (f.name.endsWith('.fll')) slot.fll = [f.name, text];
+    else if (f.name.endsWith('.report.txt')) slot.report = text;
+    else if (f.name.endsWith('.verdicts.json')) { try { slot.verdicts = JSON.parse(text); } catch (e) { msg.push(f.name + ': not JSON'); } }
+    else if (f.name.endsWith('.examples.json')) { try { slot.examples = FLL.summariseExamples(JSON.parse(text)); } catch (e) { msg.push(f.name + ': not JSON'); } }
+    else if (/\.(txt)$/.test(f.name) && /^context\s/m.test(text)) slot.fll = [f.name, text];
+    else msg.push(f.name + ': not a .fll spec or an fllc file');
+  }
+  let last = null;
+  for (const [b, x] of Object.entries(by)) {
+    if (!x.fll) { if (x.report || x.verdicts || x.examples) msg.push(`${b}: no ${b}.fll among the files`); continue; }
+    last = addOpened({path: x.fll[0], source: x.fll[1], report: x.report, verdicts: x.verdicts, examples: x.examples});
+  }
+  saveOpened();
+  if (last) { cur = last; view = 'overview'; render(); scrollTo(0, 0); }
+  else { const o = document.getElementById('openmsg'); if (o) o.textContent = msg.join(' · ') || 'No .fll file found.'; }
+}
+document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files.length) openFiles(e.target.files); });
+document.addEventListener('dragover', e => { if (view === 'open') { e.preventDefault(); document.getElementById('drop')?.classList.add('over'); } });
+document.addEventListener('dragleave', e => { document.getElementById('drop')?.classList.remove('over'); });
+document.addEventListener('drop', e => { if (view === 'open') { e.preventDefault(); openFiles(e.dataTransfer.files); } });
+
+// ---------------------------------------------------------------- routing and events
+function render(hit) {
+  const S = cur;
+  renderNav();
+  const v = document.getElementById('view');
+  if (!S) { v.innerHTML = '<p>No specs in this page. Run viz/fllviz.py.</p>'; return; }
+  if (S.fatal && view !== 'open' && view !== 'guide' && view !== 'edit') { v.innerHTML = `<h1>${esc(S.path)}</h1><p>fllc cannot read this spec: ${esc(S.fatal)}</p>${source(S)}`; return; }
+  v.innerHTML = view === 'overview' ? overview(S) : view === 'glossary' ? glossary(S) : view === 'model' ? modelView(S) : view === 'rules' ? rules(S)
+    : view === 'states' ? states(S) : view === 'evidence' ? evidenceView(S) : view === 'guide' ? guide() : view === 'open' ? openView() : view === 'edit' ? editView(S) : source(S, hit);
+  if (view === 'edit') edCheck();
+  try { localStorage.setItem('fllviz', JSON.stringify({spec: S.context, view})); } catch (e) {}
+  const h = slug(S) + '-' + view; if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h);
+}
+let toOpen = '';                                                // `#leave-rules~R1` also opens the rule R1 (the explorer links like that)
+function fromHash() {
+  let h = location.hash.slice(1); const i = h.indexOf('~');
+  if (i >= 0) { try { toOpen = decodeURIComponent(h.slice(i + 1)); } catch (e) {} h = h.slice(0, i); }
+  for (const s of DATA.specs) for (const [k] of VIEWS) if (h === slug(s) + '-' + k) { cur = s; view = k; return true; }
+  return false;
+}
+if (!fromHash()) { try { const st = JSON.parse(localStorage.getItem('fllviz') || 'null');
+  if (st) { cur = DATA.specs.find(s => s.context === st.spec) || cur; view = VIEWS.some(v => v[0] === st.view) ? st.view : view; } } catch (e) {} }
+addEventListener('hashchange', () => { if (fromHash()) { render(); openAsked(); } });
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-spec],[data-view],[data-open],[data-term],[data-line],[data-cmd],[data-lvl],[data-remove],[data-example],[data-goto],#edApply,#edCopy,#edSave,#show,#mCmd,#mRank,#xs,#imFit,#imFull');
+  if (!t) return;
+  if (t.matches('a')) e.preventDefault();
+  if (t.id === 'xs') return closeSheet();
+  if (t.id === 'imFit' || t.id === 'imFull') { imZoom = t.id === 'imFull' ? 1 : 0; return render(); }
+  if (t.id === 'mCmd' || t.id === 'mRank') { ruleMode = t.id === 'mCmd' ? 'command' : 'rank'; return render(); }
+  if (t.dataset.spec) { cur = DATA.specs[+t.dataset.spec]; closeSheet(); render(); return scrollTo(0, 0); }
+  if (t.dataset.view) { view = t.dataset.view; closeSheet(); render(); return scrollTo(0, 0); }
+  if (t.dataset.lvl) { lvl = t.dataset.lvl; return render(); }
+  if (t.id === 'edApply') { const m = edApply(); cur = m; view = 'overview'; render(); return scrollTo(0, 0); }
+  if (t.id === 'edCopy') { navigator.clipboard.writeText(document.getElementById('edTa').value).then(() => document.getElementById('edMsg').textContent = 'Copied.', () => document.getElementById('edMsg').textContent = 'Copy was refused here: select the text and copy it.'); return; }
+  if (t.id === 'edSave') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([document.getElementById('edTa').value], {type: 'text/plain'}));
+    a.download = cur.path.replace(/^.*\//, ''); document.body.appendChild(a); a.click(); a.remove(); return; }
+  if (t.dataset.goto !== undefined) { const n = +t.dataset.goto; if (!n) return; const ta = document.getElementById('edTa'); const ls = ta.value.split('\n');
+    const at = ls.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0); ta.focus(); ta.setSelectionRange(at, at + ls[n - 1].length);
+    ta.scrollTop = Math.max(0, (n - 4) * parseFloat(getComputedStyle(ta).lineHeight)); return; }
+  if (t.dataset.remove) { const i = DATA.specs.findIndex(s => s.opened && s.path === t.dataset.remove); if (i >= 0) DATA.specs.splice(i, 1);
+    saveOpened(); cur = DATA.specs[0]; view = 'overview'; return render(); }
+  if (t.dataset.example) { document.getElementById('paste').value = DATA.specs.find(s => !s.opened)?.source || ''; return; }
+  if (t.id === 'show') { const txt = document.getElementById('paste').value; if (!txt.trim()) return;
+    const ctx = (txt.match(/^context\s+(\S+)/m) || [, 'pasted'])[1];
+    const m = addOpened({path: ctx.toLowerCase() + '.fll', source: txt}); saveOpened(); cur = m; view = 'overview'; render(); return scrollTo(0, 0); }
+  if (t.dataset.open) return openSheet(t.dataset.open);
+  if (t.dataset.term === '') return;
+  if (t.dataset.term) { if (view !== 'glossary') { view = 'glossary'; render(); }
+    const el = document.getElementById('t-' + t.dataset.term.replace(/\W/g, '')); if (el) { el.scrollIntoView({block: 'center'}); el.animate && el.animate([{outline: '3px solid var(--invariant)'}, {outline: '3px solid transparent'}], 1200); } return; }
+  if (t.dataset.cmd) { closeSheet(); view = 'rules'; ruleMode = 'command'; q = ''; render(); const el = document.getElementById('c-' + t.dataset.cmd); if (el) el.scrollIntoView(); return; }
+  if (t.dataset.line) { closeSheet(); view = 'source'; render(+t.dataset.line); const el = document.getElementById('L' + t.dataset.line); if (el) el.scrollIntoView({block: 'center'}); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value.toLowerCase(); const pos = e.target.selectionStart; render();
+  const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+addEventListener('claude:export', e => e.detail.setRows('#view', (cur ? cur.rules : []).map(r => ({Rule: r.id, Rank: rankWord(r.rank), Command: r.cmd,
+  Kind: r.form || r.kind, Text: r.form ? written(r) : r.kind === 'reject' ? `rejects ${r.reason} when ${r.cond || r.arg}` : r.body || ''}))));
+let lastW = 0; const ro = new ResizeObserver(() => { const w = document.getElementById('view').clientWidth; if ((view === 'states' || view === 'model') && Math.abs(w - lastW) > 40) render(); lastW = w; });
+ro.observe(document.getElementById('view'));
+render();
+function openAsked() { const S = cur, id = toOpen; toOpen = ''; if (S && !S.fatal && [...S.rules, ...S.invariants, ...S.promises, ...S.axioms].some(x => x.id === id)) openSheet(id); }
+openAsked();
+}
+</script>
+</body>
+</html>

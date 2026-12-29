@@ -1,0 +1,7 @@
+context Kernel.Person
+publishes Person
+# Who can act. Every spec may write `Person` without taking it: the checker knows it (`actor` is one, a term defined as
+# "a Person …" is a role). A role of one product or household is a word of its own context, not of the kernel.
+
+glossary
+  Person: a person or a system that can act: it gives commands, holds things and can be told something.

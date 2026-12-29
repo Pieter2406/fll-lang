@@ -1,0 +1,9 @@
+fllc: examples/two-files/loans.fll (context Loans)
+  ✓ [P2] lend: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] lend: can be accepted, and its effects never contradict
+  ✓ [P3] I1 is kept by lend (proved; relies on L1)
+  ✓ [P2] take_back: each of its 1 reject rules can apply (no dead rules)
+  ✓ [P1] take_back: can be accepted, and its effects never contradict
+  ✓ [P3] I1 is kept by take_back (proved; relies on no rule (the effects alone keep it))
+  · [M1] 1 of 3 reject rules are relied on by a proof; the others are only tested by examples
+  = 6 proved, 0 errors, 0 warnings, 1 notes

@@ -1,0 +1,4 @@
+increment DOCK-7 for story "Ships may stick out up to 10 metres", based on 21be020e26e1
+  set R1.requires to "ship.length ≤ dock.length + 10", was "ship.length ≤ dock.length"
+  set V1.requires to "stay.ship.length ≤ dock.length + 10", was "stay.ship.length ≤ dock.length"
+  set I2.text to "every docked Stay s: s.ship.length ≤ s.dock.length + 10", was "every docked Stay s: s.ship.length ≤ s.dock.length"

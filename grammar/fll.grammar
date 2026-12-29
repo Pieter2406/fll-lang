@@ -1,0 +1,337 @@
+# The grammar of FLL v0.4: every spec (.fll) and every story (.fli) is written this way, and nothing else is FLL.
+#
+# This file is not a description of the syntax, it IS the syntax: checker/grammar.py and grammar/grammar.js read it and check
+# a file against it. Change a line here and both follow. It says which sentences are well formed. Whether the words exist, the types
+# fit and the rules hold is the job of checker/fllc.py, which runs after it.
+#
+# HOW TO READ IT
+#   Rule = …          a Rule is written like …                 "else"      exactly this word or sign
+#   A B               A, then B (spaces between them are free) /…/         text of this shape (a regular expression)
+#   A | B             A; only where A does not fit, B          !A  &A      only where A does not / does come next (reads nothing)
+#   A?  A*  A+        A or nothing; any number of A; at least one A
+#   "or" "("          a word has a space between it and a bracket or a minus: `or (`, `) else`. Only a name that opens a
+#                     list has none: `land(`. Closing it is free: `(x is none)`
+#   Rule "words" = …  the words an error message uses for the Rule
+#   # e.g. …          an example of the rule below it; checker/test_grammar.py reads every one with that rule
+#
+# LINES. Before the grammar looks at a file, its lines are put together (`layout` in both programs):
+#   SECTION   a line that starts at the left edge.
+#   ITEM      a line of a section, at the smallest indent of that section.
+#   LINE      a line under an ITEM, at the smallest indent under it: the fields of a term, the rules of a command.
+#   Any deeper line continues the line above it. In a section without LINEs (invariants, axioms, queries …) every line below an ITEM
+#   continues it; in `uses`, `publishes` and `settings` every line is an ITEM. A list of inputs may run on until its bracket closes.
+#   `#` starts a comment, except between quotes. Empty lines say nothing.
+#   A name of several words (Open item) counts as one word everywhere, once the glossary or `uses` has it.
+
+## 1. The file: a name, then sections
+
+# e.g. context Docking
+Spec = Context Section* END
+Context = SECTION "context" ContextName
+Section = Uses | Publishes | Glossary | Settings | Commands | Invariants | Promises | Axioms | Obligations | Queries | Templates
+
+ContextName "the name of a context, like Docking or Kernel.Time" = /[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*/
+
+## 2. Words from elsewhere, words for others
+
+Uses = SECTION "uses" UsesLine? (ITEM UsesLine)*
+# e.g. Kernel.Time, Kernel.Templates
+# e.g. Company: Employee, Manager
+UsesLine = ContextName ":" Term (Comma Term)*
+         | ContextName (Comma ContextName)*
+Publishes = SECTION "publishes" ITEM? Published (Comma Published)*
+# e.g. Contact(name, code)
+Published = Term ("(" Name ("," Name)* ")")?
+Comma = "," ITEM?
+
+## 3. The glossary: things, their fields, and words with a meaning
+
+Glossary = SECTION "glossary" (ITEM Entry)*
+Entry = Term ":" Definition (LINE EntryLine)*
+Definition "a definition that ends with a full stop" = /(?:(?:.*[^.\n])?\n›)*.*\.(?![^\n])/
+EntryLine = Meaning | Function | Origin | Fields
+# where a word comes from. The checker writes this line itself, when it writes the words of `uses` out in a spec
+# e.g. published by Household
+Origin = "published" "by" ContextName
+
+# e.g. dock Dock, ship Ship, slot period, status docked | left
+Fields = Field (NextField Field)* ","?
+NextField = "," LINE?
+# e.g. parent optional Part tree
+# e.g. code text fixed
+Field = Name Type
+Type "a type (count, text, yes/no, a | b, a Term, optional …)" = "optional"? (Choices | Plain | Term) "tree"? "fixed"?
+Choices = Word ("|" Word)+
+Plain = "yes/no" | "text" | "count" | "number" | "money" | "percent" | "date" | "moment" | "period"
+
+# e.g. p is on the Grid means p.start mod 30 = 0
+# e.g. t is late means now > t.due and not t.done
+Meaning = Name "is" AnyPhrase "means" Condition
+# e.g. minutes(b Booking) means b.slot.end - b.slot.start
+# e.g. distance(a Place, b Place) gives count
+Function = !Builtin Opens "(" (Parameter ("," Parameter)*)? ")" ("gives" (Plain | Term) | "means" (Condition | Expression))
+Parameter = Name (Plain | Term)
+# these belong to the language already
+Builtin = /(count|sum|min|max|date|minute|weekday|empty)\(/
+
+## 4. Settings: numbers a person may change
+
+Settings = SECTION "settings" SettingLine? (ITEM SettingLine)*
+# e.g. open_from 06:00, max_days 60, owners [ann, bob], year_end 12-31
+SettingLine = Setting ("," Setting)* ","?
+Setting = SettingName SettingValue
+# a space between the name and its value, also before a list: owners [ann], not owners[ann]
+SettingName "the name of a setting, with a space behind it" = !Reserved /[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_\[])/
+SettingValue "a value: 30, 09:00, 03-31 or [a list]" = /\[[^\]\n]*\]|[0-9]+:[0-9][0-9](?![0-9:-])|[0-9][0-9]-[0-9][0-9](?![0-9:-])|[0-9]+(?![A-Za-z0-9_:-])/
+
+## 5. Commands: what people and systems can do, with the rules under each
+
+Commands = SECTION "commands" (ITEM (Command | Shared))*
+Command = Head (LINE Rule)*
+# e.g. land(new Stay id, known dock, known ship, slot)
+# e.g. approve(known request, note optional text) by Employee, HR
+Head = Opens "(" Inputs? ")" ("by" Term ("," Term)*)?
+Shared = Name ("," Name)* (LINE Rule)*
+Inputs = Input ("," Input)*
+# e.g. new Stay id
+# e.g. known to optional Part
+# e.g. slot
+# e.g. minutes count
+# e.g. title text trimmed
+# e.g. note optional text trimmed cut at 200
+Input "an input (slot, minutes count, known dock, new Stay id)" = "new" Term Name Type?
+      | "known" !(Type Shape? InputEnd) Name Type?
+      | Name Type? Shape?
+InputEnd = "," | ")" | '"' | END
+# what is done to a text that is sent, before any rule reads it
+# e.g. trimmed
+# e.g. cut at 80
+# e.g. trimmed cut at 80
+Shape "what is done to a text that is sent (trimmed, cut at 80)" = "trimmed" ("cut" "at" Number)? | "cut" "at" Number
+
+Rule = Requires | Refuses | Then | Undone | Apply
+# e.g. requires ship.length ≤ dock.length else too_long [R1]
+# e.g. requires minute(slot.start) ≥ open_from if slot is given unless M1 else closed [R4 business]
+Requires = "requires" Condition ("if" Condition)? ("unless" Id)? "else" Reason Mark
+# e.g. refuses ship.cargo is explosives as explosives [R2 mandatory]
+Refuses = "refuses" Condition ("unless" Id)? "as" Reason Mark
+# e.g. then create Stay id with dock, ship, slot, status docked [R6]
+# e.g. then when ship.cargo is medicine, emits medics.called(id) [M1 mandatory]
+Then = "then" Effects Mark
+# the command that puts everything back as it was, and what that is sent. That is worked out before this command: `name = shelf.name` is the
+# old name. Behind `leaving` stands what may stay otherwise: a field, or a thing that was made
+# e.g. undone by put_back(shelf) [R9]
+# e.g. undone when not book.lent, by rename(book, title = book.title) within 60 minutes [R9]
+# e.g. undone by throw_away(shelf = new Shelf), leaving Shelf s with s.away, Room.shelves [R9 business]
+Undone = "undone" ("when" Condition ",")? "by" Opens "(" (Sent ("," Sent)*)? ")" Within? ("," "leaving" Left ("," Left)*)? Mark
+Sent = Name "=" (NewThing | Value) | Name
+NewThing "the thing that the command makes, like new Shelf" = "new" Term
+Within = "within" (Number | Name) ("days" | "day" | "hours" | "hour" | "minutes" | "minute")
+Left = Term "." FieldName | Kind (Name "with" Condition)?
+# e.g. apply Exists(todo)
+Apply = "apply" TemplateUse
+TemplateUse "a template with its word, like Exists(todo)" = /[A-Za-z0-9_]+\([A-Za-z0-9_]+\)/
+Mark "the id of the rule at the end, like [R1] or [R1 mandatory]" = /\[[A-Za-z0-9_]+( (technical|business|integrity|mandatory))?\]/
+Reason "a reason in one word, like too_long" = Name
+
+## 6. Effects: what is true after the command
+
+# e.g. stay.dock becomes dock; stay.moved becomes yes; emits stay.moved(stay, to = dock)
+Effects = ("when" Condition ",")? Effect (";" Effect)*
+Effect = Emits | ForEvery | Create | Becomes
+# e.g. create Stay id with dock, ship = other.ship, status docked
+Create = "create" Term Name "with" Given ("," Given)*
+Given = Name "=" Value | Name Word | Name
+# e.g. part.parent becomes none
+# e.g. todo.late becomes (now > todo.due and not todo.done)
+Becomes = Target "becomes" Value
+Target "a field of a thing, like stay.dock" = /[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+/
+# e.g. for every Part p with p.parent = part: p.parent becomes none
+# e.g. for every Member m with m.active: create Note new with to = m, seen no
+ForEvery = "for" "every" Term Name ("with" Condition)? ":" (Create | Becomes)
+# e.g. emits room.added(id, name, big = capacity > 20)
+Emits = "emits" EventName "(" (Argument ("," Argument)*)? ")"
+EventName "the name of an event, like room.added(" = /[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*(?=\()/
+Argument = (Name "=")? (Condition | Expression)
+Value = Bracketed | Expression
+
+## 7. Conditions: true or false
+
+# e.g. a.done or b.done and not c.done
+# e.g. no docked Stay s: s has same dock and s.slot overlaps slot
+Condition = And ("or" And)*
+And = Not ("and" Not)*
+Not = "not" Not | Quantified | Test
+# e.g. no two docked Stay a, b: a.dock = b.dock and a.slot overlaps b.slot
+# e.g. every Part p: some Screen s: p.screen = s
+Quantified = "no" "two" Kind Name "," Name ":" Condition
+           | ("every" | "some" | "no") Things ":" Condition
+Things = Kind Name ("," Name)*
+Kind "a kind of thing, like Stay or docked Stay" = (!Term Word)? Term
+
+Test "a condition" = Bracketed | HasSame | Comparison | Truth
+Bracketed = "(" Condition ")" !Operator
+# e.g. s has same dock
+HasSame = Path "has" "same" Name !"."
+# e.g. ship.length + 2 ≤ dock.length
+# e.g. a.start..a.end overlaps b.start..b.end
+# e.g. actor in owners
+# e.g. ship.cargo is not explosives
+Comparison = Expression (Compare Expression | "overlaps" Expression | "in" Name | "is" "not"? Is)
+# a yes/no field, input or function on its own
+Truth = (Call | Path) !Operator
+
+# what may come after `is`: how things stand, a value or a few, or a word of the glossary. In `x is late or done` the grammar takes
+# `late or done` as two values; whether `done` is a value of x or a condition of its own is for the checker, who knows what x can be
+# e.g. none
+# e.g. docked or left
+# e.g. inside part
+# e.g. on the Grid
+Is "what it is (a value, none, known, given, a word of the glossary)" = "inside" Expression !PhraseWord
+   | OneOf
+   | ("none" | "known" | "given" | "empty") !PhraseWord
+   | Phrase
+   | Expression
+OneOf = Word ("or" Word !AfterWord)+
+AfterWord = Operator | "." | "(" | "is" | "overlaps" | "in" | "has" | PhraseWord
+Phrase = PhraseWord PhraseWord+
+AnyPhrase "a word or a few, like open or on the Grid" = PhraseWord+
+PhraseWord = !Joint /[A-Za-z_][A-Za-z0-9_·]*/ 
+Joint = "and" | "or" | "is" | "means" | "if" | "unless" | "else" | "as" | "overlaps" | "over" | "mod" | "with" | "then" | "when" | "emits" | "becomes"
+
+Compare "a comparison (= ≠ < ≤ > ≥)" = "=" | "≠" | "!=" | "≤" | "<=" | "<" | "≥" | ">=" | ">"
+Operator = Compare | ".." | "+" | "-" | Times
+
+## 8. Expressions: a number, a text, a thing, a time
+
+# e.g. (a + b) × 2 - min(c, 10)
+# e.g. 1..max_days
+Expression "a value" = Sum (".." Sum)?
+Sum = Product (Plus Product)*
+Product = Unary (Times Unary)*
+Plus "+ or -" = "+" | "-"
+Times "× ÷ or mod" = "×" | "*" | "÷" | "/" | "mod"
+Unary "a value" = "-" Unary | Primary
+Primary = Number | Quoted | "(" Expression ")" | CountOf | SumOf | Call | Path
+# e.g. count of (active Booking b: b.room = room)
+CountOf = "count" "of" "(" Things ":" Condition ")"
+# e.g. sum of t.amount × 2 over (Transaction t: t.account = a)
+SumOf = "sum" "of" Expression "over" "(" Things ":" Condition ")"
+# e.g. minute(slot.start)
+Call = Name "(" (Expression ("," Expression)*)? ")"
+# e.g. stay.ship.length
+Path "a name, like slot or stay.ship.length" = !(("count" | "sum") "of") !Reserved /[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*/
+Number "a whole number" = /[0-9]+(?![A-Za-z0-9_])/
+Quoted "a text between quotes" = /"[^"\n]*"/
+
+## 9. What always holds, what must happen, what is judged, what can be asked
+
+Invariants = SECTION "invariants" (ITEM Invariant)*
+# e.g. I2 functional every docked Stay s: s.ship.length ≤ s.dock.length
+Invariant = Id Rank Condition
+Promises = SECTION "promises" (ITEM Promise)*
+# e.g. P1 business every submitted Request leaves submitted within 5 days by expire
+# e.g. P2 business eventually every proposed Example is approved or rejected by a person
+Promise = Id Rank (Leaves &(ITEM | SECTION | END) | Prose)
+Leaves = "every" Word Term "leaves" Word "within" Number ("working"? ("days" | "day") | "hours" | "hour" | "minutes" | "minute") ("by" Name | "about" "people")
+Axioms = SECTION "axioms" (ITEM Axiom)*
+# e.g. X3 business Decisions are explained to the people they are about. about Request, HR
+Axiom = Id Rank Prose
+Obligations = SECTION "obligations" (ITEM Obligation)*
+# e.g. Q7 integrity behaviour: An app keeps the least data for its job.
+Obligation = Id Rank ("behaviour" | "build") ":" Prose
+Queries = SECTION "queries" (ITEM Query)*
+# e.g. board(dock) gives the docked Stays of dock, by start
+# e.g. agenda_for(person) is described by axiom X3
+Query = (Opens "(" QueryInputs? ")" | Name) ("gives" Prose | "is" "described" "by" "axiom" Id Prose?)
+QueryInputs = Name Type? ("," Name Type?)*
+Rank "a rank (technical, functional, business, integrity, mandatory) and a space" = /(technical|functional|business|integrity|mandatory)(?=[ \]\n]|, was|$)/
+Prose "a sentence in plain words" = /[^\n]+/
+
+# Only kernel/templates.fll has this section: the rules behind `new`, `known` and `apply`.
+Templates = SECTION "templates" (ITEM Template)*
+# e.g. Unique(Thing) on command: mandatory rejects duplicate_{thing} when id is known
+Template = Opens "(" Name ")" "on" "command" ":" Rank "rejects" /[A-Za-z0-9_{}]+/ "when" Prose
+
+## 10. Names
+
+Term "a word of the glossary, with a capital" = /[A-Z][A-Za-z0-9_·]*/
+# a name with its bracket right behind it: no space between
+Opens "a name with a bracket behind it, like land(" = /[A-Za-z_][A-Za-z0-9_]*(?=\()/
+Name "a name" = !Reserved /[A-Za-z_][A-Za-z0-9_]*/
+# The only words that cannot name a thing, a field or an input. After a dot, or as a value (`status is some`), every word may stand.
+Reserved = "and" | "or" | "not" | "is" | "if" | "else" | "every" | "some"
+FieldName "the name of a field" = /[A-Za-z_][A-Za-z0-9_]*/
+Word "a word" = /[A-Za-z_][A-Za-z0-9_]*/
+Id "an id, like R1" = /[A-Za-z0-9_]+/
+
+## 11. A story (.fli): changes to a spec
+
+Story = SECTION "increment" StoryId ("for" "story" Quoted)? (","? "based" "on" /[A-Za-z0-9_]+/)? (ITEM Change)* END
+StoryId "the id of a story, like DOCK-7" = /[A-Za-z0-9_.-]+/
+Change = Depends | Toggle | Retire | Set | Add | Remove
+# e.g. depends on ROOM-11, ROOM-12
+Depends = "depends" "on" StoryId ("," StoryId)*
+# e.g. toggle big-rooms
+Toggle = "toggle" StoryId
+# e.g. retire R9
+Retire = "retire" (Name "(" Name ")" "@" Name | Term | Id)
+
+# e.g. add rule to book: refuses attendees > 40 as big [R50 business]
+# e.g. add field to Booking: note optional text
+# e.g. add value to Booking.status: no_show
+# e.g. add meaning to Booking: b is live means b.status is not cancelled
+# e.g. add setting max_open 4
+# e.g. add to R7.when: actor is a Member
+# e.g. add term Manager: a Person who may approve long bookings.
+# e.g. add invariant I9 business every Room r: r.capacity ≥ 1
+# e.g. add published Member(name, blocked)
+# e.g. add published field to Member: card
+# e.g. add use of Members: Member
+Add = "add" ("rule" "to" Name ("," Name)* ":" Rule
+           | "command" Command
+           | "term" Entry
+           | "invariant" Invariant | "promise" Promise | "axiom" Axiom | "obligation" Obligation | "query" Query
+           | "field" "to" Term ":" Field
+           | "value" "to" Term "." FieldName ":" Word
+           | "meaning" "to" Term ":" (Meaning | Function)
+           | "setting" Setting
+           | "published" "field" "to" Term ":" Name
+           | "published" Published
+           | "use" "of" ContextName (":" Term)?
+           | "to" WhenPart)
+# e.g. remove field from Booking: note optional text
+# e.g. remove from R7.when: actor is a Member
+# e.g. remove published field from Member: card
+# e.g. remove use of Kernel.Time
+Remove = "remove" ("field" "from" Term ":" Field
+                 | "value" "from" Term "." FieldName ":" Word
+                 | "meaning" "from" Term ":" (Meaning | Function)
+                 | "setting" Setting
+                 | "published" "field" "from" Term ":" Name
+                 | "published" Published
+                 | "use" "of" ContextName (":" Term)?
+                 | "from" WhenPart)
+WhenPart = Id "." "when" ":" Condition
+
+# e.g. set R1.requires to "ship.length ≤ dock.length + 10", was "ship.length ≤ dock.length"
+# e.g. set R7.rank to integrity, was business
+# e.g. set Booking.attendees to "optional count", was count
+# e.g. set setting.max_minutes to 300, was 240
+# e.g. set book.by to "Member, Admin", was Member
+# e.g. set X1.text to "Decisions are explained.", was "Decisions are clear."
+# e.g. set book.inputs to "new Booking id, known room", was "new Booking id"
+Set = "set" ("setting" "." Name "to" SettingValue
+           | Term "." "definition" "to" NewDefinition
+           | Term "." FieldName "to" ('"' Type '"' | Type)
+           | Id "." ("requires" | "when" | "if") "to" ('""' | '"' Condition '"')
+           | Id "." "then" "to" '"' Effects '"'
+           | Id "." "rank" "to" ('"' Rank '"' | Rank)
+           | Id "." ("reason" | "unless") "to" ('""' | '"' Id '"' | Id)
+           | Id "." "inputs" "to" ('""' | '"' Inputs '"' | Inputs)
+           | Id "." "by" "to" ('""' | '"' Roles '"' | Term)
+           | Id "." "text" "to" ('"' Condition '"' &("," "was") | NewText)) "," "was" Old
+Roles = Term ("," Term)*
+NewDefinition "a definition between quotes that ends with a full stop" = /"[^\n]*\."(?= *, *was )/
+NewText "a text between quotes" = /"[^\n]*"(?= *, *was )/
+Old "the old value, as the spec has it now" = /[^\n]+/

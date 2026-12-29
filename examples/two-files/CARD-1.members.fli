@@ -1,0 +1,2 @@
+increment CARD-1 for story "A member borrows with the card, and a blocked member borrows nothing", based on d019a5915963
+  add published Member(name, blocked)    # the desk may read a member; only this file makes and changes one

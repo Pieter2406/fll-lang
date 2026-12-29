@@ -1,0 +1,41 @@
+fllc: examples/docking.fll (context Docking)
+  ✓ [P2] add_dock: each of its 1 reject rules can apply (no dead rules)
+  ✓ [P1] add_dock: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Stay.dock is kept by add_dock (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I0.Stay.ship is kept by add_dock (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] N0.Dock.length is kept by add_dock (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I1 is kept by add_dock (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I2 is kept by add_dock (proved; relies on Unique(Dock)@add_dock)
+  ✓ [P3] I3 is kept by add_dock (proved; relies on no rule (the effects alone keep it))
+  ✓ [P2] register: each of its 1 reject rules can apply (no dead rules)
+  ✓ [P1] register: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Stay.dock is kept by register (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I0.Stay.ship is kept by register (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] N0.Ship.length is kept by register (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I1 is kept by register (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I2 is kept by register (proved; relies on Unique(Ship)@register)
+  ✓ [P3] I3 is kept by register (proved; relies on Unique(Ship)@register)
+  ✓ [P2] land: each of its 8 reject rules can apply (no dead rules)
+  ✓ [P1] land: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Stay.dock is kept by land (proved; relies on Exists(Dock)@land)
+  ✓ [P3] I0.Stay.ship is kept by land (proved; relies on Exists(Ship)@land)
+  ✓ [P3] N0.Stay.slot is kept by land (proved; relies on R5)
+  ✓ [P3] I1 is kept by land (proved; relies on R3)
+  ✓ [P3] I2 is kept by land (proved; relies on R1)
+  ✓ [P3] I3 is kept by land (proved; relies on R2)
+  ✓ [P2] move: each of its 5 reject rules can apply (no dead rules)
+  ✓ [P1] move: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Stay.dock is kept by move (proved; relies on Exists(Dock)@move)
+  ✓ [P3] I0.Stay.ship is kept by move (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I1 is kept by move (proved; relies on V2)
+  ✓ [P3] I2 is kept by move (proved; relies on V1)
+  ✓ [P3] I3 is kept by move (proved; relies on no rule (the effects alone keep it))
+  ✓ [P2] depart: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] depart: can be accepted, and its effects never contradict
+  ✓ [P3] I0.Stay.dock is kept by depart (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I0.Stay.ship is kept by depart (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I1 is kept by depart (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I2 is kept by depart (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I3 is kept by depart (proved; relies on no rule (the effects alone keep it))
+  · [M1] 11 of 17 reject rules are relied on by a proof; the others are only tested by examples
+  = 38 proved, 0 errors, 0 warnings, 1 notes

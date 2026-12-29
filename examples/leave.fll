@@ -1,0 +1,128 @@
+context Leave
+uses Kernel.Time, Kernel.Person, Kernel.Belgium, Kernel.Templates
+# Dates are day numbers; a Slot is 2 × date, +1 for the afternoon.
+
+glossary
+  HR: a Person listed in setting hr; handles every request and unpaid leave.
+    p is HR means p in hr
+  Employee: a Person employed here, with a working time and a hire date.
+    manager optional Employee, pct percent, hired date
+  Request: an Employee's request for leave over a range of Slots, both ends included.
+    employee Employee, kind annual | sick | unpaid, first count, last count, year count,
+    status submitted | approved | rejected | cancelled, from_carry count, from_entitlement count, refunded count
+    r is open means r.status is submitted or approved
+  Closing: HR closing a leave year; its unused entitlement becomes carry or is forfeited.
+    year count
+  Slot: half of a date, morning or afternoon. Leave is counted in Slots on working days.
+    year_of(d count) gives count
+    working_slots(first count, last count) gives count
+    early_slots(first count, last count) gives count
+    overlap_slots(a count, b count, c count, d count) gives count
+  Working day: Monday to Friday and not a Belgian public holiday of setting holidays (kernel Kernel.Belgium).
+  Entitlement: the annual leave Slots an Employee gets for a year: 2 × annual_days × pct × months ÷ 1200, rounded
+    down; months = 12 when hired before the year, 13 − hire month when hired on or before the 15th of a month of
+    that year, else 12 − hire month; 0 when hired after it.
+    entitlement(e Employee, y count) gives count
+    entitlement_left(e Employee, y count) means entitlement(e, y) - sum of (r.from_entitlement - r.refunded)
+      over (Request r: r.employee = e and r.year = y and r.kind is annual and r is open)
+  Carry: unused Entitlement Slots granted at the Closing of the year before, at most max_carry, usable for Slots on
+    or before carry_until. It is the first pool an annual Request takes from.
+    employee Employee, year count, slots count
+    carry(e Employee, y count) means sum of k.slots over (Carry k: k.employee = e and k.year = y)
+    carry_left(e Employee, y count) means carry(e, y) - sum of r.from_carry
+      over (Request r: r.employee = e and r.year = y and r.kind is annual and r is open)
+  Team: the Employees with the same manager.
+    team_size(m Employee) gives count
+    most_away(m Employee, first count, last count) gives count
+
+settings
+  hr [hr], annual_days 20, max_backdate_days 30, carry_until 03-31, team_pct 50, max_carry 10
+
+commands
+  add_employee(new Employee id, manager, pct, hired) by HR  # rejects duplicate_employee
+    requires manager is none or manager is known and manager ≠ id else unknown_manager               [E1 integrity]
+    refuses pct < 1 or pct > 100 as invalid_pct                                                      [E2]
+    then create Employee id with manager, pct, hired; emits employee.added(id, manager, pct, hired)  [E3]
+
+  submit(new Request id, known employee, kind, first, last) by Employee, HR  # rejects unknown_employee; rejects duplicate_request
+    requires actor = employee or actor is HR else forbidden                       [S1]
+    refuses last < first as invalid_range                                         [S2]
+    requires year_of(first ÷ 2) = year_of(last ÷ 2) else spans_years              [S3]
+    refuses working_slots(first, last) = 0 as no_working_days                     [S4]
+    requires kind is sick if first ÷ 2 < today - max_backdate_days else too_late  [S5 business]
+    refuses some Request r: r has same employee and r is open and r.first..r.last overlaps first..last unless S9
+      as overlap  [S6 business]
+    refuses kind is sick and some Request r: r has same employee and r is open and r.kind is sick
+      and r.first..r.last overlaps first..last as overlap  [S7 mandatory]
+    refuses kind is annual and working_slots(first, last) - min(early_slots(first, last), carry_left(employee,
+      year_of(first ÷ 2))) > entitlement_left(employee, year_of(first ÷ 2)) as insufficient_balance  [S8 business]
+    then create Request id with employee, kind, first, last, year = year_of(first ÷ 2), refunded = 0;
+      emits leave.submitted(id, employee, kind, first, last, slots = working_slots(first, last))  [S10]
+    then when kind is not sick, create Request id with status submitted,
+      from_carry = min(early_slots(first, last), carry_left(employee, year_of(first ÷ 2))),
+      from_entitlement = working_slots(first, last) - min(early_slots(first, last), carry_left(employee,
+      year_of(first ÷ 2)))  [S11]
+    then when kind is sick, create Request id with status approved, from_carry = 0, from_entitlement = 0;
+      emits leave.approved(id, by = "auto")  [S12 mandatory]
+    then when kind is sick, for every Request r with r has same employee and r.status is submitted
+      and r.first..r.last overlaps first..last: r.status becomes rejected;
+      emits leave.rejected(r, by = "auto", reason = "sick")  [S9 mandatory]
+    then when kind is sick, for every Request r with r has same employee and r.status is approved
+      and r.kind is annual and r.first..r.last overlaps first..last: r.refunded becomes r.refunded +
+      overlap_slots(r.first, r.last, first, last); emits leave.refunded(r)  [S13 mandatory]
+
+  approve(known request, force yes/no) by Employee, HR
+    requires force and actor is HR if request.kind is annual and request.employee.manager is not none
+      and most_away(request.employee.manager, request.first, request.last) + 1 > max(1,
+      team_size(request.employee.manager) × team_pct ÷ 100) else team_capacity  [A6 business]
+    then request.status becomes approved; emits leave.approved(request, by = actor)  [A7]
+
+  reject(known request, reason text) by Employee, HR  # rejects unknown_request
+    refuses reason is empty as reason_required                                               [J6]
+    then request.status becomes rejected; emits leave.rejected(request, by = actor, reason)  [J7]
+
+  approve, reject
+    requires request.status is submitted else invalid_state        [A1]
+    refuses actor = request.employee as forbidden                  [A2 integrity]
+    refuses request.kind is sick as forbidden                      [A3 mandatory]
+    requires actor is HR or actor = request.employee.manager if request.kind is annual else forbidden  [A4]
+    requires actor is HR if request.kind is unpaid else forbidden  [A5]
+
+  cancel(known request) by Employee, HR  # rejects unknown_request
+    requires actor = request.employee or actor is HR else forbidden      [C1]
+    refuses request.status is rejected or cancelled as invalid_state     [C2]
+    requires actor is HR if request.status is approved and request.first ÷ 2 ≤ today else already_started  [C3]
+    then request.status becomes cancelled;
+      emits leave.cancelled(request, by = actor, slots = request.from_carry + request.from_entitlement -
+      request.refunded)  [C4]
+
+  close_year(year count) by HR
+    refuses year ≥ year_of(today) as year_not_over              [Y1]
+    refuses some Closing c: c has same year as already_closed   [Y2]
+    then create Closing new with year; emits year.closed(year)  [Y3]
+    then for every Employee e: create Carry new with employee = e, year = year + 1,
+      slots = min(max(0, entitlement_left(e, year)), max_carry); emits carry.granted(year)  [Y4 business]
+
+invariants
+  I1 mandatory  every Request r: r.kind is not sick or (r.from_carry = 0 and r.from_entitlement = 0)   # sick leave takes no balance
+  I2 mandatory  every Request r: r.kind is not sick or r.status is approved or cancelled  # never rejected
+  I3 functional every Request r: r.first ≤ r.last
+  I4 functional every Request r: r.refunded ≤ r.from_carry + r.from_entitlement
+  I5 business   every Carry k: k.slots ≤ max_carry                        # never more carry than allowed
+
+promises
+  P1 business  always: a submitted Request is approved, rejected or cancelled within 5 working days after it is
+               submitted, or HR is alerted          # illustrative
+
+axioms
+  X1 mandatory Personal data in a Request (in particular sick leave) is shown only to its Employee, their manager and HR.
+               about Request, queries
+  X2 business  Decisions are explainable: every rejection gives the Employee a reason they can act on.
+  X3 business  Rules treat part-time Employees in proportion to their working time, never worse.
+               about Entitlement, team_pct
+
+queries
+  balance(employee, year) gives entitlement, carry, used, pending and available Slots of employee for year
+  request(id) gives employee, kind, status, first, last and its working Slots before refunds
+  team(manager, date) gives the manager's Employees with approved leave covering date, by employee
+  calendar(manager) is described by axiom X1

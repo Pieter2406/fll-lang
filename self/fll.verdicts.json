@@ -1,0 +1,65 @@
+[
+ {
+  "axiom": "F1",
+  "rank": "mandatory",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "satisfied",
+  "citations": [
+   "C1",
+   "C5",
+   "S8",
+   "T3"
+  ],
+  "unknown_citations": [],
+  "why": "Every rule is phrased over commands, glossary entities and emitted events (context.added, context.released, statement.added), and nothing in the spec states storage or algorithm.",
+  "case": ""
+ },
+ {
+  "axiom": "F2",
+  "rank": "mandatory",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "satisfied",
+  "citations": [
+   "I1",
+   "S8"
+  ],
+  "unknown_citations": [
+   "settings owners"
+  ],
+  "why": "The spec holds no statement, setting or query that lists what is free for the builder; settings only name owners, so everything unstated stays open.",
+  "case": ""
+ },
+ {
+  "axiom": "F3",
+  "rank": "business",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "cannot_tell",
+  "citations": [
+   "E1",
+   "I8",
+   "I9"
+  ],
+  "unknown_citations": [],
+  "why": "E1 and I8 stop an axiom from being proved and an opaque statement from being proved, but no rule stops a provable statement from being written as an axiom, so the builder could go either way.",
+  "case": ""
+ },
+ {
+  "axiom": "F4",
+  "rank": "business",
+  "judge_model": "claude-sonnet-5-5",
+  "author_model": "claude-opus-5-5",
+  "answer": "cannot_tell",
+  "citations": [
+   "A4",
+   "I10",
+   "U2",
+   "S5"
+  ],
+  "unknown_citations": [],
+  "why": "A4, I10 and U2 require approved Terms, which helps readability, but no rule requires a statement to read as plain controlled English, and S5 and E1 use dotted paths and nested conditions.",
+  "case": ""
+ }
+]

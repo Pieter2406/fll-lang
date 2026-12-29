@@ -1,0 +1,3986 @@
+[
+ {
+  "id": "add_room-1",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Room#0.capacity": "1"
+   }
+  },
+  "situation": {
+   "cmd": "add_room",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 1
+      },
+      "capacity": 9
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 1
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 1
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 7,
+      "slot.end": 10,
+      "attendees": 0,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 7,
+      "slot.end": 10,
+      "attendees": 0,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 7,
+      "slot.end": 10,
+      "attendees": 0,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Room",
+     "i": 0
+    },
+    "name": {
+     "el": "Text",
+     "i": 1
+    },
+    "capacity": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "admins": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "add_room-2",
+  "about": "only duplicate_room (Unique(Room)@add_room)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "duplicate_room"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "add_room",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 4,
+      "slot.end": 3,
+      "attendees": 2,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 4,
+      "slot.end": 3,
+      "attendees": 2,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 4,
+      "slot.end": 3,
+      "attendees": 2,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Room",
+     "i": 0
+    },
+    "name": {
+     "el": "Text",
+     "i": 0
+    },
+    "capacity": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "admins": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "add_room-3",
+  "about": "only invalid_capacity (R1)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_capacity"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "add_room",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 1,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 4,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 4,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Room",
+     "i": 2
+    },
+    "name": {
+     "el": "Text",
+     "i": 0
+    },
+    "capacity": 0
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "add_room-4",
+  "about": "edge of R1 at \"<\" #9",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Room#2.capacity": "1"
+   }
+  },
+  "situation": {
+   "cmd": "add_room",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 1,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 4,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 4,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Room",
+     "i": 2
+    },
+    "name": {
+     "el": "Text",
+     "i": 0
+    },
+    "capacity": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-5",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#2.slot.start": "28800480",
+    "Booking#2.slot.end": "28800495",
+    "Booking#2.attendees": "1",
+    "Booking#2.status": "active"
+   }
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 20,
+      "slot.end": 23,
+      "attendees": 1,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 20,
+      "slot.end": 23,
+      "attendees": 1,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 20,
+      "slot.end": 23,
+      "attendees": 19,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-6",
+  "about": "only unknown_room (Exists(Room)@book)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "unknown_room"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 16,
+      "slot.end": 17,
+      "attendees": 15,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 16,
+      "slot.end": 17,
+      "attendees": 15,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 16,
+      "slot.end": 17,
+      "attendees": 15,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 1
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-7",
+  "about": "only duplicate_booking (Unique(Booking)@book)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "duplicate_booking"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 22,
+      "slot.end": 21,
+      "attendees": 20,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 28800481,
+      "attendees": 0,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 22,
+      "slot.end": 21,
+      "attendees": 20,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 1
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-8",
+  "about": "only off_grid (R3)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "off_grid"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800000,
+      "slot.end": 28800001,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 26,
+      "slot.end": 27,
+      "attendees": 25,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 26,
+      "slot.end": 27,
+      "attendees": 25,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28800481,
+     28800482
+    ],
+    "attendees": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-9",
+  "about": "only invalid_range (R4)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_range"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 28801425,
+      "slot.end": 28801426,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 28801425,
+      "slot.end": 28801426,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 19,
+      "slot.end": 20,
+      "attendees": 18,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     28801425,
+     0
+    ],
+    "attendees": 1
+   },
+   "now": 28801425,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "admins": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-10",
+  "about": "only outside_hours (R6)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "outside_hours"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 19,
+      "slot.end": 20,
+      "attendees": 18,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 19,
+      "slot.end": 20,
+      "attendees": 18,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28801440,
+      "slot.end": 28801441,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 0
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28803345,
+     28803360
+    ],
+    "attendees": 1
+   },
+   "now": 28801440,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-11",
+  "about": "only too_long (R7)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "too_long"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 20,
+      "slot.end": 21,
+      "attendees": 19,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800480,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 28800480,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 0
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28800480,
+     28800735
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "admins": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-12",
+  "about": "only in_past (R8)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "in_past"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 17,
+      "slot.end": 18,
+      "attendees": 16,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 17,
+      "slot.end": 18,
+      "attendees": 16,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 17,
+      "slot.end": 18,
+      "attendees": 16,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 1
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     480,
+     495
+    ],
+    "attendees": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-13",
+  "about": "only too_far (R9)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "too_far"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 18,
+      "slot.end": 17,
+      "attendees": 16,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 18,
+      "slot.end": 17,
+      "attendees": 16,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800000,
+      "slot.end": 28800001,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 0
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28845120,
+     28845135
+    ],
+    "attendees": 1
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-14",
+  "about": "only invalid_attendees (R10)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_attendees"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 17,
+      "slot.end": 16,
+      "attendees": 14,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 17,
+      "slot.end": 16,
+      "attendees": 14,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 17,
+      "slot.end": 16,
+      "attendees": 14,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 2
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 0
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-15",
+  "about": "only over_capacity (R11)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "over_capacity"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 20,
+      "slot.end": 19,
+      "attendees": 18,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 20,
+      "slot.end": 19,
+      "attendees": 18,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800480,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 0
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-16",
+  "about": "only conflict (R12)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "conflict"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 28800494,
+      "slot.end": 28800495,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800480,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 25,
+      "slot.end": 24,
+      "attendees": 23,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-17",
+  "about": "only limit_reached (R13)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "limit_reached"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800481,
+      "slot.end": 28800482,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 24,
+      "slot.end": 25,
+      "attendees": 23,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-18",
+  "about": "edge of R4 at \"\u2264\" #9",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "invalid_range"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 18,
+      "slot.end": 19,
+      "attendees": 17,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 18,
+      "slot.end": 19,
+      "attendees": 17,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28801080,
+      "slot.end": 28801081,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 0
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     28801080,
+     28801080
+    ],
+    "attendees": 1
+   },
+   "now": 28801080,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-19",
+  "about": "edge of R7 at \">\" #22",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#1.slot.start": "28800480",
+    "Booking#1.slot.end": "28800481",
+    "Booking#1.attendees": "1",
+    "Booking#1.status": "active",
+    "Booking#2.slot.start": "28800480",
+    "Booking#2.slot.end": "28800720",
+    "Booking#2.attendees": "1",
+    "Booking#2.status": "active"
+   }
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 21,
+      "slot.end": 20,
+      "attendees": 19,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800480,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 21,
+      "slot.end": 20,
+      "attendees": 19,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 2
+    },
+    "slot": [
+     28800480,
+     28800720
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-20",
+  "about": "edge of R8 at \"<\" #11",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#1.slot.start": "28801065",
+    "Booking#1.slot.end": "28801066",
+    "Booking#1.attendees": "1",
+    "Booking#1.status": "active",
+    "Booking#2.slot.start": "28801065",
+    "Booking#2.slot.end": "28801080",
+    "Booking#2.attendees": "1",
+    "Booking#2.status": "active"
+   }
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 19,
+      "slot.end": 20,
+      "attendees": 18,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28801065,
+      "slot.end": 28801066,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 19,
+      "slot.end": 20,
+      "attendees": 18,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     28801065,
+     28801080
+    ],
+    "attendees": 1
+   },
+   "now": 28801065,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-21",
+  "about": "edge of R9 at \">\" #25",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#2.slot.start": "28850880",
+    "Booking#2.slot.end": "28850895",
+    "Booking#2.attendees": "1",
+    "Booking#2.status": "active"
+   }
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 17,
+      "slot.end": 18,
+      "attendees": 16,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 17,
+      "slot.end": 18,
+      "attendees": 16,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 17,
+      "slot.end": 18,
+      "attendees": 16,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 2
+    },
+    "slot": [
+     28850880,
+     28850895
+    ],
+    "attendees": 1
+   },
+   "now": 28808639,
+   "actor": {
+    "el": "Person",
+    "i": 1
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-22",
+  "about": "edge of R10 at \"<\" #10",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#0.slot.start": "28800480",
+    "Booking#0.slot.end": "28800481",
+    "Booking#0.attendees": "1",
+    "Booking#0.status": "active",
+    "Booking#2.slot.start": "28800480",
+    "Booking#2.slot.end": "28800495",
+    "Booking#2.attendees": "1",
+    "Booking#2.status": "active"
+   }
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800480,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 20,
+      "slot.end": 21,
+      "attendees": 19,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 2
+      },
+      "slot.start": 20,
+      "slot.end": 21,
+      "attendees": 19,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 2
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-23",
+  "about": "edge of R11 at \">\" #10",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#0.slot.start": "28800480",
+    "Booking#0.slot.end": "28800495",
+    "Booking#0.attendees": "1",
+    "Booking#0.status": "active",
+    "Booking#1.slot.start": "28800480",
+    "Booking#1.slot.end": "28800481",
+    "Booking#1.attendees": "1",
+    "Booking#1.status": "active"
+   }
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 1
+      },
+      "slot.start": 19,
+      "slot.end": 18,
+      "attendees": 17,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800480,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 19,
+      "slot.end": 18,
+      "attendees": 17,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 0
+    },
+    "room": {
+     "el": "Room",
+     "i": 0
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-24",
+  "about": "edge of R13 at \"\u2265\" #87",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "limit_reached"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 22,
+      "slot.end": 23,
+      "attendees": 21,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 0
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28800495,
+     28800510
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "book-25",
+  "about": "edge of R13 at \">\" #80",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#0.slot.start": "0",
+    "Booking#0.slot.end": "28800481",
+    "Booking#0.attendees": "1",
+    "Booking#0.status": "active",
+    "Booking#1.slot.start": "0",
+    "Booking#1.slot.end": "28800480",
+    "Booking#1.attendees": "1",
+    "Booking#1.status": "active",
+    "Booking#2.slot.start": "28800480",
+    "Booking#2.slot.end": "28800495",
+    "Booking#2.attendees": "1",
+    "Booking#2.status": "active"
+   }
+  },
+  "situation": {
+   "cmd": "book",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 1
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 28800481,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 28800480,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 22,
+      "slot.end": 23,
+      "attendees": 21,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "id": {
+     "el": "Booking",
+     "i": 2
+    },
+    "room": {
+     "el": "Room",
+     "i": 1
+    },
+    "slot": [
+     28800480,
+     28800495
+    ],
+    "attendees": 1
+   },
+   "now": 28800480,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "cancel-26",
+  "about": "accepted",
+  "status": "approved",
+  "expect": {
+   "reasons": [],
+   "undecided": [],
+   "after": {
+    "Booking#2.status": "cancelled"
+   }
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 2
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 2
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 2
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": -1,
+      "slot.end": 0,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": -1,
+      "slot.end": 0,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 28800002,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "booking": {
+     "el": "Booking",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "cancel-27",
+  "about": "only unknown_booking (Exists(Booking)@cancel)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "unknown_booking"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": false,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "active"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "booking": {
+     "el": "Booking",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "cancel-28",
+  "about": "only forbidden (R15)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "forbidden"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 28800002,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 8,
+      "slot.end": 7,
+      "attendees": 6,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 1
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 8,
+      "slot.end": 7,
+      "attendees": 6,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "booking": {
+     "el": "Booking",
+     "i": 0
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "cancel-29",
+  "about": "only not_active (R16)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "not_active"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800001,
+      "slot.end": 5,
+      "attendees": 3,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "booking": {
+     "el": "Booking",
+     "i": 2
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "cancel-30",
+  "about": "only already_started (R17)",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "already_started"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 10,
+      "slot.end": 9,
+      "attendees": 8,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 0,
+      "slot.end": 1,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": false,
+      "room": {
+       "el": "Room",
+       "i": 0
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": -1,
+      "slot.end": 0,
+      "attendees": 1,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "booking": {
+     "el": "Booking",
+     "i": 1
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 0
+   },
+   "lists": {
+    "admins": [
+     false,
+     false,
+     false
+    ]
+   },
+   "opaque": {}
+  }
+ },
+ {
+  "id": "cancel-31",
+  "about": "edge of R17 at \"\u2264\" #19",
+  "status": "approved",
+  "expect": {
+   "reasons": [
+    "already_started"
+   ],
+   "undecided": []
+  },
+  "situation": {
+   "cmd": "cancel",
+   "sizes": {
+    "Person": 3,
+    "Text": 3,
+    "Room": 3,
+    "Booking": 3
+   },
+   "state": {
+    "Room": [
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     },
+     {
+      "exists": true,
+      "name": {
+       "el": "Text",
+       "i": 0
+      },
+      "capacity": 0
+     }
+    ],
+    "Booking": [
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 7,
+      "slot.end": 8,
+      "attendees": 6,
+      "status": {
+       "enum": "cancelled"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 28800000,
+      "slot.end": 28800001,
+      "attendees": 1,
+      "status": {
+       "enum": "active"
+      }
+     },
+     {
+      "exists": true,
+      "room": {
+       "el": "Room",
+       "i": 2
+      },
+      "user": {
+       "el": "Person",
+       "i": 0
+      },
+      "slot.start": 7,
+      "slot.end": 8,
+      "attendees": 6,
+      "status": {
+       "enum": "cancelled"
+      }
+     }
+    ]
+   },
+   "inputs": {
+    "booking": {
+     "el": "Booking",
+     "i": 1
+    }
+   },
+   "now": 28800000,
+   "actor": {
+    "el": "Person",
+    "i": 2
+   },
+   "lists": {
+    "admins": [
+     true,
+     true,
+     true
+    ]
+   },
+   "opaque": {}
+  }
+ }
+]

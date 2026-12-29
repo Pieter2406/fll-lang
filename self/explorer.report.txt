@@ -1,0 +1,35 @@
+fllc: self/explorer.fll (context Explorer)
+  ✓ [P2] publish: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] publish: can be accepted, and its effects never contradict
+  ✓ [P6] App.private stays fixed under publish (proved)
+  ✓ [P6] Spec.app stays fixed under publish (proved)
+  ✓ [P3] I0.Spec.app is kept by publish (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I1 is kept by publish (proved; relies on P1)
+  ✓ [P2] open_files: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] open_files: can be accepted, and its effects never contradict
+  ✓ [P6] App.private stays fixed under open_files (proved)
+  ✓ [P6] Spec.app stays fixed under open_files (proved)
+  ✓ [P3] I0.Spec.app is kept by open_files (proved; relies on Exists(App)@open_files)
+  ✓ [P3] I1 is kept by open_files (proved; relies on no rule (the effects alone keep it))
+  ✓ [P2] remove: each of its 2 reject rules can apply (no dead rules)
+  ✓ [P1] remove: can be accepted, and its effects never contradict
+  ✓ [P6] App.private stays fixed under remove (proved)
+  ✓ [P6] Spec.app stays fixed under remove (proved)
+  ✓ [P3] I0.Spec.app is kept by remove (proved; relies on no rule (the effects alone keep it))
+  ✓ [P3] I1 is kept by remove (proved; relies on no rule (the effects alone keep it))
+  · [M1] 2 of 6 reject rules are relied on by a proof; the others are only tested by examples
+  · [J1] A1 (axiom, functional): to be judged by the LLM judge: spec satisfies A1?
+  · [J1] A2 (axiom, functional): to be judged by the LLM judge: spec satisfies A2?
+  · [J1] A3 (axiom, mandatory): to be judged by the LLM judge: spec satisfies A3?
+  · [J1] A4 (axiom, functional): to be judged by the LLM judge: spec satisfies A4?
+  · [J1] A5 (axiom, functional): to be judged by the LLM judge: spec satisfies A5?
+  · [J1] A6 (axiom, functional): to be judged by the LLM judge: spec satisfies A6?
+  · [J1] A7 (axiom, functional): to be judged by the LLM judge: spec satisfies A7?
+  · [J1] A8 (axiom, functional): to be judged by the LLM judge: spec satisfies A8?
+  · [J1] A9 (axiom, functional): to be judged by the LLM judge: spec satisfies A9?
+  · [J1] A10 (axiom, functional): to be judged by the LLM judge: spec satisfies A10?
+  · [J1] A11 (axiom, functional): to be judged by the LLM judge: spec satisfies A11?
+  · [J1] A12 (axiom, functional): to be judged by the LLM judge: spec satisfies A12?
+  · [J1] A13 (axiom, functional): to be judged by the LLM judge: spec satisfies A13?
+  · [J1] A14 (axiom, functional): to be judged by the LLM judge: spec satisfies A14?
+  = 18 proved, 0 errors, 0 warnings, 15 notes

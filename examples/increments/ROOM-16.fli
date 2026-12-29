@@ -1,0 +1,2 @@
+increment ROOM-16 for story "Bookings never exceed the maximum length", based on f704841c3e5c
+  add invariant I3 business every active Booking b: b.slot.end - b.slot.start ≤ max_minutes

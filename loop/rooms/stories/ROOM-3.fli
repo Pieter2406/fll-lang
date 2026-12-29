@@ -1,0 +1,15 @@
+increment ROOM-3 for story "Check in when you arrive", based on 4dcf355b4841
+  add value to Booking.status: in_use
+  add meaning to Booking: b is live means b.status is not cancelled
+  add setting early_minutes 15
+  set R12.when to "some live Booking b: b has same room and b.slot overlaps slot", was "some active Booking b: b has same room and b.slot overlaps slot"
+  set I1.text to "no two live Booking a, c: a.room = c.room and a.slot overlaps c.slot", was "no two active Booking a, c: a.room = c.room and a.slot overlaps c.slot"
+  set I2.text to "every live Booking b: b.attendees ≥ 1 and b.slot.start < b.slot.end", was "every active Booking b: b.attendees ≥ 1 and b.slot.start < b.slot.end"
+  retire R16
+  add rule to cancel: requires booking.status is active else not_active  [R16]
+  add command check_in(known booking) by Admin, Member
+      requires actor = booking.user else forbidden                     [R30]
+      requires booking.status is active else not_active                [R31 integrity]
+      refuses booking.slot.start - now > early_minutes as too_early    [R32]
+      refuses now ≥ booking.slot.end as too_late                       [R33]
+      then booking.status becomes in_use; emits booking.checked_in(booking, by = actor)  [R34]

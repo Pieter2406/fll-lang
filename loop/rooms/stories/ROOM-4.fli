@@ -1,0 +1,12 @@
+increment ROOM-4 for story "Move a booking to another time", based on 63ca7b9effd1
+  add command move(known booking, slot) by Admin, Member
+      requires actor = booking.user if actor is a Member else forbidden                    [R40]
+      requires booking.status is active else not_active                                    [R41 integrity]
+      refuses booking.slot.start ≤ now as already_started                                  [R42]
+      requires slot is on the Grid else off_grid                                           [R43]
+      refuses slot.end ≤ slot.start as invalid_range                                       [R44]
+      requires slot is within Opening hours else outside_hours                             [R45 business]
+      refuses slot.end - slot.start > max_minutes as too_long                              [R46 business]
+      refuses slot.start < now as in_past                                                  [R47]
+      refuses some live Booking b: b ≠ booking and b.room = booking.room and b.slot overlaps slot as conflict  [R48 integrity]
+      then booking.slot becomes slot; emits booking.moved(booking, slot, by = actor)       [R49]

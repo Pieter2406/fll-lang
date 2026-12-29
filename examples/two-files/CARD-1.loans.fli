@@ -1,0 +1,6 @@
+increment CARD-1 for story "A member borrows with the card, and a blocked member borrows nothing", based on e488603bcee6
+  add use of Members: Member
+  add command lend_to(new Loan id, copy, known member) by Librarian
+    refuses some Loan l: l.status is out and l.copy = copy as is_out  [L4 integrity]
+    refuses member.blocked as blocked                                  [L5 business]
+    then create Loan id with copy, borrower = member.name, status out  [L6]   # the name as it is on the card
