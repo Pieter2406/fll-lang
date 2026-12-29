@@ -2,18 +2,25 @@
  {
   "axiom": "F1",
   "rank": "mandatory",
-  "judge_model": "claude-sonnet-5-5",
-  "author_model": "claude-opus-5-5",
-  "answer": "satisfied",
+  "judge_model": "claude-sonnet-5-6",
+  "author_model": "claude-opus-5-6",
+  "answer": "cannot_tell",
   "citations": [
-   "C1",
-   "C5",
    "S8",
-   "T3"
+   "A5",
+   "S2",
+   "E1"
   ],
   "unknown_citations": [],
-  "why": "Every rule is phrased over commands, glossary entities and emitted events (context.added, context.released, statement.added), and nothing in the spec states storage or algorithm.",
-  "case": ""
+  "why": "The spec's own rules state outcomes, but add_statement records no content and no check keeps an authored statement to visible behaviour or a decided build or run limit. Whether an approved statement prescribes steps is therefore left open.",
+  "case": "",
+  "pins": {
+   "F1": "32dea9182f43",
+   "S8": "4e3d487f0abc",
+   "A5": "0cdecea1e167",
+   "S2": "1db0eca56112",
+   "E1": "71802d92c363"
+  }
  },
  {
   "axiom": "F2",

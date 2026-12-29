@@ -1,10 +1,11 @@
 # FLL v0.4
 
 FLL is controlled English that is formal where a checker can prove it, and plain text (axioms) where only an LLM
-can judge it. Its own rules are written in FLL: [self/fll.fll](self/fll.fll) (the checker proves 562 properties of it).
+can judge it. Its own rules are written in FLL: [self/fll.fll](self/fll.fll) (the checker proves 561 properties of it).
 
 ## 1. Five ideas
-1. A spec describes the **observable behaviour** of one **bounded context**. What it does not state is free (Q4).
+1. A spec says **what must hold** in one **bounded context**, not the steps to get there: the behaviour that people and other
+   contexts can see, and the decided limits on how the software is built or run (an ADR or NFR). What it does not state is free (Q4).
 2. Its words come from a precise **glossary** and the **shared kernel**; a word that is not there is an error (Q5, Q6).
 3. **Rules** stand under their command. They say what the command requires and what it refuses (a rejected command
    hears every reason), and what is true after it is accepted. **Invariants** say what always holds; **promises** what

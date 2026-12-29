@@ -1,4 +1,5 @@
 fllc: self/fll.fll (context FLL)
+  ! [J1] F1: the judge cannot tell (The spec's own rules state outcomes, but add_statement records no content and no check keeps an authored statement to visible behaviour or a decided build or ru); a person decides
   ! [J1] F3: the judge cannot tell (E1 and I8 stop an axiom from being proved and an opaque statement from being proved, but no rule stops a provable statement from being written as an axiom, so t); a person decides
   ! [J1] F4: the judge cannot tell (A4, I10 and U2 require approved Terms, which helps readability, but no rule requires a statement to read as plain controlled English, and S5 and E1 use dotted p); a person decides
   ✓ [P2] add_context: each of its 1 reject rules can apply (no dead rules)
@@ -175,7 +176,7 @@ fllc: self/fll.fll (context FLL)
   ✓ [P3] N0.Statement.rank is kept by add_statement (proved; relies on S1)
   ✓ [P3] I1 is kept by add_statement (proved; relies on S1)
   ✓ [P3] I2 is kept by add_statement (proved; relies on no rule (the effects alone keep it))
-  ✓ [P3] I3 is kept by add_statement (proved; relies on S5, Unique(Statement)@add_statement)
+  ✓ [P3] I3 is kept by add_statement (proved; relies on Unique(Statement)@add_statement, S5)
   ✓ [P3] I4 is kept by add_statement (proved; relies on S4)
   ✓ [P3] I5 is kept by add_statement (proved; relies on S2)
   ✓ [P3] I6 is kept by add_statement (proved; relies on no rule (the effects alone keep it))
@@ -186,7 +187,7 @@ fllc: self/fll.fll (context FLL)
   ✓ [P3] I11 is kept by add_statement (proved; relies on S7)
   ✓ [P3] I12 is kept by add_statement (proved; relies on S9)
   ✓ [P3] I13 is kept by add_statement (proved; relies on S9)
-  ✓ [P3] I14 is kept by add_statement (proved; relies on S9, S10)
+  ✓ [P3] I14 is kept by add_statement (proved; relies on S10, S9)
   ✓ [P3] I15 is kept by add_statement (proved; relies on S10)
   ✓ [P2] retire_in: each of its 4 reject rules can apply (no dead rules)
   ✓ [P1] retire_in: can be accepted, and its effects never contradict
@@ -561,8 +562,7 @@ fllc: self/fll.fll (context FLL)
   ✓ [P3] I13 is kept by apply_increment (proved; relies on N7)
   ✓ [P3] I14 is kept by apply_increment (proved; relies on no rule (the effects alone keep it))
   ✓ [P3] I15 is kept by apply_increment (proved; relies on no rule (the effects alone keep it))
-  ✓ [J1] F1 judged satisfied by claude-sonnet-5-5 (cites C1, C5, S8, T3)
   ✓ [J1] F2 judged satisfied by claude-sonnet-5-5 (cites I1, S8)
   · [M1] 31 of 64 reject rules are relied on by a proof; the others are only tested by examples
   · [Q1] P1 (promise): to be model-checked by Quint (not in this checker version)
-  = 562 proved, 0 errors, 2 warnings, 2 notes
+  = 561 proved, 0 errors, 3 warnings, 2 notes

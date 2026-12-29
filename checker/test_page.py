@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MOST_LINES = 130
 FRONT = {'README.md', 'VISION.md', 'LICENSE', 'requirements.txt', '.gitignore'}   # and the newest version of each document
-CLAIMS = [('9 of 10', 'loop/rooms/README.md'), ('562 p', 'self/fll.report.txt')]
+CLAIMS = [('9 of 10', 'loop/rooms/README.md'), ('561 p', 'self/fll.report.txt')]
 
 
 def read(path):

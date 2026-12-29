@@ -180,7 +180,8 @@ promises
   P1 business   eventually every proposed Example is approved or rejected by a person
 
 axioms
-  F1 mandatory  Observable behaviour only: a statement says what people and other contexts can see, never how it is built.
+  F1 mandatory  What must hold, not the steps to get there: a statement is about behaviour that people and other contexts can see, or
+                about a decided limit on how the software is built or run (an ADR or NFR). Every other choice in the build is free.
   F2 mandatory  Open by default: anything a spec does not state is free for the builder; nothing lists what is free.
   F3 business   Just enough: a statement is formal when the checker can prove it, and an axiom only when it cannot.
   F4 business   Readable by the business: every statement reads as controlled English a domain expert can approve.

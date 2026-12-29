@@ -45,6 +45,8 @@ Second number, **spec health**: zero contradictions, and the spec grows more slo
 
 ## Scope
 - Any software with observable behaviour: business apps, integrations, devices, embedded.
+- A spec says what that software does, and also the decided limits on how it is built or run: architecture decisions (ADRs) and
+  quality requirements (NFRs). Every other choice in the build is free.
 - The language is a **small core plus domain packs** (for example devices or timing). A pack is loaded only when a
   spec needs it, as `uses` does with the files in `kernel/`. Packs are versioned and must not contradict the core.
 

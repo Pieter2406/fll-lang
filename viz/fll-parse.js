@@ -313,8 +313,10 @@ function parse(source) {
       const m = full.match(/^(\w+)\s+(\w+)\s+(.*)$/);
       if (!m) { f('error', 'S3', `${sec} entry not of the form "<id> <rank> …": ${full.slice(0, 60)}`); continue; }
       let body = m[3], about = null;
-      const am = sec === 'axioms' && body.match(/^(.*?)\s+about (.*)$/);
-      if (am) { body = am[1]; about = am[2].split(',').map(a => a.trim()); }
+      const am = sec === 'axioms' && body.match(/^(.*)\s+about (.*)$/);      // the last "about", and only names after it: else it is part of the sentence
+      const names = am ? am[2].split(',').map(a => a.trim()) : [];
+      if (am && names.every(a => /^\w+\.?$/.test(a))) { body = am[1]; about = names.map(a => a.replace(/\.$/, '')); }
+      else if (am && (am[2].includes(',') || /\b[A-Z]\w*\.?$/.test(am[2]))) f('error', 'W2', `${m[1]}: after "about" come names of terms or settings, with commas: "about ${am[2].slice(0, 40)}" (or it is part of the sentence: then end it otherwise)`);
       out.push({id: m[1], rank: rankIn(m[2]), text: body, about});
     }
   };

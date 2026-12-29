@@ -71,7 +71,7 @@ What cannot be proved, such as "decisions are explained", stays plain text. An A
 |---|---|
 | Does an AI build a story right the first time from the spec? | [9 of 10](loop/rooms/README.md) on a small room-booking app: five stories, each built by two AI models that did not see the tests |
 | Does the checker catch mistakes in a spec? | [11 of 11](checker/mutations.report.txt) bugs planted in the room-booking example |
-| Does FLL hold up on a language as its subject? | FLL's own rules are [written in FLL](self/fll.fll), and the checker proves [562 properties](self/fll.report.txt) of them |
+| Does FLL hold up on a language as its subject? | FLL's own rules are [written in FLL](self/fll.fll), and the checker proves [561 properties](self/fll.report.txt) of them |
 
 These are small measurements, made by the authors of FLL themselves. FLL was also tried on larger, private apps. Those specs and numbers are
 not here, so nobody else can check them, but one lesson shaped the tools: once the spec is right, building from it goes well, and the weak spot is
