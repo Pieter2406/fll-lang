@@ -69,7 +69,7 @@ def main():
     for n in TIMELINE:
         inc = load(n)
         ok, problems = I.gate(text, inc, applied, SPEC, history=hist)
-        okw, why = I.may_apply(text, inc, BY.get(n), ['olga']) if ok else (True, '')
+        okw, why = I.may_apply(text, inc, BY.get(n), ['olga'], SPEC) if ok else (True, '')
         step = {'kind': 'increment', 'id': n, 'story': inc.story, 'source': src(inc), 'depends': inc.depends,
                 'based_on': inc.base, 'by': BY.get(n)}
         if not ok or not okw:

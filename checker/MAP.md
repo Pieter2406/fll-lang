@@ -24,6 +24,9 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | questions and answers kept in a spec | `answers.py` | `test_answers.py` |
 | judging the axioms | `judge.py` | `test_increments.py` (stored judgments) |
 | playing tests on built code, planted code mistakes (`../loop/`) | `../loop/loop.py`, `../loop/cases.py`, `../loop/breaks.py` | `test_loop.py`, `test_loop_cases.py`, `test_breaks.py` |
+| playing tests on an app in any language, which rules that shows (`../apptest/`) | `../apptest/play.py`, `../apptest/shown.py`, `../apptest/fuller.py`, `../apptest/places.py`, `../apptest/pack.py`, `../apptest/gate.py` | `test_apptest.py` |
+| how a tool that takes long tells how far it is, `--minutes`; a field that becomes another kind | `core/patience.py` | `test_patience.py` |
+| the `fll` command that is installed, the version (`../fll/`, `../pyproject.toml`) | `../fll/cli.py`, `../fll/__init__.py` | `test_cli.py` |
 | measuring, what the checker understands of a spec | `scorecard.py`, `snapshot.py`, `mutations.py` | themselves |
 | every check at once, the GitHub page | `check_all.py`, `test_page.py` | `check_all.py --fast` |
 

@@ -186,6 +186,9 @@ class Effects(Commands):
                 'text': self.w.sorts['Text']}.get(ft['k'])
         if val != 'NONE' and want is not None and (not z3.is_expr(val.z) or val.z.sort() != want):
             raise SpecError(f'{rid}: {T}.{f} cannot be set to a {val.T or val.k}')
+        if val != 'NONE' and ft['k'] == 'enum' and (val.k != 'enum' or val.sort != self.w.enums[(T, f)][0]):
+            raise SpecError(f'{rid}: {T}.{f} is a choice of its own ({" | ".join(ft["vals"])}): give the input the type of the field, '
+                            f'write only its name')
         if self.s.trees.get(T) == f:
             self.moves.append((T, rid, guard, key, None if val == 'NONE' else val.z, False if val == 'NONE' else
                                (val.present if val.present is not None else z3.BoolVal(True)), bound))

@@ -1,6 +1,7 @@
 """The spec after a story next to the one before it: which commands and queries keep their code, by proof, and what becomes of the data."""
 import itertools, re
 import same
+from core.patience import tell
 from fllc import SpecError, z3
 from core.world import World
 
@@ -91,7 +92,8 @@ class Story(same.Pair):
             for cmd in ck.s.commands:
                 ck.prepare(cmd)
         self.guarantees()
-        for cmd in list(a.commands) + [c for c in b.commands if c not in a.commands]:
+        for n, cmd in enumerate(both := list(a.commands) + [c for c in b.commands if c not in a.commands]):
+            tell(f'comparing {cmd} before and after', n + 1, len(both))
             if cmd not in b.commands:
                 self.commands[cmd] = ('gone', [])
             elif cmd not in a.commands:

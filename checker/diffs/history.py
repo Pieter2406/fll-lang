@@ -1,10 +1,10 @@
-"""The backlog, the gate before an increment is applied, who may apply it, and the history of a spec (D4, D5, D7, D9)."""
+"""The backlog, the gate before an increment is applied, and the history of a spec (D4, D5, D9)."""
 import itertools, json, os, re
 from .lines import IncError
-from .doc import Doc, fields_of, spec_hash
-from .apply import apply_all, revert
+from .doc import spec_hash
+from .apply import revert
 from .commuting import commute
-from .independence import independent, touched_ids
+from .independence import independent
 
 
 def backlog(text, incs, path=None, deep=True):
@@ -72,33 +72,6 @@ def revert_all(text, applied, history=None):
 
 def history_path(out):
     return re.sub(r'\.fll$', '.history.json', out)
-
-
-STRONG = ('invariant', 'integrity', 'mandatory')
-
-
-def strong_ids(text, inc):
-    """the statements of rank invariant or mandatory that the increment adds, changes or retires (before or after)"""
-    out = set()
-    try:
-        after = apply_all(text, [inc])
-    except IncError:
-        after = text
-    for t in (text, after):
-        doc = Doc(t)
-        for i in touched_ids([inc]):
-            f = doc.find(i)
-            if f and fields_of(f[0], f[2]).get('rank', ('',))[0] in STRONG:
-                out.add(i)
-    return sorted(out)
-
-
-def may_apply(text, inc, by, owners):
-    """who may apply (D7): anyone, but only an owner when a statement of rank invariant or mandatory is touched"""
-    strong = strong_ids(text, inc)
-    if strong and by not in owners:
-        return False, f'{inc.name} touches {", ".join(strong)} (invariant or mandatory): only an owner ({", ".join(owners)}) may apply it'
-    return True, ''
 
 
 def retired(undo):

@@ -48,6 +48,8 @@ def ids_of(spec):
     return ids
 
 def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
     mode, path = sys.argv[1], sys.argv[2]
     text = read_spec(path)
     spec = Spec(text, path)

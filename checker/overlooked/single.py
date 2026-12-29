@@ -1,5 +1,6 @@
 """One command by itself: a few cases of what it does and refuses, and what it lets through that a rule could have stopped."""
 import collections, re
+from core.patience import over
 from core.texts import says
 from . import telling
 from .cases import TRIES
@@ -63,6 +64,8 @@ class OneCommand:
         near = {U for U, d in records.items() if any(gt['k'] == 'ref' and gt['T'] in about and gt['T'] in records for gt in d['fields'].values())}
         kinds = near | g.kinds(cmd) | {T for T in about if T in records}
         for _ in range(TRIES):
+            if over():
+                break
             state = w.some_state(kinds)
             if state is None:
                 continue

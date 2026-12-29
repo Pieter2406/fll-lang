@@ -1,5 +1,6 @@
 """Commands one after the other: the second is refused or changes something because of the first, or no longer takes it back."""
 import re
+from core.patience import over
 from .cases import TRIES
 from .beside import Beside
 from .worlds import changed, seen
@@ -25,7 +26,7 @@ class Sequences(Beside):
         first, then = job
         best, w, undoes, tried, played = {}, self.world(*job), 0, 0, 0
         for _ in range(TRIES):
-            if played >= ENOUGH:
+            if played >= ENOUGH or over():
                 break
             actor, state = w.r.randrange(2), w.some_state(self.kinds(*job))
             if state is None:
@@ -65,6 +66,8 @@ class Sequences(Beside):
         first, _, then = job
         best, w = {}, self.world(*job)
         for _ in range(TRIES):
+            if over():
+                break
             actor, states, steps, near = w.r.randrange(2), [w.some_state(self.kinds(*job))], [], set()
             if states[0] is None:
                 continue

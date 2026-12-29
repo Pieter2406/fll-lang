@@ -11,7 +11,8 @@
   judgments      stored judgments, pinned to the text of what was judged
   independence   commuting, no proof lost, and a grade
   toggles        increments behind a switch, proved for every combination
-  history        the backlog, the gate, who may apply, what happened to a spec
+  owners         who may apply: a mandatory rule, or a word or setting that one leans on, needs an owner
+  history        the backlog, the gate, what happened to a spec
 
 A name that starts with _ is for the files of this folder only.
 """

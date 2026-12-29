@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Puts the tests of a spec in the repository of its app, as the check that every release must pass.
+
+  python3 apptest/pack.py app.fll FOLDER [--stories DIR] [--all] -- <the command that starts the adapter>
+
+FOLDER, in the repository of the app, gets the tests (kept.json.gz), what every rule is (rules.json), and gate.py with play.py, which play them there, and a README.md
+when it has none.
+Run it again when the spec changed or the adapter learned a command. Only the commands that changed get new tests; --all makes
+them all again. --stories: a folder with one file per story, so that the app can see which stories its tests know.
+
+It writes nothing and ends with 1 when
+- the app does something else than the spec, for a reason that FOLDER/known.json does not name under "differences";
+- a rule that is new or changed is not shown by a test, and known.json does not name it under "gaps". An old gap may stay; when its rule changes it may not.
+What stands in known.json says why, in words that a person can judge. What is no longer so is taken out here.
+"""
+import gzip, hashlib, json, os, re, shutil, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, '..', 'checker')]
+import fuller, gate, places, play, shown
+import fllc
+from diffs.doc import spec_hash
+from stories.making import tests_for
+from stories.turns import alone
+
+README = '''# The rules of this app, held to it
+
+These files stop a release that breaks a rule of the spec. [FLL](https://github.com/Pieter2406/fll-lang) made them: `pack.py` writes all but the adapter.
+
+| File | What it is |
+|---|---|
+| the adapter | the only part that knows this app: it lays a situation down, calls the app's own code and tells what came out |
+| `kept.json.gz` | the tests, made from the spec |
+| `rules.json` | every rule, and whether a test would notice it broken |
+| `known.json` | what may be otherwise than the spec or without proof, each with why. A person writes these reasons |
+| `gate.py`, `play.py` | the check. They need Python and nothing else |
+
+Before every release: `python3 gate.py -- <the command that starts the adapter>`. It ends with 1 when the release must stop.
+When the spec changed, or the adapter learned a command: run `pack.py` again (`fll pack app.fll <this folder> -- <the same command>`).
+'''
+PROVEN = ('tested', 'partly', 'at the door')
+OLD = 'not shown by a test when this check began'
+
+
+def made_of(text, cmd):
+    """what the tests of a command are made of: it, the words, the settings and what must always hold. A sentence, a query or a remark changes no test"""
+    own = re.split(r'^(axioms|queries)$', re.sub(r'(?m)(^|\s+)#.*$', '', alone(text, cmd)), flags=re.M)[0]
+    return hashlib.sha256(re.sub(r'\n\s*\n', '\n', own).encode()).hexdigest()[:16]
+
+
+def rule_name(r):
+    return f'by of {r["command"]}' if r['rule'] == 'by' else r['rule']
+
+
+def tests_now(text, kept, adapter, every):
+    """({command: what its tests are made of}, the tests, the commands that got new ones)"""
+    built = [c for c in fllc.Spec(text).commands if c in adapter.hello['commands']]
+    now = {c: made_of(text, c) for c in built}
+    fresh = [c for c in built if every or kept['made_of'].get(c) != now[c]]
+    print(f'{len(built)} commands to play, new tests for {len(fresh)}: {", ".join(fresh) or "none"}', flush=True)
+    made = [t for _, ts, _ in tests_for([(text, None, c) for c in fresh]) for t in ts] if fresh else []
+    old = [t for t in kept['tests'] if t['when']['command'] in now and t['when']['command'] not in fresh]
+    return now, old, made
+
+
+def open_ends(rules, texts, kept, known):
+    """[a rule without proof that may not be left so], and the gaps that stay: {rule: why}"""
+    out, gaps = [], {}
+    for r in rules:
+        name = rule_name(r)
+        if r['is'] in PROVEN:
+            continue
+        was = kept['rules'].get(name)
+        same = was and was['text'] == texts.get(name)
+        if name in known['gaps'] and (same or not was or known['gaps'][name] != OLD):
+            gaps[name] = known['gaps'][name]
+        elif not kept['rules']:
+            gaps[name] = OLD
+        else:
+            out.append(f'{name} of {r["command"]} has no proof ({r["is"]}): {texts.get(name, "who may do this")}')
+    return out, gaps
+
+
+def main():
+    args = sys.argv[1:]
+    if '--' not in args:
+        sys.exit(__doc__)
+    ours, command = args[:args.index('--')], args[args.index('--') + 1:]
+    stories = ours.pop(ours.index('--stories') + 1) if '--stories' in ours else None
+    every, ours = '--all' in ours, [a for a in ours if a not in ('--stories', '--all')]
+    if len(ours) != 2 or not command:
+        sys.exit(__doc__)
+    text, folder = fllc.read_spec(ours[0]), ours[1]
+    kept, known = gate.read(folder)
+    try:
+        adapter = play.Adapter(command)
+    except play.Broken as e:
+        sys.exit(f'✗ the tests could not be played: {e}')
+    now, old, made = tests_now(text, kept, adapter, every)
+    made += fuller.of(text, made, command) if made else []
+    made += places.kept(text, made, command)
+    tests = sorted(old + made, key=lambda t: t['when']['command'])
+    played = play.play(tests, adapter)
+    adapter.close()
+    rules = shown.of(ours[0], [p for p in played if not p[0].get('place')], adapter.hello['reasons'] == 'one', adapter.words)
+    texts = {r['id']: r['text'] for r in fllc.Spec(text).rules}
+    wrong = {gate.cause(t, said): t for t, how, said, *_ in played if how == 'otherwise'}
+    stops = [f'{c}\n      test {t["id"]}: {t["about"]}' for c, t in wrong.items() if c not in known['differences']]
+    ends, gaps = open_ends(rules, texts, kept, known)
+    count = {k: sum(r['is'] == k for r in rules) for k in ('tested', 'partly', 'at the door', 'otherwise', 'no proof', 'no test')}
+    print(f'{len(tests)} tests; {len(rules)} rules: ' + ', '.join(f'{n} {k}' for k, n in count.items()))
+    if stops or ends:
+        print('\n'.join(f'  ✗ {w}' for w in stops + ends))
+        sys.exit(f'Nothing is written. Mend the app, the spec or the adapter; what may stay so goes into {os.path.join(folder, "known.json")} with why')
+    write(folder, {'spec': spec_hash(text), 'file': gate.mark(ours[0]), 'stories': sorted(os.path.splitext(f)[0] for f in os.listdir(stories) if f.endswith('.fli')) if stories else [],
+                   'made_of': now, 'cannot': [t['id'] for t, how, *_ in played if how == 'cannot'],
+                   'rules': {rule_name(r): {'is': r['is'], 'text': texts.get(rule_name(r), '')} for r in rules}, 'tests': tests},
+          {'differences': {c: why for c, why in known['differences'].items() if c in wrong}, 'gaps': gaps})
+
+
+def write(folder, kept, known):
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, 'kept.json.gz'), 'wb') as f, gzip.GzipFile(fileobj=f, mode='wb', filename='', mtime=0) as z:    # the same tests, the same file
+        z.write(json.dumps(kept, ensure_ascii=False, separators=(',', ':')).encode())
+    for name, what in (('rules.json', {k: v for k, v in kept.items() if k in ('spec', 'stories', 'rules')}), ('known.json', known)):
+        with open(os.path.join(folder, name), 'w', encoding='utf-8') as f:
+            f.write(json.dumps(what, ensure_ascii=False, indent=1) + '\n')
+    for name in ('gate.py', 'play.py'):
+        shutil.copyfile(os.path.join(HERE, name), os.path.join(folder, name))
+    if not os.path.exists(path := os.path.join(folder, 'README.md')):
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(README)
+    print(f'written in {folder}')
+
+
+if __name__ == '__main__':
+    main()

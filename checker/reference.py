@@ -492,18 +492,18 @@ class After:
     def clause(self, clause):
         if ' new exists with ' in clause and not self.P.get('first_free'):
             raise Skip('a new thing without a name: which one it is, is free')
-        m = re.match(r'for every ([A-Z]\w*) (\w+)(?: with (.*?))?:\s*([A-Z]\w*) new exists with (.*)$', clause)
-        if m:                                                  # one new thing per thing that was there before
-            T, var, cond, K, items = m.groups()
-            for i, env in self.every(T, var, cond):
-                self.fill(K, self.free(K), items, env)
-            return
-        m = re.match(r'for every ([A-Z]\w*) (\w+)(?: with (.*?))?:\s*([\w.]+)\s*=\s*(.*)$', clause)
+        *about, effect = split_top(clause, ':')                # the last one: what the things must be may have a `some …:` too
+        m = re.match(r'for every ([A-Z]\w*) (\w+)(?: with (.*))?$', ': '.join(about))
         if m:
-            T, var, cond, target, text = m.groups()
-            for i, env in self.every(T, var, cond):
-                self.put(T, i, target.split('.')[1], text.strip(), env)
-            return
+            T, var, cond = m.groups()
+            if m := re.match(r'([A-Z]\w*) new exists with (.*)$', effect):
+                for i, env in self.every(T, var, cond):        # one new thing per thing that was there before
+                    self.fill(m.group(1), self.free(m.group(1)), m.group(2), env)
+                return
+            if m := re.match(r'([\w.]+)\s*=\s*(.*)$', effect):
+                for i, env in self.every(T, var, cond):
+                    self.put(T, i, m.group(1).split('.')[1], m.group(2).strip(), env)
+                return
         m = re.match(r'([A-Z]\w*) (\w+) exists with (.*)$', clause)
         if m:
             T, key, items = m.groups()

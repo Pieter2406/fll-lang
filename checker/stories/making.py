@@ -1,14 +1,15 @@
 """The tests of a story, made so that they catch the mistakes a builder can make.
 
-The tests are made in four steps, each cut into pieces that do not need each other: `_spread` gives the pieces of a step to four
-processes. So one command with hundreds of possible mistakes takes about as long as many small ones.
+The tests are made in four steps, each cut into pieces that do not need each other: `patience.spread` gives the pieces of a step to four
+processes, says how far it is, and with `--minutes` leaves the mistakes that are not tried by then as `not tried`. So one command with hundreds of possible mistakes takes about as long as many small ones.
   1 _made    per command: its examples, the answer to each, and the mistakes a builder can make, by rule and by word it leans on
   2 _search  per rule or word: for each mistake in it an example at hand that shows it, or else a new one
   3 _late    per mistake that is left: all examples of the command, now that all are there
   4 _tests   per command: its examples as tests
 """
-import json, multiprocessing, re
+import json, re
 import examples, fllc, limits, mistakes, reader
+from core import patience
 from fllc import SpecError
 from .situation import CANNOT, _told, as_before, expected, inputs_of
 from .texts import before_it, other_text, sendable, shaped
@@ -16,6 +17,7 @@ from .turns import AT_ODDS, alone, turns
 
 # what is said behind a mistake that no test shows; with nothing behind it (or AT_ODDS), the solver is sure that no situation shows it
 UNTRIED = ' (not tried: what is left is no whole spec)'         # a command that does nothing any more, a word that stands alone
+NO_TIME = ' (not tried: the time was up)'
 UNSURE = ' (perhaps it makes a difference: this is not sure)'   # the solver gave up, or what it found does not show it
 
 
@@ -64,13 +66,6 @@ def _refusals(spec):
             [c['roles'] for c in spec.commands.values()], [spec.says[n]['text'] for n in sorted(words)])
 
 
-def _spread(f, pieces):
-    if len(pieces) < 2 or multiprocessing.current_process().daemon:       # (a worker may not have workers)
-        return [f(p) for p in pieces]
-    with multiprocessing.Pool(min(4, len(pieces))) as pool:
-        return pool.map(f, pieces, chunksize=1)
-
-
 def _made(piece):
     """(examples of the command, the spec with this command only, [(situation, answer, about, key)],
     {rule or word: [(what, spec)]})"""
@@ -114,7 +109,7 @@ def _search(piece):
         return ('late', what, bent, same_refusals, about, [e[3] for e in near]) if found or unsure else ('slip', what)
     for what, bent in its:
         try:
-            got = ('slip', what + UNTRIED) if bent is None else tried(what, bent, (place, len(out)))
+            got = ('slip', what + UNTRIED) if bent is None else ('slip', what + NO_TIME) if patience.over() else tried(what, bent, (place, len(out)))
         except SpecError:
             got = 'slip', what + UNTRIED
         out.append(got)
@@ -125,6 +120,8 @@ def _search(piece):
 def _late(piece):
     """a mistake that no example was found for: None when one of the examples shows it after all, else what to say of it"""
     what, bent, of = piece
+    if patience.over():
+        return what + NO_TIME
     return None if _shows(bent, of) else what + UNSURE
 
 
@@ -206,9 +203,9 @@ def tests_for(jobs, turned=False):
     """[(command, its tests in the spec after the story, the mistakes that they do not show)], one for each job (the spec after
     the story, the spec before it or None, a command). turned: only the tests that look for another answer than before.
     A mistake counts as shown when ANY test of the command shows it, also one that was made for a later mistake"""
-    first = _spread(_made, [(job, turned) for job in jobs])
+    first = patience.spread('finding situations, by command', _made, [(job, turned) for job in jobs])
     places = [(k, place) for k, (_, _, _, by) in enumerate(first) for place in by]
-    found = _spread(_search, [(first[k][1], jobs[k][2], place, first[k][3][place], first[k][2]) for k, place in places])
+    found = patience.spread('trying mistakes, by rule', _search, [(first[k][1], jobs[k][2], place, first[k][3][place], first[k][2]) for k, place in places])
     more, slip, late = [[] for _ in jobs], [[] for _ in jobs], []
     for (k, _), got in zip(places, found):                      # in the order of the rules and words, and of the mistakes in each
         for res in got:
@@ -221,10 +218,10 @@ def tests_for(jobs, turned=False):
     for k, _, what, bent, same_refusals, about, tried in late:
         of = [e for e in first[k][2] + [this for _, this in more[k]] if e[3] not in tried and _can_show(e, same_refusals)]
         pieces.append((what, bent, sorted(reversed(of), key=lambda e: not re.search(about, e[2]))))
-    for (k, at, *_), said in zip(late, _spread(_late, pieces)):
+    for (k, at, *_), said in zip(late, patience.spread('trying the mistakes that are left', _late, pieces)):
         slip[k][at] = said
     made = [first[k][0] + [dict(e, id=f'{job[2]}-{len(first[k][0]) + n + 1}') for n, (e, _) in enumerate(more[k])] for k, job in enumerate(jobs)]
-    tests = _spread(_tests, [(job, made[k], turned) for k, job in enumerate(jobs)])
+    tests = patience.spread('writing the tests, by command', _tests, [(job, made[k], turned) for k, job in enumerate(jobs)])
     return [(job[2], tests[k][0], [said for said in slip[k] if said] + tests[k][1]) for k, job in enumerate(jobs)]
 
 

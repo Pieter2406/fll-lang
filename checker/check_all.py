@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every check of this repository in one command. It says which ones fail and ends with 1 if any does.
 
-  python3 checker/check_all.py            everything (about 9 minutes on 4 cores)
+  python3 checker/check_all.py            everything (about 15 minutes on 4 cores)
   python3 checker/check_all.py --fast     without the three slow ones (second reading, cross-check, tree tests)
 
 What it runs: the checker on every spec, compared with its stored report (the list after "relies on" may differ between
@@ -29,7 +29,7 @@ def report(f):
     got = subprocess.run([sys.executable, os.path.join(HERE, 'fllc.py'), f], capture_output=True, text=True, cwd=ROOT)
     old, new = norm(open(f[:-4] + '.report.txt').read()), norm(got.stdout)
     diff = [' - ' + l for l in old if l not in new] + [' + ' + l for l in new if l not in old]
-    return f, diff, got.stderr.strip()[-300:]
+    return f, diff, re.sub(r'(?m)^ *… .*$', '', got.stderr).strip()[-300:]          # not how far it was
 
 
 def run(cmd, cwd):

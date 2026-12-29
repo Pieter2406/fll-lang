@@ -8,6 +8,7 @@ import dataclasses, itertools, os
 import z3
 from reader import SpecError
 from core.counterexample import Counterexamples
+from core.patience import tell
 
 
 def solver(facts, limit, core=False):
@@ -51,6 +52,7 @@ class Proofs(Counterexamples):
         for name in s.commands:
             if name not in self.inputs:
                 continue
+            tell(f'proving {name}', list(s.commands).index(name) + 1, len(s.commands))
             k = self.command(name, inv_pre)
             if k is None or self.light:
                 continue

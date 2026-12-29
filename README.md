@@ -39,10 +39,17 @@ I2 can be broken by move
 
 ## Try it
 
-You need Python 3.12 or newer.
+You need Python 3.12 or newer. This gives you the command `fll` (version 0.5):
 
 ```sh
-pip install -r requirements.txt
+pip install git+https://github.com/Pieter2406/fll-lang
+fll new my-app.fll && fll check my-app.fll       # a small spec to start from, and what is proved about it
+fll play my-app.fll -- node my-adapter.mjs       # does the app keep the rules? For an app in any language. `fll` alone lists the rest
+```
+
+Or try the example in a copy of this repository, with only the solver installed (`pip install -r requirements.txt`):
+
+```sh
 python3 checker/grammar.py examples/docking.fll                                   # is it well-formed FLL?
 python3 checker/fllc.py examples/docking.fll                                      # 38 proved, 0 errors
 python3 checker/story.py examples/docking.fll examples/docking.DOCK-7.fli -o out  # rebuild 3, keep 3
@@ -62,6 +69,9 @@ python3 checker/same.py old.fll new.fll                                         
 3. **Build.** One AI [picks the spec files](checker/README.md#from-a-story-to-code) that a story is about, one AI reads those whole and builds.
    `story.py` says which commands a story changes: only those are built again. The rest is proved to stay the same.
 4. **Test.** The tests of the story come from the spec, as plain data for any programming language.
+   [`apptest/`](apptest/README.md) plays them on a real app and says which rules they show, and stops a release that breaks one.
+   [A small app to try it on](examples/docking-app/README.md), with eleven mistakes to make in it.
+5. **Guard.** A rule marked `mandatory` or `integrity`, and every word and setting it leans on, is [changed only by an owner](checker/README.md#owners).
 
 What cannot be proved, such as "decisions are explained", stays plain text. An AI judge weighs it and must quote the rules it read.
 
@@ -71,11 +81,11 @@ What cannot be proved, such as "decisions are explained", stays plain text. An A
 |---|---|
 | Does an AI build a story right the first time from the spec? | [9 of 10](loop/rooms/README.md) on a small room-booking app: five stories, each built by two AI models that did not see the tests |
 | Does the checker catch mistakes in a spec? | [11 of 11](checker/mutations.report.txt) bugs planted in the room-booking example |
-| Does FLL hold up on a language as its subject? | FLL's own rules are [written in FLL](self/fll.fll), and the checker proves [561 properties](self/fll.report.txt) of them |
+| Does the release check notice a mistake in the app? | [11 of 11](examples/docking-app/README.md) made in the example app (8 before the tests were made better with them). In [635 mistakes](apptest/README.md) planted in compiled code, 90 % |
+| Does FLL hold up on a language as its subject? | FLL's own rules are [written in FLL](self/fll.fll), and the checker proves [630 properties](self/fll.report.txt) of them |
 
-These are small measurements, made by the authors of FLL themselves. FLL was also tried on larger, private apps. Those specs and numbers are
-not here, so nobody else can check them, but one lesson shaped the tools: once the spec is right, building from it goes well, and the weak spot is
-**writing a complete story**. That is what `gaps.py` and `unsaid.py` are for.
+These are small measurements, made by the authors of FLL themselves. FLL was also tried on larger, private apps. Those specs are not here, so nobody else can check that.
+[What we learned there](lessons.md): once the spec is right, building goes well; the weak spot is **writing a complete story**, so ask `gaps.py` and `unsaid.py`.
 
 FLL is a **research prototype**: the notation can still change, and the checks cover commands, not screens. What is open is in
 [the language, section 6](language-v0.4.md#6-still-open), and where it goes is in the [vision](VISION.md#next-milestone).
@@ -85,6 +95,8 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 | Read | For |
 |---|---|
 | [VISION.md](VISION.md) | what FLL is for, for whom, and how a change is judged |
+| [lessons.md](lessons.md) | what we learned: what to do, and what not |
+| [CHANGELOG.md](CHANGELOG.md) | what changed, per version |
 | [language-v0.4.md](language-v0.4.md) | the whole language, and what the checker proves |
 | [increments-v0.2.md](increments-v0.2.md) | stories as changes to a spec |
 
@@ -92,9 +104,11 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 |---|---|
 | [`checker/`](checker/README.md) | the checker and its tools: proofs, stories, gaps and open questions, comparing, rules over many apps |
 | `grammar/` | the whole syntax of FLL in one file, which the checker and the website both follow |
-| `examples/` | specs to start from: docking desk, room booking, leave requests, a pantry, parts of a screen, a story over two spec files |
+| `fll/` | the command `fll`: it finds the tool you name |
+| `examples/` | specs to start from: docking desk (with an [app](examples/docking-app/README.md)), room booking, leave requests, a pantry, parts of a screen, a story over two spec files |
 | `kernel/` | words and rule templates that every spec may use |
 | `loop/` | the story loop from spec to tested code, and its measurements |
+| [`apptest/`](apptest/README.md) | plays the tests of a spec on an app in any language: which rules does the app keep? |
 | [`patterns/`](patterns/README.md) | how each part of a spec is built well in code |
 | [`quint/`](quint/README.md) | promises in time ("answered within 5 days"), checked with Quint |
 | `self/` | FLL written in FLL, and [the rules of this repository](self/repo.fll) |

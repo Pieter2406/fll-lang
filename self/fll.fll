@@ -38,6 +38,9 @@ glossary
   Increment: the change to a Context's spec that one user story carries (increments-v0.2.md); it is approved
     as a whole, and applied once its code is shipped.
     context Context, status draft | approved | applied
+  Rewording: another meaning that an Increment gives to a Term. A rule says as much as its words do, so a statement that uses the
+    Term, itself or through another word, then says something else too. So does another default for a setting: a setting counts as a Term here.
+    increment Increment, term Term
 
 settings
   owners [olga]
@@ -140,12 +143,19 @@ commands
   add_increment(new Increment id, known context)
     then create Increment id with context, status draft; emits increment.added(id, context)  [N1]
 
+  change_word(new Rewording id, known increment, known term)
+    requires increment.status is draft else not_draft                      [N11]
+    requires term.context = increment.context else foreign_term            [N12 integrity]
+    then create Rewording id with increment, term; emits word.changed(id)  [N13]
+
   approve_increment(known increment)
     requires increment.status is draft else not_draft                                      [N2]
     refuses some Statement s: s has same increment and s.status is draft and s.evidence is none
       as not_checked  [N3 integrity]
     refuses some Statement s: (s has same increment and s.status is draft or s.retire_by = increment and s.status
       is approved) and s.rank is owner_only and actor is not an Owner as owner_only  [N4 mandatory]
+    refuses some Rewording w: w has same increment and (some Use u: u.term = w.term and u.statement.status is approved
+      and u.statement.rank is owner_only) and actor is not an Owner as owner_only  [N14 mandatory]
     refuses some Use u: u.statement has same increment and u.statement.status is draft and u.term.status is draft
       as draft_term  [N5 integrity]
     then increment.status becomes approved;

@@ -4,6 +4,7 @@
   python3 checker/story.py spec.fll [earlier.fli …] story.fli [-o DIR]   the spec, and an increment on it (after earlier ones)
   python3 checker/story.py --from old.fll new.fll [-o DIR]               the spec before and after
   … story.fli --others DIR     a story over several spec files: DIR holds the other files as their part of the story leaves them
+  … --minutes 10               stop trying mistakes after so long: what is left is named as not tried. A large story can take an hour
 
 A product team changes its spec story by story, and only the code a story touches is built again; all other code stays as it
 is. That is safe only when nobody has to guess what a story touches. For every command this says one of
@@ -26,6 +27,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json
 import fllc, increments
+from core import patience
 from fllc import SpecError
 from stories.files import versions
 from stories.compare import Beside, Story
@@ -90,6 +92,7 @@ def main():
     args = sys.argv[1:]
     dst = None
     try:
+        patience.taken(args)
         if '-o' in args:
             k = args.index('-o'); dst = args[k + 1]; del args[k:k + 2]
         old, new, path, name = versions(args)
@@ -106,6 +109,8 @@ def main():
         print('\n'.join(f'  ✗ {t}' for t in got['errors']))
         sys.exit(1)
     show(got)
+    if patience.over():
+        print('  ! the time was up: every command has its tests, but not every mistake was tried on them (named above as not tried)')
     if dst:
         os.makedirs(dst, exist_ok=True)
         tests = got.pop('tests')

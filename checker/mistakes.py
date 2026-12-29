@@ -10,6 +10,7 @@ story.py looks for a test that tells each of them from the spec itself: a build 
 """
 import re
 import fllc, grammar, increments, reader
+from core.words import Words
 from fllc import SpecError
 
 
@@ -48,6 +49,10 @@ def misread(said, names, given, *rules):
         text, kids, asks = text_of(n), n.kids, [k for k in n.kids if k.rule == 'Condition']
         if n.rule == 'Compare' and text in OFF:
             off.append((f'with {OFF[text]} for {text}', said[:n.start] + said[n.start:n.end].replace(text, OFF[text]) + said[n.end:]))
+        elif met := n.rule == 'Comparison' and re.fullmatch(r'([\w.]*\w) overlaps (\w[\w.]*)', text):      # (not of a range a..b: that has its ends in it)
+            if '..' not in text:                               # one right after the other
+                a, b = met.groups()
+                off.append(('with one right after the other counted as overlap', f'{said[:n.start]}({a}.start ≤ {b}.end and {b}.start ≤ {a}.end){said[n.start + len(text):]}'))
         elif n.rule in ('Condition', 'And', 'OneOf') and len(kids) > 1:
             for i, k in enumerate(kids):                        # with the `and` or `or` behind it; the last with the one before it
                 a, b = (k.start, kids[i + 1].start) if i + 1 < len(kids) else (kids[i - 1].end, k.end)
@@ -70,52 +75,9 @@ def inputs(spec, names):
 def leans(spec, cmd):
     """{rule: the words of the glossary that say when it holds or what it does}, each as its place in `spec.says`, with the words that
     these lean on in turn. 'by': those that say who may do the command"""
-    funcs = {m['function']: n for n, m in enumerate(spec.says) if 'function' in m}
-    phrases = {tuple(m['word'].lower().split()): n for n, m in enumerate(spec.says) if 'word' in m}
-    word = lambda ws: {phrases[w] for w in [tuple(x.lower() for x in ws)] if w in phrases}
-
-    def by(role):
-        """`actor is a Clerk`, or `actor is clerk` when there is no such word: as Checker.roles_rule reads it"""
-        return word((('an' if role[0] in 'AEIOU' else 'a'), role)) or (set() if spec.records.get(role, {}).get('person') else word((role,)))
-
-    def asked(x):
-        """the words that a condition, a value or an effect asks, in the tuples of reader.py"""
-        if not isinstance(x, (tuple, list)) or not x or x[0] in ('path', 'num', 'text'):
-            return set()
-        head, inner, out = x[0], x, set()
-        if head == 'words':
-            return word(x[1])                                   # one after `or` is a value, or an input
-        if head == 'inside':
-            inner, out = x[1:2], word(x[2] or ())
-        elif head == 'call':
-            inner, out = x[2], {funcs[x[1]]} if x[1] in funcs else set()
-        elif head in ('q', 'count', 'sum'):                     # `some late Loan l: …`: a word, when it is no value of a Loan
-            status, T = x[1:3] if head == 'count' else x[2:4]
-            fields = spec.records[T]['fields'] if T in spec.records else {}
-            is_value = any(status in ft.get('vals', ()) for ft in fields.values())
-            inner, out = (x[1], x[-1]), word((status,)) if status and not is_value else set()
-        elif head == 'becomes':
-            inner = x[2:]
-        elif head == 'emits':
-            inner = [v for _, v in x[2]]
-        elif head == 'create':
-            inner = [v for *_, v in x[3]]
-        elif head == 'forevery':
-            inner = x[3:]
-        return out.union(*[asked(y) for y in inner])
-
-    own = [asked(reader.value(m['body'])) if m.get('how', 'means') == 'means' else set() for m in spec.says]
-
-    def all_of(ns):
-        todo, got = list(ns), set()
-        while todo:
-            n = todo.pop()
-            if n not in got:
-                got.add(n)
-                todo += own[n]
-        return got
-    out = {r['id']: all_of(asked(reader.cond(r['cond'])) if r['kind'] == 'reject' else asked(reader.effects(r['then']))) for r in spec.rules if r['cmd'] == cmd}
-    out['by'] = all_of(set().union(*map(by, spec.commands[cmd]['roles'])))
+    w = Words(spec)
+    out = {r['id']: w.through(w.of_rule(r)) for r in spec.rules if r['cmd'] == cmd}
+    out['by'] = w.through(set().union(*map(w.role, spec.commands[cmd]['roles'])))
     return out
 
 

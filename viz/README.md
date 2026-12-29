@@ -6,7 +6,7 @@ One self-contained page that shows FLL specs and fllc's evidence for them: `viz/
 ```sh
 pip install -r requirements.txt
 python3 viz/fllviz.py                      # every spec in examples/ and self/fll.fll
-python3 viz/fllviz.py examples/leave.fll -o /tmp/leave.html
+python3 viz/fllviz.py examples/leave.fll -o /tmp/leave.html      # your own file, installed: fll view app.fll -o app.html
 ```
 
 `fllviz.py` runs `checker/fllc.py` unchanged (proofs, findings), merges the judge's verdicts

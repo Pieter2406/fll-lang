@@ -18,8 +18,15 @@ def read(p):
         return f.read()
 
 
+def shown(path):
+    """how a file is called on the page: from the repository down, or from where one stands when it is not in there"""
+    path = os.path.abspath(path)
+    inside = path.startswith(ROOT + os.sep)
+    return os.path.relpath(path, ROOT if inside else os.getcwd()).replace(os.sep, '/')
+
+
 def page(paths, home='../'):
-    data = {'specs': [{'path': os.path.relpath(os.path.abspath(p), ROOT).replace(os.sep, '/'), 'source': read(p)} for p in paths]}
+    data = {'specs': [{'path': shown(p), 'source': read(p)} for p in paths]}
     put = {'DATA*/null': json.dumps(data, ensure_ascii=False).replace('</', '<\\/'), 'HOME*/': home}
     put.update({k + '*/': read(os.path.join(HERE, f)).replace('</script', '<\\/script') for k, f in PARTS.items()})
     return re.sub(r'/\*(DATA\*/null|HOME\*/|PARSE\*/|STRUCTURE\*/|EXPLORER\*/)', lambda m: put[m.group(1)], read(os.path.join(HERE, 'explorer.html')))

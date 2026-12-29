@@ -112,8 +112,13 @@ class World:
         """this situation in the words of this (older) spec, or None when it could not exist or be asked there"""
         types, state = self.types[P['cmd']], {}
 
-        def fits(v, ft):
-            return not (isinstance(v, dict) and 'enum' in v and v['enum'] not in ft['vals'])
+        def fits(v, ft):                                       # the kind may be another one now: a text then, a choice since this story
+            if ft['k'] == 'enum':
+                return isinstance(v, dict) and v.get('enum') in ft['vals']
+            if ft['k'] in ('text', 'ref'):
+                person = ft['k'] == 'ref' and (ft['T'] not in self.s.records or self.s.records[ft['T']]['person'])
+                return isinstance(v, dict) and v.get('el') == ('Text' if ft['k'] == 'text' else 'Person' if person else ft['T'])
+            return not isinstance(v, dict) and isinstance(v, bool) == (ft['k'] == 'bool')
         for n, (ft, _) in types.items():
             if n not in P['inputs'] or P['inputs'].get(n + '?') is False and not ft.get('opt') or not fits(P['inputs'][n], ft):
                 return None

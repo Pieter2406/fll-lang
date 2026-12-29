@@ -118,7 +118,10 @@ def pin_constraints(ch, P, ghosts=True):
 
 
 def decode(val, els, sort=None):
-    """a value of an example in the Z3 world: the other way round of `encode`"""
+    """a value of an example in the Z3 world: the other way round of `encode`. sort: what must come out. (A field that was a text may be a choice now)"""
+    if sort is not None and not (els[val['el']][0].sort() == sort if isinstance(val, dict) and 'el' in val else sort.kind() == z3.Z3_DATATYPE_SORT if isinstance(val, dict)
+                                 else sort == (z3.BoolSort() if isinstance(val, bool) else z3.IntSort())):
+        raise SpecError('a value of this example is of another kind now')
     if isinstance(val, dict) and 'el' in val:
         return els[val['el']][val['i']]
     if isinstance(val, dict) and 'enum' in val:
@@ -574,6 +577,8 @@ def check(path, text=None, approved_only=True, first_only=False):
     return n, fails
 
 if __name__ == '__main__':
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
     mode, path = sys.argv[1], sys.argv[2]
     if mode == 'gen':
         want = [tuple(a.split(':', 1)) if ':' in a else (a, 'accepted') for a in sys.argv[3:]] or None

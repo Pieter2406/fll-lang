@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fll-lang"
+description = "FLL: specs in controlled English that a checker can prove and an AI can build from"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = ["z3-solver>=4.12"]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://pieter2406.github.io/fll-lang/"
+Source = "https://github.com/Pieter2406/fll-lang"
+
+[project.scripts]
+fll = "fll.cli:main"
+
+[tool.hatch.version]
+path = "fll/__init__.py"
+
+[tool.hatch.build]
+exclude = ["test_*.py", "scorecard.*", "snapshot.py", "mutations.*", "check_all.py", "*.png", "fll-visualizer.html"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz", "/README.md", "/LICENSE"]
+
+# the tools find each other by where they stand, so inside the package they keep the places they have in the repository
+[tool.hatch.build.targets.wheel]
+include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz"]
+
+[tool.hatch.build.targets.wheel.sources]
+"checker" = "fll/checker"
+"apptest" = "fll/apptest"
+"grammar" = "fll/grammar"
+"kernel" = "fll/kernel"
+"loop" = "fll/loop"
+"viz" = "fll/viz"

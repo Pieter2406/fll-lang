@@ -192,7 +192,8 @@ draft ──check──▶ checked ──approve──▶ approved ──apply (
 
 - **The increment is what gets approved**, not each statement in it. A statement's status follows from the
   history: *draft* = in an increment not applied yet, *retired* = retired by an applied increment. Every statement
-  an increment edits is proven again. An increment that touches rank 4 or 5 needs an owner. Replacing evidence after
+  an increment edits is proven again. An increment that touches rank 4 or 5 needs an owner, and
+  so does one that changes a word or a setting that such a statement leans on (section 8). Replacing evidence after
   approval is a new increment, so it is approved again.
 - **Pinned base**: the increment stores the hash of the spec it was written against. Applying it to a newer
   spec = the independence check (section 2) against every increment applied since. This is a rebase with a proof.
@@ -213,7 +214,7 @@ draft ──check──▶ checked ──approve──▶ approved ──apply (
 | Command | What it does |
 |---|---|
 | `hash spec.fll` | the spec's hash, for `based on` |
-| `apply spec.fll inc.fli [--by NAME --commit SHA]` | applies it and records it in `<spec>.history.json` (who, which commit, the text of retired statements). Refuses a non-owner when the increment touches a rank invariant or mandatory statement |
+| `apply spec.fll inc.fli [--by NAME --owners NAMES --commit SHA]` | applies it and records it in `<spec>.history.json` (who, which commit, the text of retired statements). Refuses a non-owner when the increment touches a rank invariant or mandatory statement, or a word or setting that one leans on (below) |
 | `revert spec.fll inc.fli` | applies the inverse (a retired statement comes back from the history) |
 | `commute spec.fll a.fli b.fli` | the text check: clashes (no order works) and needs (one order only) |
 | `independent spec.fll a.fli b.fli [--examples]` | commute + non-interference, with the grade; `--examples` replays approved examples when a hidden calculation is involved |
@@ -222,6 +223,17 @@ draft ──check──▶ checked ──approve──▶ approved ──apply (
 | `gate spec.fll inc.fli applied…` | the hard gate: rebuilds the spec the story was written on, then checks it against every increment applied since |
 | `pin spec.fll` | pins the recorded verdicts (stored judgments) |
 | `… --others <folder>` | with `commute`, `independent`, `backlog`, `toggles` and `gate`: the story is over several spec files, and the folder holds the other files as their part of it leaves them (section 4a) |
+
+**The words and settings of a mandatory rule.** `I1 mandatory every merged Change c: c is presentable` says as much as `c is presentable means c.clean and
+c.current` does. So a story that leaves I1 alone but drops `and c.current` from that meaning needs an owner too:
+`✗ X-2 changes "is presentable", which I1 leans on (invariant or mandatory): only an owner (olga) may apply it`. Who they are stands in
+`fll-owners.txt` ([owners](checker/README.md#owners)).
+- It counts for the meanings, functions and roles in the text of a rule, invariant or promise, also through another word. A function that only
+  `gives` a value, and a word behind the last `about` of an axiom, are what their definition in the glossary says.
+- The default of a setting counts in the same way, also the names in a list: `refuses minutes > max_minutes as too_long  [R7 mandatory]` says
+  as much as `max_minutes 240` does. An input that is called like a setting is not that setting.
+- Every change counts, also one that makes the rule stricter, just as with a change of the rule itself.
+- A new word or setting is free, and so is one that only lower ranks use. Not covered: an axiom's words without `about`, and a word taken from another file, which is that file's own to guard.
 
 Worked examples: `examples/increments/ROOM-11..19.fli` on room booking, and `examples/two-files/` for a story over two spec
 files. Tests: `checker/test_increments.py` (about 30 s). What the room-booking backlog shows:
@@ -257,9 +269,10 @@ How it is built, and where it differs from the design:
 
 New: term `Increment` (context, status draft | approved | applied); a statement may belong to one, may `replace`
 another (an edit), and may be planned for retirement by one (`retire_by`). Commands `add_increment`,
-`approve_increment`, `apply_increment`, `retire_in`; rules N1-N10, W1-W3, A6, S9-S11; invariants I12-I15.
+`approve_increment`, `apply_increment`, `retire_in`; `change_word`; rules N1-N14, W1-W3, A6, S9-S11; invariants I12-I15.
 - An increment is approved as a whole: every statement in it must have evidence (N3) and use only approved words
-  (N5), and an owner must approve it when it adds or retires an invariant or mandatory statement (N4).
+  (N5), and an owner must approve it when it adds or retires an invariant or mandatory statement (N4), or
+  changes a word or setting that an approved one uses (N14).
 - Approving it approves its new statements (N6), retires what it retires or replaces (N9), and makes the AI reviews
   of those out of date (N10).
 - An edit is a new statement that `replaces` an approved one, inside an increment (S10, S11, I15).

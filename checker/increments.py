@@ -31,6 +31,10 @@ Commands:
                                                                  were current for old.fll are pinned to the text of new.fll
   python3 increments.py apply     spec.fll inc.fli [-o out.fll] [--by NAME] [--commit SHA] [--owners a,b]
                                                                  apply once its code is shipped; history next to out
+                                                                 what a mandatory rule says, and the words and settings it leans on,
+                                                                 only an owner changes: --owners, or FLL_OWNERS, or the names in
+                                                                 fll-owners.txt beside the spec or in a folder above it. --by is
+                                                                 what somebody says of themselves: let your review check it
   python3 increments.py revert    spec.fll inc.fli [-o out.fll]  apply the inverse
   python3 increments.py commute   spec.fll a.fli b.fli           text-level check
   python3 increments.py independent spec.fll a.fli b.fli [--examples]
@@ -54,7 +58,8 @@ from diffs.commuting import commute, read_errors
 from diffs.judgments import fact_current, pin_verdicts, pins_for, repin, repin_file, spec_doc_of
 from diffs.independence import check_text_raw, findings, independent, touched_ids
 from diffs.toggles import Unguardable, check_closure, leaks, order, toggled_spec, toggles, toggles_at_once
-from diffs.history import backlog, gate, history_path, may_apply, record, retired
+from diffs.owners import may_apply, owners_of, weakened
+from diffs.history import backlog, gate, history_path, record, retired
 
 
 def show_pair(r):
@@ -97,7 +102,7 @@ def do_revert(a):
 
 def store(a, inc, told, new, undo):
     """write the changed spec, and what happened in the history next to it"""
-    ok, why = may_apply(a.text, inc, a.by, a.owners)
+    ok, why = may_apply(a.text, inc, a.by, a.owners, a.path, new)
     if not ok:
         print(f'✗ {why} (give --by <owner>)')
         return 1
@@ -201,7 +206,7 @@ def main(argv):
         return 2
     others = opt['--others']                               # the other spec files as their part of the story leaves them
     a = argparse.Namespace(mode=argv[1], path=argv[2], text=open(argv[2]).read(), out=opt['-o'], by=opt['--by'], commit=opt['--commit'],
-                           owners=(opt['--owners'] or os.environ.get('FLL_OWNERS', 'olga')).split(','), flags=argv[3:])
+                           owners=owners_of(argv[2], opt['--owners'] or os.environ.get('FLL_OWNERS')), flags=argv[3:])
     if others and not os.path.isdir(others):
         print(f'✗ --others {others}: no such folder')
         return 1

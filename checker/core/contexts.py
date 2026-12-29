@@ -209,7 +209,7 @@ def read_spec(path):
 
 
 def join_terms(text):
-    """multi-word glossary terms ("Relay command") become one word ("RelayCommand") everywhere in the spec"""
+    """multi-word glossary terms ("Work order") become one word ("WorkOrder") everywhere in the spec"""
     names = [e['name'] for e in reader.file(text).entries if ' ' in e['name']]
     for n in sorted(names, key=len, reverse=True):             # not in a text between quotes: that is the text itself
         text = re.sub(r'"[^"\n]*"|\b' + re.escape(n) + r'\b', lambda m: m.group() if m.group().startswith('"') else one_word(n), text)

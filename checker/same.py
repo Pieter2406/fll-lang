@@ -20,10 +20,11 @@ Why the proof holds: both versions start where nothing exists. If in every state
 the same and leaves the same state behind, the next state is again one that both can reach. In such a state the invariants of
 both hold, because fllc proved them for each; so they may be used here. An invariant fllc only warned about is not used.
 """
-import copy, functools, itertools, multiprocessing, os, re, subprocess, sys
+import copy, functools, itertools, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, reader
 from fllc import z3, Expr, SpecError
+from core.patience import spread
 from core.spec import RANKS
 
 LIMIT = 10000          # milliseconds per question to the solver
@@ -560,11 +561,10 @@ def main():
     except (IndexError, OSError, SpecError) as e:
         print(__doc__ if isinstance(e, IndexError) else e, file=sys.stderr); sys.exit(1)
     if old != new:                                    # fllc on both versions at the same time
-        with multiprocessing.Pool(2) as pool:
-            try:
-                KEPT.update(zip([(old, path), (new, path)], pool.map(functools.partial(findings, path=path), [old, new])))
-            except (SpecError, z3.Z3Exception):
-                pass                                  # said by `compare`
+        try:
+            KEPT.update(zip([(old, path), (new, path)], spread('checking both versions', functools.partial(findings, path=path), [old, new])))
+        except (SpecError, z3.Z3Exception):
+            pass                                      # said by `compare`
     code, lines = compare(old, new, path)
     print(f'same: {names}')
     for t in lines:

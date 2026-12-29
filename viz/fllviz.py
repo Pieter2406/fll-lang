@@ -16,7 +16,8 @@ import argparse, glob, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'checker'))
-import fllc  # noqa: E402
+import fllc
+from explorer import shown  # noqa: E402
 
 DEFAULT_GLOBS = ['examples/*.fll', 'self/fll.fll']
 
@@ -56,7 +57,7 @@ def model(path):
     """the raw material for one spec: its source, fllc's findings (judge verdicts merged), verdicts, examples.
     The page reads the spec itself (fll-parse.js), so a .fll file opened in the browser looks the same."""
     raw = open(path).read()
-    rel = os.path.relpath(path, ROOT)
+    rel = shown(path)
     out = {'path': rel, 'source': raw}
     try:
         spec = fllc.check_text(raw, path=path)
@@ -80,12 +81,13 @@ def model(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('specs', nargs='*')
-    ap.add_argument('-o', '--out', default=os.path.join(HERE, 'fll-visualizer.html'))
+    ap.add_argument('-o', '--out', help='the page to write; without it: next to where you stand, or viz/fll-visualizer.html when no spec is named')
     ap.add_argument('--json', help='also write the data as JSON to this path')
     ap.add_argument('--home', help='link shown as "What is FLL?" (e.g. ../ on the website)')
     a = ap.parse_args()
     paths = [os.path.abspath(p) for p in a.specs] or \
         [p for g in DEFAULT_GLOBS for p in sorted(glob.glob(os.path.join(ROOT, g)))]
+    a.out = a.out or ('fll-visualizer.html' if a.specs else os.path.join(HERE, 'fll-visualizer.html'))
     data = []
     for p in paths:
         m = model(p)

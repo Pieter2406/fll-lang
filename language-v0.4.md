@@ -1,7 +1,7 @@
 # FLL v0.4
 
 FLL is controlled English that is formal where a checker can prove it, and plain text (axioms) where only an LLM
-can judge it. Its own rules are written in FLL: [self/fll.fll](self/fll.fll) (the checker proves 561 properties of it).
+can judge it. Its own rules are written in FLL: [self/fll.fll](self/fll.fll) (the checker proves 630 properties of it).
 
 ## 1. Five ideas
 1. A spec says **what must hold** in one **bounded context**, not the steps to get there: the behaviour that people and other

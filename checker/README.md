@@ -2,6 +2,11 @@
 
 **Changing the code?** [`MAP.md`](MAP.md) says which files to open for which change, and which tests to run.
 
+- **The `fll` command** (`pip install .` in the folder above) finds each of these: `fll check` is `fllc.py`, `fll view` and `fll map` are in `../viz/`, `fll play` and
+  `fll pack` in `../apptest/`, and the others have the name of their file. `fll` lists them, `fll <command> --help` says more. Tests: `python3 test_cli.py`.
+- **Tools that take long say so.** After 10 seconds, and then every 20, one line on the error output tells how far it is. `story.py` and `gaps.py` take
+  `--minutes N`: they stop looking after that time and say what was not tried. Nothing that was not tried is ever called proved
+  or tested. Tests: `python3 test_patience.py`.
 - `python3 grammar.py spec.fll story.fli` says whether a file is written as FLL at all: every mistake with its line, its place and what could
   stand there. The syntax is one file, `../grammar/fll.grammar`, that this program follows; `../grammar/grammar.js` does the same in a browser.
   `--rule Condition "b.due < today"` tries one piece, `--tree` shows how a file is read, `--spec` gives a story the words of its spec. `fllc.py`,
@@ -266,6 +271,8 @@ says twice (`fllc.py`) and of the name for a thing that a step makes (`../loop/c
 
 ## The tests of a story
 
+To play them on an app in any language: [`apptest/`](../apptest/README.md).
+
 `story.py … -o DIR` writes `DIR/story.json` (what to build again, and why) and `DIR/tests.json`: situations as plain data, so
 a test in any programming language can play them. One test:
 
@@ -377,6 +384,19 @@ test_loop.py` plays the tests on code that an AI wrote from the spec alone.
 Limits: only one file at a time (a spec that `uses` this one is not looked at); the tests cover commands, not queries; a query is
 compared as text, so it is built again when anything its words speak of changed; promises and axioms are for a person; and `keep`
 is about what can come up under the new spec: data stored before the story that breaks a new guarantee must be brought in line first.
+
+## Owners
+
+A story may change everything, except what a rule of rank `mandatory` or `integrity` (or an invariant of those) says: the rule itself, the words it leans on, and the
+settings it reads. For that `increments.py apply` and `revert` ask who does it (`--by`), and that must be an owner:
+
+```
+✗ X-2 changes "is presentable", which I1 leans on (invariant or mandatory): only an owner (olga) may apply it
+```
+
+The owners stand in a file `fll-owners.txt`, one name on a line, in the folder of the spec or one above it, up to the top of the repository. Without that file
+nobody is an owner, and such a change waits. `--owners anna,bo` names them for one run. The tool believes the name that it is given, so let the
+place where you keep the code guard that file and the specs (on GitHub: a `CODEOWNERS` file and a protected branch).
 
 ## Everything in one command
 

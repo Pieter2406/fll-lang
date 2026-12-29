@@ -69,9 +69,18 @@ def report(path, spec):
 
 
 def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
     path = sys.argv[1]
-    with open(path, encoding='utf-8') as f:
-        text = f.read()
+    try:
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        print(f'ERROR {path} cannot be read: {getattr(e, "strerror", None) or "it is no text"}')
+        return 1
+    if re.search(r'^\s*increment\b', re.sub(r'(?m)^\s*#.*$', '', text)):
+        print(f'ERROR {path} is a story, not a spec: story.py, gaps.py and unsaid.py take it behind its spec (app.fll {os.path.basename(path)})')
+        return 1
     wrong = grammar.check(text)                                # is it FLL at all? (grammar/fll.grammar)
     if wrong:
         print(f'fllc: {path}')

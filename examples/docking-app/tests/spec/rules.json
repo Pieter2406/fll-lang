@@ -1,0 +1,66 @@
+{
+ "spec": "21be020e26e1",
+ "stories": [],
+ "rules": {
+  "D1": {
+   "is": "tested",
+   "text": "then create Dock id with length [D1]"
+  },
+  "L1": {
+   "is": "tested",
+   "text": "requires stay.status is docked else not_docked [L1]"
+  },
+  "L2": {
+   "is": "tested",
+   "text": "then stay.status becomes left [L2]"
+  },
+  "R1": {
+   "is": "tested",
+   "text": "requires ship.length ≤ dock.length else too_long [R1]"
+  },
+  "R2": {
+   "is": "tested",
+   "text": "refuses ship.cargo is explosives as explosives [R2 mandatory]"
+  },
+  "R3": {
+   "is": "tested",
+   "text": "requires no docked Stay s: s has same dock and s.slot overlaps slot else dock_taken [R3 integrity]"
+  },
+  "R4": {
+   "is": "tested",
+   "text": "requires minute(slot.start) ≥ open_from unless M1 else closed [R4 business]"
+  },
+  "R5": {
+   "is": "tested",
+   "text": "requires slot.end > slot.start else no_time [R5]"
+  },
+  "R6": {
+   "is": "tested",
+   "text": "then create Stay id with dock, ship, slot, status docked [R6]"
+  },
+  "M1": {
+   "is": "tested",
+   "text": "then when ship.cargo is medicine, emits medics.called(id) [M1 mandatory]"
+  },
+  "V1": {
+   "is": "tested",
+   "text": "requires stay.ship.length ≤ dock.length else too_long [V1]"
+  },
+  "V2": {
+   "is": "tested",
+   "text": "requires no docked Stay s: s ≠ stay and s has same dock and s.slot overlaps stay.slot else dock_taken [V2 integrity]"
+  },
+  "V3": {
+   "is": "tested",
+   "text": "requires stay.status is docked else not_docked [V3]"
+  },
+  "V4": {
+   "is": "tested",
+   "text": "then stay.dock becomes dock [V4]"
+  },
+  "S1": {
+   "is": "tested",
+   "text": "then create Ship id with length, cargo [S1]"
+  }
+ }
+}

@@ -6,6 +6,7 @@ too little. This shows a person, before anything is built, what the story does i
   python3 checker/gaps.py --from old.fll new.fll                  the spec before and after
   … story.fli --others DIR     a story over several spec files: DIR holds the other files as their part of the story leaves them
   --all shows every case (else the first 8), --json gives them as data
+  --minutes 10 stops looking for cases after so long, and says so. A large story can take an hour
 
 For every command that is new or behaves differently:
 - `does`: a few cases, first the ones in which it did something else before the story; `refused`: a case of every new refusal;
@@ -17,9 +18,10 @@ And cases with more commands, where a story most often forgets something:
   or what it makes of a field is neither what was there nor what the first one made of it.
 - `back`: a command that undoes another one no longer does when something else came in between.
 Nothing here is an error. Who knows what is wanted (or what the product does) says of each case: right, or not."""
-import json, multiprocessing, os, sys
+import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import increments, story as st
+from core import patience
 from fllc import SpecError
 from core.texts import says
 from overlooked.sequences import Sequences
@@ -38,12 +40,12 @@ class Gaps(Sequences):
         pairs = self.pairs()
         global GAPS
         GAPS = self                                            # (the workers are forks: they have it already)
-        with multiprocessing.get_context('fork').Pool(min(4, os.cpu_count() or 1)) as pool:
-            answers = pool.map(play, [('after', p) for p in pairs], chunksize=1)
-            undoes = [p for p, (_, u, _) in zip(pairs, answers) if u]
-            jobs = [(x, v, z) for x, z in undoes for v in self.b.commands if v not in (x, z) and self.now[v][1] & (self.now[z][0] | self.now[z][1])]
-            self.each = pool.map(play, [('plain', c) for c in self.touched], chunksize=1)
-            thirds = pool.map(play, [('back', j) for j in jobs], chunksize=1)
+        at = lambda what, kind, jobs: patience.spread(what, play, [(kind, j) for j in jobs], how='fork')
+        self.each = at('playing each command by itself', 'plain', self.touched)          # first: this is what a person needs most
+        answers = at('playing one command after another', 'after', pairs)
+        undoes = [p for p, (_, u, _) in zip(pairs, answers) if u]
+        jobs = [(x, v, z) for x, z in undoes for v in self.b.commands if v not in (x, z) and self.now[v][1] & (self.now[z][0] | self.now[z][1])]
+        thirds = at('playing three commands in a row', 'back', jobs)
         self.unseen = [p for p, (_, _, n) in zip(pairs, answers) if not n]
         found = gathered([(p[0], a[0]) for p, a in zip(pairs, answers)] + [(j[1], t) for j, t in zip(jobs, thirds)])
         out = [(0, 0, q) for q in self.along() + self.alone()]
@@ -135,7 +137,7 @@ def show(g, cases, every):
 def main():
     flags = {f for f in ('--all', '--json') if f in sys.argv}
     try:
-        old, new, path, _ = st.versions([a for a in sys.argv[1:] if a not in flags])
+        old, new, path, _ = st.versions(patience.taken([a for a in sys.argv[1:] if a not in flags]))
     except (OSError, UnicodeDecodeError, increments.IncError, SpecError) as e:
         sys.exit(f'✗ {e}')
     except (IndexError, ValueError):
@@ -146,9 +148,11 @@ def main():
     except SpecError as e:
         sys.exit(f'✗ {e}')
     if '--json' in flags:
-        print(json.dumps({'commands': g.each, 'cases': cases, 'not_tried': g.unseen}, indent=1, ensure_ascii=False))
+        print(json.dumps({'commands': g.each, 'cases': cases, 'not_tried': g.unseen, **({'time_was_up': True} if patience.over() else {})}, indent=1, ensure_ascii=False))
         return
     show(g, cases, '--all' in flags)
+    if patience.over():
+        print('\nThe time was up before everything was played: a case that is not shown here may still be there.')
 
 
 if __name__ == '__main__':

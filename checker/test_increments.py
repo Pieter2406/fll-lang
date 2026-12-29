@@ -109,6 +109,176 @@ class Applying(unittest.TestCase):
         self.assertFalse(I.may_apply(TEXT, inc('ROOM-14'), 'anna', ['olga'])[0])
         self.assertTrue(I.may_apply(TEXT, inc('ROOM-14'), 'olga', ['olga'])[0])
         self.assertTrue(I.may_apply(TEXT, inc('ROOM-13'), 'anna', ['olga'])[0])
+        self.assertIn('nobody is one', I.may_apply(TEXT, inc('ROOM-14'), 'anna', [])[1])
+
+    def test_who_is_an_owner(self):
+        """named, or in the first fll-owners.txt from the spec upwards, and never one outside the repository"""
+        with tempfile.TemporaryDirectory() as d:
+            deep = os.path.join(d, 'repo', 'specs')
+            os.makedirs(os.path.join(d, 'repo', '.git'))
+            os.makedirs(deep)
+            spec, put = os.path.join(deep, 'a.fll'), lambda folder, text: open(os.path.join(folder, 'fll-owners.txt'), 'w').write(text)
+            put(d, 'stranger')
+            self.assertEqual(I.owners_of(spec), [])
+            put(os.path.join(d, 'repo'), '# the team\nanna\n\nbo   # since May\n')
+            self.assertEqual(I.owners_of(spec), ['anna', 'bo'])
+            put(deep, 'cas')
+            self.assertEqual(I.owners_of(spec), ['cas'])
+            self.assertEqual(I.owners_of(spec, 'dan, eve'), ['dan', 'eve'])
+
+
+LEAN = """context Lean
+glossary
+  Clerk: a person who may close a Box.
+    p is a Clerk means p in clerks
+  Box: a box.
+    left count, done yes/no, state open | shut
+    b is tidy means b.left = 0
+    b is ready means b is tidy and b.done
+    b is loud means b.left > 9
+    room(b Box) means 5 - b.left
+    fits(b Box) gives yes/no
+  Care: a Box is closed with both hands.
+settings
+  clerks [ann]
+commands
+  add(new Box id)
+    then create Box id with left = 0, done = yes, state open   [A1]
+  close(known box)
+    requires actor is a Clerk else no_clerk                    [C1 mandatory]
+    refuses box is loud as loud                                [C2]
+    requires fits(box) else no_fit                             [C3 integrity]
+    then box.state becomes shut                                [C4]
+invariants
+  I1 mandatory every shut Box b: b is ready
+  I2 integrity every Box b: room(b) > 0
+promises
+  P1 mandatory eventually every tidy Box is shut
+axioms
+  X1 mandatory Nobody closes a box in haste about Care
+"""
+
+
+class WordsOfStrongRules(unittest.TestCase):
+    """a mandatory rule says as much as its words do: who changes what one means changes the rule"""
+    def leaning(self, body):
+        return dict(I.weakened(LEAN, make(body)))
+
+    def reword(self, old, new, term='Box'):
+        return self.leaning(f'  remove meaning from {term}: {old}\n  add meaning to {term}: {new}')
+
+    def test_a_word_of_an_invariant(self):
+        self.assertEqual(self.reword('b is ready means b is tidy and b.done', 'b is ready means b.done'),
+                         {'"is ready"': ['I1'], '"is tidy"': ['I1']})      # it no longer leans on tidy either
+
+    def test_a_word_behind_a_word(self):
+        self.assertEqual(self.reword('b is tidy means b.left = 0', 'b is tidy means b.left < 3'), {'"is tidy"': ['I1', 'P1']})
+
+    def test_a_function_and_a_role(self):
+        self.assertEqual(self.reword('room(b Box) means 5 - b.left', 'room(b Box) means 9 - b.left'), {'room(…)': ['I2']})
+        self.assertEqual(self.reword('p is a Clerk means p in clerks', 'p is a Clerk means p is known', 'Clerk'),
+                         {'"is a Clerk"': ['C1'], 'setting clerks': ['C1']})      # nor does it look at the list now
+
+    def test_what_only_its_definition_says(self):
+        self.assertEqual(self.leaning('  set Box.definition to "a box or a bag.", was "a box."'), {'fits(…)': ['C3']})
+        self.assertEqual(self.leaning('  set Care.definition to "a Box is closed.", was "a Box is closed with both hands."'), {'Care': ['X1']})
+
+    def test_a_word_of_a_lower_rule_is_free(self):
+        inc_ = make('  remove meaning from Box: b is loud means b.left > 9\n  add meaning to Box: b is loud means b.left > 7')
+        self.assertEqual(I.weakened(LEAN, inc_), [])
+        self.assertTrue(I.may_apply(LEAN, inc_, 'anna', ['olga'])[0])
+
+    def test_a_new_word_or_field_is_free(self):
+        self.assertTrue(I.may_apply(LEAN, make('  add meaning to Box: b is full means b.left > 4\n  add field to Box: note optional text'),
+                                    'anna', ['olga'])[0])
+
+    def test_only_an_owner(self):
+        inc_ = make('  remove meaning from Box: b is tidy means b.left = 0\n  add meaning to Box: b is tidy means b.left < 3')
+        ok, why = I.may_apply(LEAN, inc_, 'anna', ['olga'])
+        self.assertFalse(ok)
+        self.assertIn('"is tidy", which I1, P1 lean on', why)
+        self.assertTrue(I.may_apply(LEAN, inc_, 'olga', ['olga'])[0])
+
+    def test_the_command_refuses_it_also_when_it_is_taken_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            spec, fli, out = (os.path.join(d, n) for n in ('lean.fll', 'T.fli', 'after.fll'))
+            open(spec, 'w').write(LEAN)
+            open(fli, 'w').write('increment T-1 for story "Less tidy"\n  remove meaning from Box: b is tidy means b.left = 0\n'
+                                 '  add meaning to Box: b is tidy means b.left < 3\n')
+            run = lambda *a: subprocess.run([sys.executable, os.path.join(HERE, 'increments.py'), *a, '--owners', 'olga'], capture_output=True, text=True)
+            got = run('apply', spec, fli, '-o', out)
+            self.assertEqual((got.returncode, os.path.exists(out)), (1, False), got.stdout)
+            self.assertEqual(run('apply', spec, fli, '-o', out, '--by', 'olga').returncode, 0)
+            self.assertEqual(run('revert', out, fli).returncode, 1)
+            self.assertEqual(run('revert', out, fli, '--by', 'olga').returncode, 0)
+            self.assertEqual(sorted(open(out).read().split()), sorted(LEAN.split()))   # (a meaning comes back as the last one)
+
+    def test_a_setting(self):
+        """another default, for each way in which a rule of these ranks reads a setting"""
+        t = """context Set
+glossary
+  Clerk: a person who may fill a Box.
+    p is a Clerk means p in clerks
+  Box: a box.
+    left count, size count, gone yes/no, at moment
+    b is full means b.left ≥ most
+    b is fine means b is not full
+settings
+  clerks [ann], most 9, floor 1, start 2, wait 30, low 5, names 6, eager 7, care 8
+commands
+  add(new Box id, names)
+    refuses names < 1 or names > 20 as odd                                       [A1 mandatory]
+    then create Box id with left = 0, size = start, gone = no, at = now          [A2 integrity]
+    undone by drop(box = new Box) within wait minutes, leaving Box b with b.gone  [A3 mandatory]
+  drop(known box)
+    then box.gone becomes yes                                                    [D1]
+  fill(known box, n count)
+    requires actor is a Clerk else no_clerk                                      [F1 mandatory]
+    refuses n > low as much                                                      [F2]
+    then box.left becomes n                                                      [F3]
+invariants
+  I1 mandatory every Box b: b is fine
+  I2 integrity every Box b: b.size ≥ floor
+  I3 mandatory no Box floor: floor.left > 99
+promises
+  P1 mandatory eventually every Box has less than eager
+axioms
+  X1 mandatory Nobody fills in haste about care
+"""
+        new = {'clerks': '[ann, bob]', 'wait': '45'}
+        old = dict(re.findall(r'(\w+) (\[\w+\]|\d+)', re.search(r'settings\n(.*)', t).group(1)))
+        want = {'clerks': ['F1'], 'most': ['I1'], 'floor': ['I2'], 'start': ['A2'], 'wait': ['A3'], 'eager': ['P1'], 'care': ['X1'],
+                'low': [], 'names': []}                         # a rule of a lower rank; an input that is called so
+        self.assertEqual(set(old), set(want))
+        for n, ids in want.items():
+            inc_ = make(f'  set setting.{n} to {new.get(n, "3")}, was {old[n]}')
+            self.assertEqual(dict(I.weakened(t, inc_)), {f'setting {n}': ids} if ids else {}, n)
+        self.assertIn('T changes setting most, which I1 leans on', I.may_apply(t, make('  set setting.most to 99, was 9'), 'anna', ['olga'])[1])
+
+    def test_a_shared_rule_and_an_undo(self):
+        """a word in a rule that commands share, and one behind `leaving`"""
+        t = """context Two
+glossary
+  Item: a thing on a list.
+    gone yes/no, count count
+    i is finished means i.gone
+    i is many means i.count > 3
+commands
+  add(new Item id)
+    then create Item id with gone = no, count = 0                        [A1]
+    undone by drop(item = new Item), leaving Item i with i is finished       [A2 mandatory]
+  drop(known item)
+    then item.gone becomes yes                                           [D1]
+  grow(known item)
+    then item.count becomes item.count + 1                               [G1]
+  drop, grow
+    refuses item is many as many                                         [S1 integrity]
+"""
+        for old, new, want in (('i is finished means i.gone', 'i is finished means i.count < 9', {'"is finished"': ['A2']}),
+                               ('i is many means i.count > 3', 'i is many means i.count > 4', {'"is many"': ['S1']})):
+            inc_ = make(f'  remove meaning from Item: {old}\n  add meaning to Item: {new}')
+            self.assertEqual(dict(I.weakened(t, inc_)), want)
+
 
 class Commuting(unittest.TestCase):
     def check(self, a, b):
