@@ -12,8 +12,9 @@ It writes nothing and ends with 1 when
 - the app does something else than the spec, for a reason that FOLDER/known.json does not name under "differences";
 - a rule that is new or changed is not shown by a test, and known.json does not name it under "gaps". An old gap may stay; when its rule changes it may not.
 What stands in known.json says why, in words that a person can judge. What is no longer so is taken out here.
+The tests it made are kept for the next run (in the folder for temporary files), so what stopped it is mended and tried again in a minute.
 """
-import gzip, hashlib, json, os, re, shutil, sys
+import gzip, hashlib, json, os, re, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'checker')]
 import fuller, gate, places, play, shown
@@ -51,13 +52,40 @@ def rule_name(r):
     return f'by of {r["command"]}' if r['rule'] == 'by' else r['rule']
 
 
-def tests_now(text, kept, adapter, every):
-    """({command: what its tests are made of}, the tests, the commands that got new ones)"""
-    built = [c for c in fllc.Spec(text).commands if c in adapter.hello['commands']]
+def makers():
+    """the text of all that makes tests: other tools, other tests"""
+    checker = os.path.join(HERE, '..', 'checker')
+    files = sorted(os.path.join(d, f) for top in (HERE, checker) for d, _, fs in os.walk(top) for f in fs if f.endswith('.py') and not f.startswith('test_') and f != 'pack.py')
+    return ''.join(open(f, encoding='utf-8').read() for f in files)
+
+
+def made_before(now, fresh, command):
+    """{command: the file that holds its new tests, or will}: a run that stopped has made them already"""
+    tools = makers()
+    return {c: os.path.join(tempfile.gettempdir(), f'fll-tests-{hashlib.sha256(json.dumps([tools, now[c], c, command]).encode()).hexdigest()[:24]}.json') for c in fresh}
+
+
+def tests_now(text, kept, command, commands, every):
+    """({command: what its tests are made of}, the tests that stay, the new ones)"""
+    built = [c for c in fllc.Spec(text).commands if c in commands]
     now = {c: made_of(text, c) for c in built}
     fresh = [c for c in built if every or kept['made_of'].get(c) != now[c]]
     print(f'{len(built)} commands to play, new tests for {len(fresh)}: {", ".join(fresh) or "none"}', flush=True)
-    made = [t for _, ts, _ in tests_for([(text, None, c) for c in fresh]) for t in ts] if fresh else []
+    files = made_before(now, fresh, command)
+    missing = [c for c in fresh if every or not os.path.exists(files[c])]
+    if len(missing) < len(fresh):
+        print(f'{len(fresh) - len(missing)} of them were made in a run before this one', flush=True)
+    made = [t for _, ts, _ in tests_for([(text, None, c) for c in missing]) for t in ts] if missing else []
+    made += fuller.of(text, made, command) if made else []
+    made += places.kept(text, made, command) if made else []
+    for c in missing:
+        with open(files[c] + f'.{os.getpid()}', 'w', encoding='utf-8') as f:
+            json.dump([t for t in made if t['when']['command'] == c], f)
+        os.replace(f.name, files[c])
+    made = []
+    for c in fresh:
+        with open(files[c], encoding='utf-8') as f:
+            made += json.load(f)
     old = [t for t in kept['tests'] if t['when']['command'] in now and t['when']['command'] not in fresh]
     return now, old, made
 
@@ -95,9 +123,7 @@ def main():
         adapter = play.Adapter(command)
     except play.Broken as e:
         sys.exit(f'✗ the tests could not be played: {e}')
-    now, old, made = tests_now(text, kept, adapter, every)
-    made += fuller.of(text, made, command) if made else []
-    made += places.kept(text, made, command)
+    now, old, made = tests_now(text, kept, command, adapter.hello['commands'], every)
     tests = sorted(old + made, key=lambda t: t['when']['command'])
     played = play.play(tests, adapter)
     adapter.close()

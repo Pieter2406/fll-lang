@@ -4,13 +4,13 @@ import z3
 import reader
 from reader import SpecError
 from core.expr import Expr
-from core.undone import Undone
+from core.reached import Reached
 from core.values import V
 
 
-class Checker(Undone):
+class Checker(Reached):
     """everything that is checked about one spec. The layers it stands on, each only using the ones before it: Commands, Effects,
-    Facts, Counterexamples, Proofs, Undone (core/)"""
+    Facts, Counterexamples, Proofs, Undone, Reached (core/)"""
     def run(self):
         """checks all there is to check. What it finds stands in spec.findings"""
         s = self.s

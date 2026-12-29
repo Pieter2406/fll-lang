@@ -94,6 +94,9 @@
   proved or not; the tests of the two commands hold the build to what each of them does.) Tests:
   `python3 test_undone.py`, which also plays both commands by plain calculation in made-up worlds, on a library spec and on copies with a
   mistake in it (`python3 test_undone.py 40`: more copies).
+- **Can every command really happen?** `fllc.py` starts where nothing exists, follows what the commands make and set, and warns about a command whose turn never
+  comes (P9, `core/reached.py`). It looks at which things there can be and at each choice, yes/no field and optional field apart, so it is certain when it
+  speaks and can stay silent. Tests: `python3 test_reached.py`, which also plays made-up apps step by step without the solver (`python3 test_reached.py 500`: more).
 - Soundness tests: `python3 test_sound.py` (the start P0, counts N0, one meaning per effect P7, nothing skipped).
 - A second reading of FLL: `reference.py` works out by plain calculation which reject rules apply in one concrete situation, and the state
   after an accepted command;

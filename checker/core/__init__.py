@@ -15,6 +15,7 @@
   counterexample   a case told in the words of the spec
   proofs           P0 to P7
   undone           P8: an undo puts everything back (`undone by …`), one command after the other
+  reached          P9: a command that can never happen, starting from nothing
   checker          the checks on names, and the order of it all
 
 New syntax does not start here: grammar/fll.grammar says what may be written, ../reader.py what it means.

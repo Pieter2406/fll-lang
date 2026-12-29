@@ -44,6 +44,7 @@ otherwise, and when a test cannot be played any more. The adapter lives in the a
 
 Run `pack.py` again when the spec changed: only the commands that changed get new tests. It writes nothing when a rule that is new or changed is not shown by a
 test. Gaps that were there at the first run may stay until their rule changes. What may be otherwise or without proof stands in `known.json`, each with why.
+A run that stopped keeps the tests it made, so after you mended what it named the next run takes a minute.
 `pack.py` keeps up to three of the other places of each test with it, so the release check plays those too, without the checker.
 
 In a pipeline it is one step, next to the app's own tests:

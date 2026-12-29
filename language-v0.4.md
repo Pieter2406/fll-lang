@@ -231,6 +231,7 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
 | P5 | a reason is never only ever reported together with another (redundant rule) |
 | P7 | every effect has one meaning: a thing made under a name does not exist yet (`new <Thing> id`), and a field is set on a thing that is there (`when x.parent is not none, x.parent.n becomes …`) |
 | P8 | a command that stands behind `undone by` is not refused right after, and puts everything back as it was, but for what stands behind `leaving` |
+| P9 | (warning) a command that can never happen: starting where nothing exists, no command ever makes the things or sets the values it needs. Certain when it is said; that nothing is said proves nothing. A kind that no command here makes is taken as given |
 | SY | the file is written as [grammar/fll.grammar](grammar/fll.grammar) says; where it is not, nothing else is checked. The checker has no other reader: what it works with is what that grammar read |
 | words, types | every name is a glossary term, field, input, setting or keyword; types fit |
 | L1, L2 | every context in `uses` has a file (in kernel/, or in the spec's folder or one near it), and every word taken from it is published there |

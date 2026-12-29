@@ -2,6 +2,11 @@
 
 The version is that of the tools. The notation is [v0.4](language-v0.4.md) and did not change: a spec that worked keeps working.
 
+**In the next version**
+- `fll check` warns about an action that can never happen, because nothing in the spec ever leads there (P9). Before, it said of such an action "can be accepted".
+- **FLL and its neighbours**: FLL next to other tools and research, what it took over and what it found. ([related.md](related.md))
+- `fll pack` keeps the tests it made when it stops, so after you mended what it named the next run takes a minute, not the whole time again.
+
 ## 0.5.0
 
 **New**

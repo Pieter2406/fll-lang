@@ -95,7 +95,7 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 | Read | For |
 |---|---|
 | [VISION.md](VISION.md) | what FLL is for, for whom, and how a change is judged |
-| [lessons.md](lessons.md) | what we learned: what to do, and what not |
+| [lessons.md](lessons.md), [related.md](related.md) | what we learned; FLL next to other tools and research, what it took over and gives back |
 | [CHANGELOG.md](CHANGELOG.md) | what changed, per version |
 | [language-v0.4.md](language-v0.4.md) | the whole language, and what the checker proves |
 | [increments-v0.2.md](increments-v0.2.md) | stories as changes to a spec |

@@ -10,6 +10,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | the second reading, by plain calculation | `reference.py` (on its own on purpose: take nothing from `core/`) | `test_reference.py`, `test_cross.py` |
 | what is proved of a spec, and how a finding is told | `core/`; the command itself is `fllc.py` | `test_case.py`, `test_sound.py`, `test_empty.py`, `test_totals.py`, `test_tree.py`, `test_robust.py`, `mutations.py` |
 | what an undo puts back (`undone by …`) | `core/undone.py` | `test_undone.py` (with a second reading of its own) |
+| what can never happen, starting from nothing | `core/reached.py` | `test_reached.py` (with a second reading of its own) |
 | words from another spec file, rule templates | `core/contexts.py`, `core/spec.py` | `test_words.py`, `test_templates.py` |
 | how a story changes a spec: applying, undoing, independence, toggles | `diffs/`, `increments.py` (the command) | `test_increments.py` |
 | whether two versions behave the same | `same.py` | `test_same.py` |

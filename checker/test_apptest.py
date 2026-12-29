@@ -338,7 +338,8 @@ class Gate(unittest.TestCase):
             return f.read()
 
     def pack(self):
-        r = subprocess.run([sys.executable, os.path.join(ROOT, 'apptest', 'pack.py'), self.spec, self.dir, '--', sys.executable, self.app], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'apptest', 'pack.py'), self.spec, self.dir, '--', sys.executable, self.app], capture_output=True, text=True,
+                           env={**os.environ, 'TMPDIR': self.dir})
         return r.returncode, r.stdout + r.stderr
 
     def gate(self, *more):
@@ -397,6 +398,10 @@ class Gate(unittest.TestCase):
         self.assertIn('new tests for 1: hide', said)
         self.assertIn('H4 of hide has no proof', said)
         self.assertEqual(self.gate()[0], 0)                    # nothing was written: the old tests stand
+        code, said = self.pack()                               # and what it made is there for the next run
+        self.assertEqual(code, 1)
+        self.assertIn('1 of them were made in a run before this one', said)
+        self.assertIn('H4 of hide has no proof', said)
 
     def test_a_gap_stays_until_its_rule_changes(self):
         gap = lambda text, is_='no proof': ([{'rule': 'H1', 'command': 'hide', 'is': is_}], {'H1': text})
