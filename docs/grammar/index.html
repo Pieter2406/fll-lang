@@ -160,12 +160,12 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
 
 <script type="application/json" id="data">
 {"samples":[
- {"name":"A small spec","text":"context Library\n\nglossary\n  Book: something a Member can borrow.\n    title text, status in | out, due optional date\n  Member: a person who may borrow a Book.\n    since date\n\nsettings\n  loan_days 21\n\ncommands\n  add(new Book id, title) by Member\n    then create Book id with title, status in, due = none  [A1]\n\n  lend(known book) by Member\n    requires book.status is in else already_out            [R1]\n    then book.status becomes out;\n      book.due becomes today + loan_days                   [R2]\n\n  give_back(known book) by Member\n    refuses book.status is in as not_lent                  [B1]\n    then book.status becomes in; book.due becomes none     [B2]\n\ninvariants\n  I1 business every out Book b: b.due is not none\n"},
- {"name":"With five mistakes","text":"context Library\n\nglossary\n  Book: something a Member can borrow\n    title text, status in | out, due optional date\n  Member: a person who may borrow a Book.\n    since date\n\nsettings\n  loan_days = 21\n\ncommands\n  add(new Book id, title) by Member\n    then create Book id with title, status in, due = none\n\n  lend(known book) by Member\n    requires book.status is in or already_out              [R1]\n    then book.status becomes out;\n      book.due becomes today + loan_days                   [R2]\n\ninvariants\n  I1 every out Book b: b.due is not none\n"},
+ {"name":"A small spec","text":"context Library\n\nglossary\n  Book: something a Member can borrow.\n    title text, status in | out, due optional date\n  Member is a Person: someone who may borrow a Book.\n    since date\n\nsettings\n  loan_days 21\n\ncommands\n  add(new Book id, title) by Member\n    then create Book id with title, status in, due = none  [A1]\n\n  lend(known book) by Member\n    requires book.status is in else already_out            [R1]\n    then book.status becomes out;\n      book.due becomes today + loan_days                   [R2]\n\n  give_back(known book) by Member\n    refuses book.status is in as not_lent                  [B1]\n    then book.status becomes in; book.due becomes none     [B2]\n\ninvariants\n  I1 business every out Book b: b.due is not none\n"},
+ {"name":"With five mistakes","text":"context Library\n\nglossary\n  Book: something a Member can borrow\n    title text, status in | out, due optional date\n  Member is a Person: someone who may borrow a Book.\n    since date\n\nsettings\n  loan_days = 21\n\ncommands\n  add(new Book id, title) by Member\n    then create Book id with title, status in, due = none\n\n  lend(known book) by Member\n    requires book.status is in or already_out              [R1]\n    then book.status becomes out;\n      book.due becomes today + loan_days                   [R2]\n\ninvariants\n  I1 every out Book b: b.due is not none\n"},
  {"name":"A story","text":"increment LIB-4 for story \"Renew a book once\"\n  add field to Book: renewed yes/no\n  add command renew(known book) by Member\n      requires book.status is out else not_lent  [N1]\n      refuses book.renewed as already_renewed    [N2 business]\n      then book.due becomes book.due + loan_days; book.renewed becomes yes  [N3]\n  set A1.then to \"create Book id with title, status in, due = none, renewed = no\", was \"create Book id with title, status in, due = none\"\n  set setting.loan_days to 14, was 21\n"}],
 "steps":[
- {"id":"glossary","title":"The glossary: name your things","rules":["Entry"],"intro":"A term is a word with a capital, a colon and a definition that ends with a full stop. Under it stand its fields: a name and a type, with commas between them.",
-  "patterns":["[Term] : [definition] .","[field] [type] , [field] [type] …"],
+ {"id":"glossary","title":"The glossary: name your things","rules":["Entry"],"intro":"A term is a word with a capital, a colon and a definition that ends with a full stop. Under it stand its fields: a name and a type, with commas between them. Is it somebody who can give a command? Then write <code>is a Person</code> before the colon.",
+  "patterns":["[Term] : [definition] .","[Term] is a Person: [definition] .","[field] [type] , [field] [type] …"],
   "box":"Fields","label":"Write the fields of a term",
   "good":[["title text, pages count","text, count, number, money, percent, date, moment, period and yes/no are the plain types"],["status in | out","a choice: one of these words"],["owner Member, due optional date","a field can hold another thing, and optional means it may be empty"],["code text fixed","fixed: set when the thing is made, never changed"],["parent optional Part tree","tree: the thing this one is inside"]],
   "bad":["title: text","status in, out"],
@@ -215,7 +215,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
  {"id":"settings","title":"Settings, and words from another spec","rules":["Setting","UsesLine","Published"],"intro":"A setting is a name with its value, without an equals sign. Values are whole numbers, times, days or a list of people.",
   "patterns":["[name] [value] , [name] [value]"],
   "box":"SettingLine","label":"Write settings",
-  "good":[["loan_days 21, opens 09:00","a number and a time"],["year_end 12-31","month and day"],["desk [ann, bob]","a list of people, for actor in desk"]],
+  "good":[["loan_days 21, opens 09:00","a number and a time"],["year_end 12-31","month and day"],["desk [ann, bob]","a list of people, for actor in desk"],["where min_days ≤ max_days","how two settings relate, on a line of its own"]],
   "bad":["loan_days = 21","price 2.50"],
   "more":"A spec can take words from another one, and has to say which words others may use.",
   "table":[["uses","Kernel.Time, Kernel.Templates","the specs it builds on"],["uses","Company: Employee, Manager","these two words of Company"],["publishes","Book(title, status), Member","what others may use, and which fields they may read"]]},
@@ -304,7 +304,7 @@ function uncomment(raw) {
 function several(text) {
   const out = []; let sec = null;
   for (const raw of text.split('\n')) {
-    const line = uncomment(raw); let m;
+    const line = uncomment(raw).replace(/ +is +a +Person(?= *:)/, ''); let m;      // `Open guest is a Person: …`
     if (/^\S/.test(line)) sec = line.split(/\s/)[0];
     if (sec === 'glossary') { if ((m = line.match(/^ +([A-Z][A-Za-z]*(?: [A-Za-z]+)+):/))) out.push(m[1]); }
     else if (sec === 'uses' && line.includes(':')) {
@@ -543,7 +543,11 @@ Comma = "," ITEM?
 ## 3. The glossary: things, their fields, and words with a meaning
 
 Glossary = SECTION "glossary" (ITEM Entry)*
-Entry = Term ":" Definition (LINE EntryLine)*
+# e.g. Loan: a book that a Member has at home.
+# e.g. Member is a Person: someone who may borrow.
+Entry = Term Role? ":" Definition (LINE EntryLine)*
+# somebody who can give a command. Only this says so: the words of a definition never do
+Role "is a Person" = "is" "a" "Person"
 Definition "a definition that ends with a full stop" = /(?:(?:.*[^.\n])?\n›)*.*\.(?![^\n])/
 EntryLine = Meaning | Function | Origin | Fields
 # where a word comes from. The checker writes this line itself, when it writes the words of `uses` out in a spec
@@ -574,7 +578,10 @@ Builtin = /(count|sum|min|max|date|minute|weekday|empty)\(/
 
 Settings = SECTION "settings" SettingLine? (ITEM SettingLine)*
 # e.g. open_from 06:00, max_days 60, owners [ann, bob], year_end 12-31
-SettingLine = Setting ("," Setting)* ","?
+# e.g. where minimum ≤ maximum
+SettingLine = Relation | Setting ("," Setting)* ","?
+# what always holds between settings, whatever values they get. A line of its own
+Relation = "where" Condition
 Setting = SettingName SettingValue
 # a space between the name and its value, also before a list: owners [ann], not owners[ann]
 SettingName "the name of a setting, with a space behind it" = !Reserved /[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_\[])/
@@ -778,8 +785,9 @@ Retire = "retire" (Name "(" Name ")" "@" Name | Term | Id)
 # e.g. add value to Booking.status: no_show
 # e.g. add meaning to Booking: b is live means b.status is not cancelled
 # e.g. add setting max_open 4
+# e.g. add setting where min_open ≤ max_open
 # e.g. add to R7.when: actor is a Member
-# e.g. add term Manager: a Person who may approve long bookings.
+# e.g. add term Manager is a Person: someone who may approve long bookings.
 # e.g. add invariant I9 business every Room r: r.capacity ≥ 1
 # e.g. add published Member(name, blocked)
 # e.g. add published field to Member: card
@@ -791,7 +799,7 @@ Add = "add" ("rule" "to" Name ("," Name)* ":" Rule
            | "field" "to" Term ":" Field
            | "value" "to" Term "." FieldName ":" Word
            | "meaning" "to" Term ":" (Meaning | Function)
-           | "setting" Setting
+           | "setting" (Relation | Setting)
            | "published" "field" "to" Term ":" Name
            | "published" Published
            | "use" "of" ContextName (":" Term)?
@@ -803,7 +811,7 @@ Add = "add" ("rule" "to" Name ("," Name)* ":" Rule
 Remove = "remove" ("field" "from" Term ":" Field
                  | "value" "from" Term "." FieldName ":" Word
                  | "meaning" "from" Term ":" (Meaning | Function)
-                 | "setting" Setting
+                 | "setting" (Relation | Setting)
                  | "published" "field" "from" Term ":" Name
                  | "published" Published
                  | "use" "of" ContextName (":" Term)?

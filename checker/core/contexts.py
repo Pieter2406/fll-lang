@@ -109,7 +109,10 @@ def take(name, words, src, bad, note):
             if (w, l) not in lines:
                 note(f'{name}.{w} comes without "{re.split(" means | gives ", l["text"])[0]}": it speaks of something that is not taken or not published')
     said = ' '.join(l['text'] for _, l in lines)
-    return ([(w, [f'{w}: {terms[w]["def"]}', f'published by {name}'] + ([', '.join(f[2] for f in fields)] if fields else []),
+    for r in there.relations:                              # less is taken for granted then, so what is proved here still holds
+        if any(re.search(rf'\b{n}\b', said) and re.search(rf'\b{n}\b', r) for n, _ in there.settings):
+            note(f'{name}: `where {r}` does not come along: write it under `settings` in {name} only, no proof here counts on it')
+    return ([(w, [f'{w}{" is a Person" * terms[w]["person"]}: {terms[w]["def"]}', f'published by {name}'] + ([', '.join(f[2] for f in fields)] if fields else []),
               [l for l in terms[w]['says'] if (w, l) in lines]) for w, fields in got.items()],
             {n: v for n, v in there.settings if re.search(rf'\b{n}\b', said)})
 

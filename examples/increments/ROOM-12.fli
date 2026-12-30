@@ -1,3 +1,3 @@
-increment ROOM-12 for story "Long meetings need a manager", based on f704841c3e5c
+increment ROOM-12 for story "Long meetings need a manager", based on 7fae120571f5
   depends on ROOM-11
   add rule to book: refuses slot.end - slot.start > 180 and not actor is a Manager as needs_manager  [R20 business]

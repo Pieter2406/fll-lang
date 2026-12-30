@@ -1,5 +1,5 @@
 """One part of a term (a field, a value, a meaning) or one setting, added or taken away."""
-from .lines import IncError, _append, _cut, _drop, _indent, norm, setting_parts, strip_comment
+from .lines import IncError, _append, _cut, _drop, _indent, norm, relations, setting_parts, strip_comment
 from .terms import _checked, _set_type, field_named, spaced, term_body, term_fields, term_model, type_of, values_of
 from .increment import Op
 from .shared import _apply_published, _apply_use
@@ -33,6 +33,9 @@ def _setting(doc, op, add, say):
     if sec and strip_comment(sec[1].split('\n')[0]).strip():
         raise IncError(f'{say}: write the settings on lines of their own, under the word `settings`')
     it = sec[2][0] if sec and sec[2] else None
+    if op.value.startswith('where ') and op.field == op.value:
+        _relation(sec, it, op, add, say)
+        return
     parts = setting_parts(it) if it else []
     mine = next((p for p in parts if p.text.split()[0] == op.field), None)
     if add:
@@ -40,6 +43,8 @@ def _setting(doc, op, add, say):
             raise IncError(f'{say}: it already exists ({norm(mine.text)})')
         if parts:
             _append(it, parts, op.value)
+        elif it:
+            it['lines'].insert(0, ' ' * it['indent'] + op.value)
         else:
             sec[2].append({'indent': 2, 'lines': ['  ' + op.value], 'key': 'settings'})
         return
@@ -48,13 +53,30 @@ def _setting(doc, op, add, say):
     if norm(mine.text) != op.value:
         raise IncError(f'{say}: it is "{norm(mine.text)}", not "{op.value}" (written against another spec)')
     _drop(it, parts, mine)
-    if len(parts) == 1:                                    # the last one: the section goes, not what stands around it
+    if len(parts) == 1 and not relations(it):                                    # the last one: the section goes, not what stands around it
         left, at = ([] if sec[1].strip() == '' else [sec[1].strip('\n')]) + it['lines'], doc.sections.index(sec)
         if at and doc.sections[at - 1][2]:
             doc.sections[at - 1][2][-1]['lines'] += left
         else:
             doc.preamble += left
         doc.sections.pop(at)
+
+
+def _relation(sec, it, op, add, say):
+    """`where minimum ≤ maximum`, on a line of its own behind the settings"""
+    have = relations(it) if it else []
+    mine = next((i for i, r in have if r == norm(op.value)), None)
+    if add and mine is not None:
+        raise IncError(f'{say}: it already exists')
+    if add and not it:
+        raise IncError(f'{say}: this spec has no settings')
+    if not add and mine is None:
+        raise IncError(f'{say}: it does not exist')
+    if add:
+        last = max(i for i, l in enumerate(it['lines']) if strip_comment(l).strip())
+        it['lines'].insert(last + 1, ' ' * it['indent'] + op.value)
+    else:
+        _cut(it, (mine, 0), (mine, len(strip_comment(it['lines'][mine]))))
 
 
 def _meaning(doc, it, op, add):

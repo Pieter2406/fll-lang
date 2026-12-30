@@ -11,7 +11,7 @@ HOUSE = """context House
 publishes Owner, Contact(name, code)
 
 glossary
-  Owner: a Person listed in setting owners.   # the household
+  Owner is a Person: someone listed in setting owners.   # the household
     p is an Owner means p in owners
   Contact: somebody we know,
     of the house.

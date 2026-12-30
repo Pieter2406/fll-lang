@@ -1,4 +1,4 @@
-increment ROOM-4 for story "Move a booking to another time", based on 63ca7b9effd1
+increment ROOM-4 for story "Move a booking to another time", based on 427e22d844ee
   add command move(known booking, slot) by Admin, Member
       requires actor = booking.user if actor is a Member else forbidden                    [R40]
       requires booking.status is active else not_active                                    [R41 integrity]

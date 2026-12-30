@@ -188,7 +188,7 @@ fllc: self/fll.fll (context FLL)
   ✓ [P3] N0.Statement.rank is kept by add_statement (proved; relies on S1)
   ✓ [P3] I1 is kept by add_statement (proved; relies on S1)
   ✓ [P3] I2 is kept by add_statement (proved; relies on no rule (the effects alone keep it))
-  ✓ [P3] I3 is kept by add_statement (proved; relies on Unique(Statement)@add_statement, S5)
+  ✓ [P3] I3 is kept by add_statement (proved; relies on S5, Unique(Statement)@add_statement)
   ✓ [P3] I4 is kept by add_statement (proved; relies on S4)
   ✓ [P3] I5 is kept by add_statement (proved; relies on S2)
   ✓ [P3] I6 is kept by add_statement (proved; relies on no rule (the effects alone keep it))
@@ -632,6 +632,8 @@ fllc: self/fll.fll (context FLL)
   ✓ [P3] I14 is kept by apply_increment (proved; relies on no rule (the effects alone keep it))
   ✓ [P3] I15 is kept by apply_increment (proved; relies on no rule (the effects alone keep it))
   ✓ [J1] F2 judged satisfied by claude-sonnet-5-5 (cites I1, S8)
+  · [S8] may be left out, because the field of that name is optional: add_statement(command, unless, increment, replaces), retire_in(increment). Must it be sent? Write its kind behind it, like `due date`
   · [M1] 33 of 70 reject rules are relied on by a proof; the others are only tested by examples
   · [Q1] P1 (promise): to be model-checked by Quint (not in this checker version)
-  = 630 proved, 0 errors, 3 warnings, 2 notes
+  not proved: 5 statements in plain words
+  = 630 proved, 0 errors, 3 warnings, 3 notes

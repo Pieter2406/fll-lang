@@ -48,7 +48,7 @@ class Index:
         for kind, name, body, line, _ in parts(text):
             add(kind, fllc.one_word(name) if kind == 'word' else name, rank.get(name), body, line)
         own = increments.Doc(text).section('settings')
-        have = {p.split()[0] for i in (own[2] if own else []) for p in fllc.split_top(increments.item_text(i)) if p.strip()}
+        have = {p.text.split()[0] for i in (own[2] if own else []) for p in increments.setting_parts(i)}
         for n in [*s.settings, *sorted(s.list_settings)]:
             if n in have:
                 v = s.settings.get(n)

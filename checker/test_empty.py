@@ -13,7 +13,7 @@ settings
 
 glossary
   Person: a person.
-  Boss: a Person who signs.
+  Boss is a Person: someone who signs.
     since date
   Doc: a paper; it may have an owner, a folder and a day.
     owner optional Person, checked optional Person, folder optional Folder, day optional date, until optional date,

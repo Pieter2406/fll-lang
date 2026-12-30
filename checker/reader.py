@@ -268,8 +268,9 @@ class Reading:
 
     def entry(self, n):
         """a word of the glossary: its definition, its fields, and the lines that say what a word or function means"""
-        e = {'name': self.text(n.kids[0]), 'def': self.text(n.kids[1]), 'fields': [], 'says': [], 'from': None}
-        for line in n.kids[2:]:
+        name, *role, says = [k for k in n.kids if k.rule != 'EntryLine']
+        e = {'name': self.text(name), 'person': bool(role), 'def': self.text(says), 'fields': [], 'says': [], 'from': None}
+        for line in [k for k in n.kids if k.rule == 'EntryLine']:
             k = line.kids[0]
             if k.rule == 'Fields':
                 e['fields'] += [(self.text(f.kids[0]), self.type(f.kids[1]), self.text(f)) for f in k.kids if f.rule == 'Field']
@@ -342,7 +343,8 @@ class Reading:
         if what == 'rule':
             return {'do': do, 'what': what, 'to': [self.text(x) for x in k[:-1]], 'node': last}
         if what == 'setting':
-            return {'do': do, 'what': what, 'target': 'settings', 'field': self.text(last.kids[0]), 'value': self.text(last)}
+            return {'do': do, 'what': what, 'target': 'settings', 'field': self.text(last if last.rule == 'Relation' else last.kids[0]),
+                    'value': self.text(last)}
         if what in ('field', 'value', 'meaning'):
             field = self.text(last.kids[0]) if what == 'field' else self.text(k[1]) if what == 'value' else None
             if what == 'meaning':
@@ -408,7 +410,7 @@ class File:
         tree, s, self.wrong = grammar.parse(text, names)
         self.readable = tree is not None
         self.sections = []                              # their names, in order
-        self.context, self.uses, self.publishes, self.entries, self.settings = None, [], {}, [], []
+        self.context, self.uses, self.publishes, self.entries, self.settings, self.relations = None, [], {}, [], [], []
         self.commands, self.queries, self.templates = [], [], []
         self.statements = {'invariants': [], 'promises': [], 'axioms': [], 'obligations': []}
         r = Reading(s, sorted(set(names) | set(grammar.several(text)), key=len, reverse=True))
@@ -431,7 +433,9 @@ class File:
             elif sec == 'glossary':
                 self.entries += [r.entry(k) for k in kids]
             elif sec == 'settings':
-                self.settings += [(r.text(x.kids[0]), r.text(x.kids[1])) for line in kids for x in line.kids]
+                said = [x for line in kids for x in line.kids]
+                self.settings += [(r.text(x.kids[0]), r.text(x.kids[1])) for x in said if x.rule == 'Setting']
+                self.relations += [r.plain(x.kids[0]) for x in said if x.rule == 'Relation']
             elif sec == 'commands':
                 self.commands += [r.command(k) for k in kids]
             elif sec in self.statements:

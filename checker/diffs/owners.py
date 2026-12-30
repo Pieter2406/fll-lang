@@ -79,7 +79,9 @@ def defaults(spec, names):
 
 
 def said(w, ns, settings):
-    out = defaults(w.spec, settings | w.settings_through(ns))
+    names = settings | w.settings_through(ns)
+    out = defaults(w.spec, names)
+    out.update({f'`where {r}`': r for r in w.spec.relations if w.settings(fllc.reader.cond(r)) & names})
     for m in (w.spec.says[n] for n in w.through(ns)):
         name = f'{m["function"]}(…)' if 'function' in m else f'"is {m["word"]}"'
         how = m.get('how', 'means')                             # one that only `gives` is told by the definition of its term

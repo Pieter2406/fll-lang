@@ -10,9 +10,9 @@ OLD = """context Test.Shelf
 uses Kernel.Person
 
 glossary
-  Member: a Person listed in setting people.
+  Member is a Person: someone listed in setting people.
     p is a Member means p in people
-  Keeper: a Person listed in setting keepers.
+  Keeper is a Person: someone listed in setting keepers.
     p is a Keeper means p in keepers
   Note: a note on the shelf.
     title text, pages count, due optional date, kind plain | urgent, done yes/no
@@ -377,9 +377,9 @@ LOOK = """context Test.Look
 uses Kernel.Person
 
 glossary
-  Member: a Person listed in setting people.
+  Member is a Person: someone listed in setting people.
     p is a Member means p in people
-  Keeper: a Person who holds a shelf.
+  Keeper is a Person: someone who holds a shelf.
     p is a Keeper means some Shelf s: s.holder = p
   Shelf: a place for notes.
     name text, open yes/no, keeper optional text, part optional Shelf tree, free period, holder optional Person
@@ -916,7 +916,7 @@ class Again(unittest.TestCase):
 
     def test_who_may_do_it(self):
         """the line that says who may make one is not asked again; a refusal that reads who does it beside a stored thing is"""
-        spec, ck = self.variant(('  Room: a room.\n', '  Owner: a Person who has a room.\n    p is an Owner means some Room r: r.owner = p\n  Room: a room.\n'),
+        spec, ck = self.variant(('  Room: a room.\n', '  Owner is a Person: someone who has a room.\n    p is an Owner means some Room r: r.owner = p\n  Room: a room.\n'),
                                 (SEATS, SEATS + ', owner optional Person'), ('day date, seats count)\n', 'day date, seats count) by Owner\n'))
         self.assertIn('owner', unsaid.read(spec, ck, 'book')['things']['Room'])              # the rule that says who may book reads a room
         self.assertEqual(unsaid.since(spec, ck, 'fix'), self.since('fix'))
@@ -1084,9 +1084,9 @@ LOANS = """context Test.Loans
 uses Kernel.Person
 
 glossary
-  Member: a Person listed in setting people.
+  Member is a Person: someone listed in setting people.
     p is a Member means p in people
-  Friend: a Person who may take more.
+  Friend is a Person: someone who may take more.
     p is a Friend means p in friends and not p in people
   Book: a book.
     title text, away yes/no
@@ -1254,7 +1254,7 @@ uses Kernel.Person
 publishes Librarian, Card(nr)
 
 glossary
-  Librarian: a Person listed in setting desk.
+  Librarian is a Person: someone listed in setting desk.
     p is a Librarian means p in desk
   Card: a card.
     nr count, stopped yes/no

@@ -151,6 +151,8 @@ class Pair:
         for n in sorted(set(x) | set(y)):
             if squeeze(x.get(n, '')) != squeeze(y.get(n, '')):
                 self.bad.append(f'setting {n} is {y.get(n, "gone")}, was {x.get(n, "not there")}')
+        x, y = ({squeeze(r) for r in s.relations} for s in (a, b))
+        self.bad += [f'`where {r}` is only in the {"old" if r in x else "new"} version' for r in sorted(x ^ y)]
         gives = lambda s: {n: (tuple(d['params']), squeeze(d['body'])) for n, d in s.funcs.items() if d['how'] == 'gives'}
         x, y = gives(a), gives(b)
         for n in sorted(set(x) | set(y)):

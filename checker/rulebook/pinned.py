@@ -10,10 +10,9 @@ def limits(s, text):
     got = increments.Doc(text).section('settings')
     out = {}
     for it in got[2] if got else []:
-        for p in fllc.split_top(increments.item_text(it)):
-            if p.strip():
-                name, *value = p.split(None, 1)
-                out[name] = value[0].strip() if value else ''
+        for p in increments.setting_parts(it):
+            name, value = p.text.split(None, 1)
+            out[name] = increments.norm(value)
     return out
 
 

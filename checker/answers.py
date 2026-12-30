@@ -51,6 +51,16 @@ def block(text):
     return out
 
 
+def state(answer):
+    low = answer.lower()
+    return 'open' if low in ('', 'open') else 'assumed' if low.startswith('assumed') else 'answered'
+
+
+def states(text):
+    """how each question of a spec stands: open, assumed or answered"""
+    return [state((line.split(' | ') + [''])[1].strip('| ')) for _, line in block(text)]
+
+
 def statements(spec):
     """{name: what it says} of all that an answer can point to; `asks`: the ones a person should have been asked about"""
     names, asks = {}, {}
@@ -95,16 +105,16 @@ def answers(old, new, text, path=None):
             wrong.append(f'Q{n} has {len(parts)} parts, not three (the question | the answer | where)')
             continue
         ask, answer, where = parts + [''] * (3 - len(parts))
-        state = 'open' if answer.lower() in ('', 'open') else 'assumed' if answer.lower().startswith('assumed') else 'answered'
+        how = state(answer)
         places = [w for w in re.split(r'[,\s]+', where) if w]
         for w in places:
             if w not in names and w not in gone:
                 wrong.append(f'Q{n} points to {w}, and the spec has no such thing')
-        if state != 'open':
+        if how != 'open':
             used.update(places)
             if not places:
                 wrong.append(f'Q{n} has an answer that no statement says: give it one (a rule, a setting, a word, or else an axiom)')
-        out.append({'q': n, 'question': ask, 'answer': answer, 'state': state, 'where': places})
+        out.append({'q': n, 'question': ask, 'answer': answer, 'state': how, 'where': places})
     if not out:
         wrong.append('there is no Answers block with a question in it')
     if seen and (missing := sorted(set(range(1, max(seen) + 1)) - seen)):

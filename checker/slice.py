@@ -58,7 +58,7 @@ def part(text, cmds, path=None, also=()):
     out['queries'] = [it['key'] for it in items('queries')]
     out['promises'] = [it['key'] for it in items('promises')]
     whole = ' '.join(kept.texts) + ' ' + ' '.join(said(it) for s in ('glossary', 'axioms', 'commands', 'rules') for it in items(s))
-    out['settings'] = cut_settings(items('settings'), set(WORDS.findall(whole)))
+    out['settings'] = cut_settings(items('settings'), tied(items('settings'), set(WORDS.findall(whole))))
     empty = {'publishes', 'queries', 'promises', 'possible', 'obligations'}
     doc.sections[:] = [s for s in doc.sections if s[1] is None or s[2] and s[0] not in empty or s[0] in ('uses', 'context')]
     out = {k: v for k, v in out.items() if v}
@@ -175,6 +175,14 @@ def cut_glossary(its, kept):
     return gone
 
 
+def tied(its, names):
+    """these names, and the settings that a line `where …` ties to them"""
+    ties = [set(WORDS.findall(r)) for it in its for _, r in increments.relations(it)]
+    while more := [t for t in ties if t & names and not t <= names]:
+        names = names.union(*more)
+    return names
+
+
 def cut_settings(its, names):
     """the settings with one of these names; gives the names of the others"""
     gone = []
@@ -182,7 +190,8 @@ def cut_settings(its, names):
         parts = increments.setting_parts(it)
         gone = [p.text.split()[0] for p in parts if p.text.split()[0] not in names] + gone
         left = [p.text for p in parts if p.text.split()[0] in names]
-        it['lines'] = [' ' * it['indent'] + ', '.join(left), '']
+        ties = [r for _, r in increments.relations(it) if not set(gone) & set(WORDS.findall(r))]
+        it['lines'] = [' ' * it['indent'] + ', '.join(left), *(' ' * it['indent'] + r for r in ties), '']
         if not left:
             its.remove(it)
     return gone
@@ -201,6 +210,7 @@ class Beside(story.Story):
     """the whole spec and a part of it. That a field of a thing points to something that exists (I0) is no loss when the thing
     itself is not in the part: with none of those things about it holds, so every situation of the part is one of the whole."""
     def leans(self, reads):
+        self.loose = [r for r in self.loose if set(WORDS.findall(r)) & set(self.b.settings)]      # settings that are not in the part tie nothing there
         gone = lambda i: (m := re.match(r'I0\.(\w+)\.', i)) and m.group(1) not in self.b.terms
         return [i for i in super().leans(reads) if not gone(i)]
 

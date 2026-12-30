@@ -19,7 +19,7 @@ increment ROOM-12 for story "Long meetings need a manager", based on 3f9a1c…
   set R7.rank to integrity, was business
   set R11.when to "attendees > room.capacity + 2", was "attendees > room.capacity"
   retire R9
-  add term Manager: a Person who may approve long bookings.
+  add term Manager is a Person: someone who may approve long bookings.
 ```
 
 Operations:
@@ -33,6 +33,7 @@ Operations:
 | `add value to <Term>.<field>: <value>` | the field is a list of values without this one | `remove value from <Term>.<field>: <value>` |
 | `add meaning to <Term>: <x> is <word> means …` (or a function) | the term has no such meaning | `remove meaning from <Term>: …` |
 | `add setting <name> <value>` | no such setting | `remove setting <name> <value>` |
+| `add setting where <condition>` (how settings relate) | no such line | `remove setting where <condition>` |
 | `add use of <Context>: <Word>`, `add use of <Context>` | this spec does not take that word from that context (or does not name the context on its own) | `remove use of …` |
 | `add published <Term>(<field>, …)` | `<Term>` is a term of this glossary with those fields, and not published yet | `remove published <Term>(<field>, …)` |
 | `add published field to <Term>: <field>` | `<Term>` is published, without this field of it | `remove published field from <Term>: <field>` |

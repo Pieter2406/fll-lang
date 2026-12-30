@@ -13,9 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OLD = '''context Shelf
 
 glossary
-  Admin: a Person listed in setting admins.
+  Admin is a Person: someone listed in setting admins.
     p is an Admin means p in admins
-  Member: a Person who is not an Admin.
+  Member is a Person: someone who is not an Admin.
     p is a Member means not (p in admins)
 
   Shelf: a place with a number of things on it.
@@ -236,7 +236,7 @@ check('a command for some people is not said to be for anybody', not any('anybod
 LEAD = OLD.replace('settings\n', """  Team: people with one lead.
     lead Person fixed
 
-  Lead: a Person who leads a Team.
+  Lead is a Person: someone who leads a Team.
     p is a Lead means some Team t: t.lead = p
 
 settings
@@ -621,9 +621,9 @@ CLUB = '''context Club
 uses Kernel.Person
 
 glossary
-  Member: a Person who may borrow.
+  Member is a Person: someone who may borrow.
     name text
-  Guest: a Person who only looks.
+  Guest is a Person: someone who only looks.
     nick text
   Slip: a slip.
     nr count

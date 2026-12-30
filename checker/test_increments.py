@@ -129,7 +129,7 @@ class Applying(unittest.TestCase):
 
 LEAN = """context Lean
 glossary
-  Clerk: a person who may close a Box.
+  Clerk is a Person: someone who may close a Box.
     p is a Clerk means p in clerks
   Box: a box.
     left count, done yes/no, state open | shut
@@ -217,7 +217,7 @@ class WordsOfStrongRules(unittest.TestCase):
         """another default, for each way in which a rule of these ranks reads a setting"""
         t = """context Set
 glossary
-  Clerk: a person who may fill a Box.
+  Clerk is a Person: someone who may fill a Box.
     p is a Clerk means p in clerks
   Box: a box.
     left count, size count, gone yes/no, at moment
@@ -784,7 +784,7 @@ HOUSE = """context House
 publishes Owner
 
 glossary
-  Owner: a Person listed in setting owners.
+  Owner is a Person: someone listed in setting owners.
     p is an Owner means p in owners
   Contact: somebody we know.
     name text, code text fixed, archived yes/no
@@ -1077,12 +1077,12 @@ class WordsBetweenFiles(unittest.TestCase):
         self.assertIn('nowhere: no such folder', str(e.exception))
         p = os.path.join(tmp, 'members.fll')                  # before the story the words come from the file as it was
         with open(p) as f:
-            later = f.read().replace('a Person listed in setting librarians.', 'a Person at the desk, listed in setting librarians.')
+            later = f.read().replace('someone listed in setting librarians.', 'someone at the desk, listed in setting librarians.')
         with open(p, 'w') as f:
             f.write(later)
         old, new, _, _ = story.versions(args + ['--others', tmp])
-        self.assertIn('Librarian: a Person listed in setting librarians.', old)
-        self.assertIn('Librarian: a Person at the desk, listed in setting librarians.', new)
+        self.assertIn('Librarian is a Person: someone listed in setting librarians.', old)
+        self.assertIn('Librarian is a Person: someone at the desk, listed in setting librarians.', new)
 
     def test_who_builds_is_told_that_a_taken_word_is_read_and_not_kept(self):
         import story

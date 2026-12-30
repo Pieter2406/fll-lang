@@ -12,9 +12,9 @@ NOTES = """context Test.Notes
 uses Kernel.Person
 
 glossary
-  Member: a Person listed in setting people.
+  Member is a Person: someone listed in setting people.
     p is a Member means p in people
-  Writer: a Person who writes notes, with a pen.
+  Writer is a Person: someone who writes notes, with a pen.
     pen text
   Note: a note; an urgent one is not written twice.
     kind plain | urgent, title optional text, writer optional Writer
@@ -37,7 +37,7 @@ SHELF = """context Test.Shelf
 uses Kernel.Person
 
 glossary
-  Member: a Person listed in setting people.
+  Member is a Person: someone listed in setting people.
     p is a Member means p in people
   Box: a box on the shelf, open or not, with how often it was labelled.
     open yes/no, n count, tag text, free period, day optional date, kind plain | fancy
@@ -94,11 +94,11 @@ DESK = """context Test.Desk
 uses Kernel.Person
 
 glossary
-  Member: a Person who may borrow.
+  Member is a Person: someone who may borrow.
     name text
-  Guest: a Person who only looks.
+  Guest is a Person: someone who only looks.
     from_who text
-  Clerk: a Person listed in setting people.
+  Clerk is a Person: someone listed in setting people.
     p is a Clerk means p in people
   Book: a book.
     n count
@@ -585,7 +585,7 @@ WORDS = """context Test.Words
 uses Kernel.Person
 
 glossary
-  Member: a Person listed in setting people.
+  Member is a Person: someone listed in setting people.
     p is a Member means p in people
   Item: a thing on a list.
     text text, tag text, nick text, twin optional Item

@@ -1,2 +1,2 @@
-increment ROOM-17 for story "Admins may book as long as they like", based on f704841c3e5c
+increment ROOM-17 for story "Admins may book as long as they like", based on 7fae120571f5
   add to R7.when: actor is a Member

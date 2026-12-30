@@ -90,6 +90,14 @@ def tests_now(text, kept, command, commands, every):
     return now, old, made
 
 
+def lost(rules, texts, kept):
+    """the tests from before of each command with a rule that they showed, that says the same still, and that no new test shows: finding tests is
+    a search, and another word in the spec sends it another way. They are played like all others, so one that is no longer true stops the run"""
+    was = lambda n: kept['rules'].get(n) or {}
+    of = {r['command'] for r in rules if r['is'] not in PROVEN and was(rule_name(r)).get('is') in PROVEN and was(rule_name(r))['text'] == texts.get(rule_name(r), '')}
+    return [t if t['id'].startswith('before-') else {**t, 'id': 'before-' + t['id']} for t in kept['tests'] if t['when']['command'] in of]
+
+
 def open_ends(rules, texts, kept, known):
     """[a rule without proof that may not be left so], and the gaps that stay: {rule: why}"""
     out, gaps = [], {}
@@ -126,9 +134,16 @@ def main():
     now, old, made = tests_now(text, kept, command, adapter.hello['commands'], every)
     tests = sorted(old + made, key=lambda t: t['when']['command'])
     played = play.play(tests, adapter)
+    show = lambda played: shown.of(ours[0], [p for p in played if not p[0].get('place')], adapter.hello['reasons'] == 'one', adapter.words)
+    rules, texts = show(played), {r['id']: r['text'] for r in fllc.Spec(text).rules}
+    again = [t for t in lost(rules, texts, kept) if t['id'] not in {x['id'] for x in tests}]
+    if again:
+        print(f'{len(again)} tests from before stay beside the new ones: {", ".join(sorted({t["when"]["command"] for t in again}))}', flush=True)
+        tests, played = sorted(tests + again, key=lambda t: t['when']['command']), played + play.play(again, adapter)
+        of = {t['when']['command'] for t in again}
+        better = {(r['command'], r['rule']): r for r in show([p for p in played if p[0]['when']['command'] in of]) if r['command'] in of}
+        rules = [better.get((r['command'], r['rule']), r) for r in rules]
     adapter.close()
-    rules = shown.of(ours[0], [p for p in played if not p[0].get('place')], adapter.hello['reasons'] == 'one', adapter.words)
-    texts = {r['id']: r['text'] for r in fllc.Spec(text).rules}
     wrong = {gate.cause(t, said): t for t, how, said, *_ in played if how == 'otherwise'}
     stops = [f'{c}\n      test {t["id"]}: {t["about"]}' for c, t in wrong.items() if c not in known['differences']]
     ends, gaps = open_ends(rules, texts, kept, known)

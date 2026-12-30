@@ -136,7 +136,7 @@ function joinTerms(text) {
   const names = []; let ing = false;
   for (const line of text.split('\n')) {
     if (line.trim() && !line.startsWith(' ')) { ing = line.trim().split(/\s+/)[0] === 'glossary'; continue; }
-    const m = ing ? line.match(/^  ([A-Z][A-Za-z]*(?: [A-Za-z]+)+):/) : null;
+    const m = ing ? line.replace(/ +is +a +Person(?= *:)/, '').match(/^  ([A-Z][A-Za-z]*(?: [A-Za-z]+)+):/) : null;
     if (m) names.push(m[1]);
   }
   for (const n of names.slice().sort((a, b) => b.length - a.length))
@@ -170,10 +170,10 @@ function parse(source) {
   };
   // glossary
   for (const [txt, sub] of items(secs.glossary || [])) {
-    const m = txt.match(/^([A-Z][A-Za-z ]*?):\s*(.*)$/);
+    const m = txt.match(/^([A-Z][A-Za-z ]*?)( +is +a +Person)? *:\s*(.*)$/);
     if (!m) { f('error', 'G1', 'glossary entry without "Term: definition": ' + txt); continue; }
-    const name = m[1].trim(); let def = m[2];
-    const person = /^(a person|any other person|the employee|an employee)/.test(def.toLowerCase());
+    const name = m[1].trim(); let def = m[3];
+    const person = !!m[2] || name === 'Person';
     const fields = {}, lines = joinCont(sub);
     while (lines.length && !def.trimEnd().endsWith('.')) def += ' ' + lines.shift();
     let from = null;
@@ -190,7 +190,9 @@ function parse(source) {
   }
   if (!Object.keys(S.terms).length) f('error', 'G0', 'no glossary');
   // settings
-  const st = (secs.settings || []).map(l => l[1]).join(' ');
+  const RELATION = /^where\s+(?!\[|[\d:-]+\s*(,|$))/;                       // `where minimum ≤ maximum`: a line of its own
+  S.relations = (secs.settings || []).map(l => l[1]).filter(l => RELATION.test(l)).map(l => l.replace(/^where\s+/, ''));
+  const st = (secs.settings || []).map(l => l[1]).filter(l => !RELATION.test(l)).join(' ');
   for (const m of st.matchAll(/(\w+)\s+(\[[^\]]*\]|[\d:\-]+)/g)) {
     const [, n, v] = m;
     if (v.startsWith('[')) S.listSettings.add(n);
@@ -483,7 +485,7 @@ function sourceLines(text) {
     if (m && sec === 'rules') out[`${m[1]}(${m[2]})@${m[3]}`] = out[`${m[1]}(${m[2]})@${m[3]}`] || n;
     m = line.match(/^\s+(\w+)\(/);
     if (m && sec === 'commands') out['cmd:' + m[1]] = out['cmd:' + m[1]] || n;
-    m = line.match(/^  ([A-Z][A-Za-z ]*?):/);
+    m = line.match(/^  ([A-Z][A-Za-z ]*?)(?: +is +a +Person)? *:/);
     if (m && sec === 'glossary') out['term:' + m[1]] = out['term:' + m[1]] || n;
   });
   return out;
@@ -533,6 +535,7 @@ function model({path, source, linked, findings, report, verdicts, examples, inhe
     path, context: S.context, uses: S.uses, source, lines: sourceLines(source), checked,
     terms, settings: Object.entries(S.settings).map(([n, v]) => ({name: n, default: v.default, clock: v.clock}))
       .concat([...S.listSettings].sort().map(n => ({name: n, list: true}))),
+    relations: S.relations.map(U),
     commands: Object.entries(S.commands).map(([c, d]) => ({name: c, args: d.args.map(([a, t]) => ({name: a, type: [t ? U(t) : null, d.shapes[a]].filter(Boolean).join(' ') || null})), roles: d.roles.map(U)})),
     rules, invariants: simple(S.invariants), promises: simple(S.promises), axioms: simple(S.axioms).concat((inherited || []).map(x => Object.assign({}, x))), obligations: simple(S.obligations),
     queries: S.queries.map(U), findings: fs.map(x => Object.assign({}, x, {msg: U(x.msg)})), counts, verdicts: led, machines,

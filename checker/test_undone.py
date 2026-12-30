@@ -19,9 +19,9 @@ glossary
     name text, away yes/no, away_at optional moment, kind low | high
   Book: a book.
     title text, shelf optional Shelf, place optional count, gone yes/no, gone_at optional moment, kind low | high
-  Clerk: a person who works here.
+  Clerk is a Person: someone who works here.
     since date
-  Chief: a person who may more.
+  Chief is a Person: someone who may more.
     since date
 settings
   max_books 3, grace 10
@@ -199,9 +199,9 @@ glossary
     n count, m optional count, open yes/no, label text, note optional text, next optional Box, state in | out, at optional moment
   Tag: a tag on a box.
     box Box, n count
-  Owner: a person with a box.
+  Owner is a Person: someone with a box.
     box Box
-  Guest: a person who visits.
+  Guest is a Person: someone who visits.
     since date
 {more}{settings}commands
 {rules}"""
@@ -823,7 +823,7 @@ SHELF = """context Small
 glossary
   Box: a box.
     n count, open yes/no, kind low | high
-  Clerk: a person who works here.
+  Clerk is a Person: someone who works here.
     since date
 settings
   grace 10, limit 4
@@ -886,7 +886,7 @@ class TheOtherToolsAgain(unittest.TestCase):
             self.assertIn('I1 functional', text)
             self.assertEqual({k: v[0] for k, v in said(text)[0].items()}, {'U1': 'ok'})
         self.assertNotIn('I1 functional', slice.part(SHELF, ['shut'])[0])
-        far = SHELF.replace('  Clerk: a person', '  Row: a row.\n    n count\n  Clerk: a person').replace('or b.n < 5', 'or b.n < 5 or some Row r: r.n > 9').replace(
+        far = SHELF.replace('  Clerk is a Person', '  Row: a row.\n    n count\n  Clerk is a Person').replace('or b.n < 5', 'or b.n < 5 or some Row r: r.n > 9').replace(
             'invariants\n', 'invariants\n  I2 functional every Row r: r.n < 9\n')
         text, _, why = slice.fitting(far, ['shut', 'open'])                     # both speak of a kind of thing that is not in the part
         self.assertEqual((why, said(text)[0]['U1'][0]), ({'shut': [], 'open': []}, 'ok'))

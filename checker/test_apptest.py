@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """apptest/: the tests of a spec played on an app, whatever its language. An app in JavaScript (loop/rooms/product) and one in Python (here),
 each also with a mistake in it that must be seen; and the report says of a rule that it is tested only when that is so."""
-import copy, json, os, shutil, subprocess, sys, tempfile, unittest
+import copy, json, os, shutil, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -160,6 +160,70 @@ class Example(unittest.TestCase):
                 with open(os.path.join(app, 'desk.py'), 'w', encoding='utf-8') as f:
                     f.write(good.replace(right, wrong))
                 self.assertEqual(self.gate(app)[0], 1)
+
+
+class TwoLanguages(unittest.TestCase):
+    """examples/rooms-app: one app as a server in Go and in PHP, and one check for both, that only talks to it over HTTP"""
+    APP = os.path.join(ROOT, 'examples', 'rooms-app')
+    GO = {'case !o.isKeeper(who):': 'case false:',
+          '|| from.Weekday() == time.Sunday': '',
+          'to.Sub(from) > time.Duration(o.Rules.Longest)': 'to.Sub(from) >= time.Duration(o.Rules.Longest)',
+          'at(x.From).Before(to)': '!at(x.From).After(to)',
+          'x.By == who && at(x.To).After(now)': 'x.By == who',
+          'case b.Cancelled:': 'case false:',
+          'mine >= o.Rules.PerPerson': 'mine > o.Rules.PerPerson'}
+    PHP = {"max([0, ...array_column($this->data['bookings'], 'nr')])": "max(0, ...array_column($this->data['bookings'], 'nr'))",
+           "format('N') > 5": "format('N') > 6",
+           "->modify('midnight')": '',
+           "$b['room'] === $room['code'] && at": 'at',
+           "$sent['people'] > $room['seats']": "$sent['people'] >= $room['seats']",
+           'if ($i === false)': 'if (!$i)',
+           "<= $this->data['rules']['lateMinutes']": "< $this->data['rules']['lateMinutes']"}
+
+    def gate(self, language, mistake=('', '')):
+        """what the check says of the server in this language, with one mistake in it"""
+        if not shutil.which(language):
+            self.skipTest(f'no {language} here')
+        spec, name = os.path.join(self.APP, 'tests', 'spec'), {'go': 'main.go', 'php': 'index.php'}[language]
+        with tempfile.TemporaryDirectory() as d:
+            app = shutil.copytree(os.path.join(self.APP, language), os.path.join(d, 'app'))
+            with open(os.path.join(app, name), encoding='utf-8') as f:
+                good = f.read()
+            with open(os.path.join(app, name), 'w', encoding='utf-8') as f:
+                f.write(good.replace(*mistake, 1) if mistake[0] else good)
+            command = [os.path.join(d, 'server')] if language == 'go' else ['php', '-S', '127.0.0.1:{port}', os.path.join(app, name)]
+            if language == 'go':
+                subprocess.run(['go', 'build', '-o', command[0], '.'], cwd=app, check=True)
+            r = subprocess.run([sys.executable, os.path.join(spec, 'gate.py'), '--spec', os.path.join(ROOT, 'examples', 'room-booking.fll'), '--',
+                                sys.executable, os.path.join(spec, 'adapter.py'), *command], capture_output=True, text=True)
+        self.assertEqual(good.count(mistake[0]) if mistake[0] else 1, 1)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_both_keep_every_rule(self):
+        for language in ('go', 'php'):
+            with self.subTest(language):
+                code, said = self.gate(language)
+                self.assertEqual(code, 0, said)
+                self.assertIn(' 0 otherwise', said)
+
+    def test_the_check_is_the_newest(self):
+        with open(os.path.join(self.APP, 'tests', 'spec', 'rules.json'), encoding='utf-8') as f:
+            rules = json.load(f)['rules']
+        self.assertEqual({name for name, r in rules.items() if r['is'] != 'tested'}, {'by of book', 'by of cancel'})        # everybody may do these
+        for name in ('gate.py', 'play.py'):
+            with open(os.path.join(self.APP, 'tests', 'spec', name)) as a, open(os.path.join(ROOT, 'apptest', name)) as b:
+                self.assertEqual(a.read(), b.read(), f'{name} of the example is an old one: run pack.py')
+
+    def test_a_mistake_stops_the_release(self):
+        with open(os.path.join(self.APP, 'README.md'), encoding='utf-8') as f:
+            told = f.read().replace('\\|', '|')
+        for language, mistakes in (('go', self.GO), ('php', self.PHP)):
+            for right, wrong in mistakes.items():
+                with self.subTest(right):
+                    self.assertIn(f'| `{right}` | ' + (f'`{wrong}` |' if wrong else '(taken out) |'), told)
+                    code, said = self.gate(language, (right, wrong))
+                    self.assertEqual(code, 1, said)
+                    self.assertIn('otherwise', said)
 
 
 class Fuller(unittest.TestCase):
@@ -448,6 +512,41 @@ class Judging(unittest.TestCase):
         self.assertIsNone(self.judge(then, got)[0])
         self.assertIn('did not send', self.judge(then, {**got, 'events': []})[0])
         self.assertEqual(self.judge(then, {**got, 'events': {'unseen': 'x'}}), (None, ['what is sent']))
+
+    def many(self, n, **odd):
+        """a command that makes n things, each one pointing to the next, and what an app says that gave them names of its own, in another order"""
+        def things(name):
+            return {name(i): {'size': i % 3, 'next': {'ref': name(i + 1)} if i + 1 < n else None} for i in range(n)}
+        then = {'accepted': True, 'after': {'Room': things(lambda i: f'·{i}')}, 'new': [f'·{i}' for i in range(n)],
+                'events': [{'event': 'made', 'with': {'room': {'ref': '·4'}}}]}
+        have = things(lambda i: f'q{(i * 7 + 3) % n}')
+        have.update({f'q{(int(i) * 7 + 3) % n}': {**have[f'q{(int(i) * 7 + 3) % n}'], **f} for i, f in odd.items()})
+        return then, {'state': {'Room': {**self.GIVEN['Room'], **have}}, 'events': [{'event': 'made', 'with': {'room': {'ref': f'q{(4 * 7 + 3) % n}'}}}]}
+
+    def test_many_new_things(self):
+        """trying every order of 40 things would never end"""
+        start = time.time()
+        then, got = self.many(40)
+        self.assertIsNone(self.judge(then, got)[0])
+        self.assertIn('sent', self.judge(then, {**got, 'events': [{'event': 'made', 'with': {'room': {'ref': 'q0'}}}]})[0])
+        then, got = self.many(40, **{'5': {'size': 9}})
+        self.assertIn('size is 9, must be 2', self.judge(then, got)[0])
+        then, got = self.many(40, **{'5': {'next': None}})
+        self.assertIsNotNone(self.judge(then, got)[0])
+        self.assertLess(time.time() - start, 20)
+
+    def test_new_things_that_are_alike(self):
+        """only what is sent tells them apart"""
+        then = {'accepted': True, 'after': {'Room': {f'·{i}': {'size': 1} for i in range(12)}}, 'new': [f'·{i}' for i in range(12)], 'events': []}
+        got = {'state': {'Room': {**self.GIVEN['Room'], **{f'q{i}': {'size': 1} for i in range(12)}}}, 'events': []}
+        self.assertIsNone(self.judge(then, got)[0])
+        then['events'], got['events'] = ([{'event': 'made', 'with': {'room': {'ref': i}}}] for i in ('·2', 'q1'))
+        self.assertIsNone(self.judge(then, got)[0])
+        then['events'], got['events'] = ([{'event': 'made', 'with': {'room': {'ref': f'{s}{i}'}}} for i in range(12)] for s in ('·', 'q'))
+        self.assertIsNone(self.judge(then, {**got, 'events': got['events'][::-1]})[0])
+        start = time.time()
+        self.assertIn('sent', self.judge(then, {**got, 'events': got['events'][:11] + got['events'][:1]})[0])      # one is told twice, one never
+        self.assertLess(time.time() - start, 20)
 
 
 if __name__ == '__main__':

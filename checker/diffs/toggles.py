@@ -72,6 +72,8 @@ def guard_ops(doc, inc):
             _guard(found[2], found[0], lambda v: f'({on} and ({op.new})) or ({off} and ({v}))')
         elif op.kind in ('add_part', 'remove_part'):
             _guard_part(op, found, on, off)
+        elif op.kind == 'add_in' and op.value.startswith('where '):
+            raise Unguardable(f'add setting {op.value}')      # with the switch off, the settings need not keep to it
         elif op.kind == 'set' and op.field == 'definition' or op.kind == 'add_in':
             _apply_op(doc, op)                             # there with the switch off as well (see leaks)
         else:

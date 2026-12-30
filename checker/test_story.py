@@ -151,10 +151,10 @@ invariants
         self.assertEqual((got['room'], got['far']), ('keep', 'rebuild'))
 
     def test_a_function_of_someone(self):
-        old = change(SPEC, [('  Note: a line', '  Boss: a person who rules.\n    rank count\n    power(b Boss) gives count\n  Note: a line'),
+        old = change(SPEC, [('  Note: a line', '  Boss is a Person: someone who rules.\n    rank count\n    power(b Boss) gives count\n  Note: a line'),
                             ('keep(known shelf, clerk optional Clerk)', 'keep(known shelf, clerk optional Clerk, boss Boss)'),
                             ('    then shelf.keeper becomes clerk', '    requires power(boss) > 2 else weak  [C3]\n    then shelf.keeper becomes clerk')])
-        got, _ = self.do(old, change(old, [('a person who rules', 'someone who rules')]), tests=True)
+        got, _ = self.do(old, change(old, [('someone who rules', 'the one who rules')]), tests=True)
         self.assertEqual((got['keep'], got['room']), ('rebuild', 'keep'))       # and no crash
 
     def test_a_setting_inside_a_word(self):
@@ -1153,9 +1153,9 @@ commands
         spec = """context Loans
 
 glossary
-  Clerk: A person who works here.
+  Clerk is a Person: someone who works here.
     name text, active yes/no
-  Member: A person who may lend.
+  Member is a Person: someone who may lend.
     since count, name text, active yes/no
 
 commands

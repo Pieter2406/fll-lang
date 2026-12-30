@@ -390,9 +390,7 @@ class Model:
 
     # ---- types and state
     def person_keyed(self, T):
-        # stricter than fllc's 'person' test, which also matches "An Employee's request ..."
-        return T == 'Person' or (T in self.spec.terms and
-                                 re.match(r'(?i)(a|any other) person\b', self.spec.terms[T]['def'].strip()) is not None)
+        return T == 'Person' or T in self.spec.terms and self.spec.terms[T]['person']
 
     def keytype(self, T):
         return 'str' if self.person_keyed(T) else 'int'

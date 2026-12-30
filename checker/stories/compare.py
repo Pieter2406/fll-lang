@@ -163,6 +163,7 @@ class Story(same.Pair):
             if x.get(n) != y.get(n):
                 self.settings.add(n)
                 self.data.append(f'setting {n} is {y.get(n, "gone")}' + (f', was {x[n]}' if n in x else ' (new)'))
+        self.data += [f'`where {r}` is {"new" if r in b.relations else "gone"}' for r in dict.fromkeys(a.relations + b.relations) if (r in a.relations) != (r in b.relations)]
         gives = lambda s: {n: written(s, n) for n, d in s.funcs.items() if d['how'] == 'gives'}
         x, y = gives(a), gives(b)
         self.functions = {n for n in set(x) | set(y) if x.get(n) != y.get(n)}
@@ -176,6 +177,7 @@ class Story(same.Pair):
         self.always = self.B.base() + [p for _, p in new] + [c for *_, side in y for c in side] \
             + [d for j, d, _ in y if j['id'] not in self.unsure['new']]
         self.lost = []
+        self.loose = [r for r in self.a.relations if r not in self.b.relations and self.prove(self.B.base(), self.A.relation(r)) is not True]
         facts = self.A.base() + self.always + self.counts()
         proved = {i['id'] for i in self.a.invariants} - self.unsure['old']
         # code may lean on all the old spec says, also on what fllc could not prove. What the new spec says as well is still
@@ -203,6 +205,8 @@ class Story(same.Pair):
         """the guarantees that no longer hold, and that said something about what a command reads. They said nothing about it
         when all old guarantees still hold after the fields the command does not read get some fixed value: then every
         situation the command can see is one it could see before."""
+        if self.loose:                                          # the proofs beside this one still take it for granted
+            return [f'`where {r}`' for r in self.loose]
         near = self.near(reads)
         lost = [(i, fields) for i, fields in self.lost if fields & near]
         if not lost:
@@ -300,6 +304,7 @@ class Story(same.Pair):
                 why += [f'{f}(…) is not what it was' for f in sorted(self.functions) if f' {f.lower()} ' in text]
                 why += [f'{iid} no longer holds, and its code may lean on that' for iid, fields in self.lost
                         if fields & self.near({f for fs in self.reach for f in fs if f[0] in said})]
+                why += [f'`where {r}` no longer holds, and its code may lean on that' for r in self.loose]
                 ax = re.search(r'described by axiom (\w+)', y[n])
                 axiom = lambda s: next((i['text'] for i in s.axioms if ax and i['id'] == ax.group(1)), None)
                 if ax and axiom(self.a) != axiom(self.b):

@@ -12,7 +12,7 @@ from rulebook import briefs, pinned
 HOUSE = """context House
 publishes Clerk
 glossary
-  Clerk: a Person listed in setting clerks.
+  Clerk is a Person: someone listed in setting clerks.
     p is a Clerk means p in clerks
 settings
   clerks [ann]

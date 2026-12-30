@@ -127,7 +127,7 @@ class Commands:
         return e.cond(when), e.side
 
     def says_who(self, role):
-        return role in self.s.records or any(' '.join(ph) in (role.lower(), f'a {role.lower()}', f'an {role.lower()}')
+        return role in self.s.records and self.s.records[role]['person'] or any(' '.join(ph) in (role.lower(), f'a {role.lower()}', f'an {role.lower()}')
                                              for _, ph, _, _ in self.s.preds)
 
     def roles_rule(self, cmd):

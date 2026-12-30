@@ -121,7 +121,7 @@ class TheGrammar(unittest.TestCase):
         spec = {w for n, (_, x) in G.rules.items() if n not in story for w in literals(x) if w[0].isalpha()}
         doc = read(next(f for f in sorted(os.listdir(ROOT), reverse=True) if f.startswith('language-v')))
         table = re.search(r'## 3\..*?(?=\n## 4)', doc, re.S)[0]
-        told = set(re.findall(r'[a-z]+(?:/[a-z]+)?', table))
+        told = set(re.findall(r'[A-Za-z]+(?:/[a-z]+)?', table))
         told |= {w + 's' for w in re.findall(r'(\w+)\(s\)', table)}
         self.assertEqual({w for w in spec if w not in told}, set(), 'the grammar has words that section 3 of the language does not')
 

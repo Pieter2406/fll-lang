@@ -26,6 +26,7 @@ uses <Context>, …                                      # its behaviour obligat
 publishes <Term>, <Term>(<field>, …)                   # the words others may use, and the fields they may read
 glossary
   <Term>: <business definition, may wrap onto more lines, ends with a full stop>.
+  <Term> is a Person: <definition>.                     # somebody who can give a command; only these words say so
     <field> <type>, <field> optional <type>, <field> a | b | c
     <field> <type> fixed                              # set when the thing is made, and never changed after that
     <field> optional <Term> tree                      # what it is directly inside; gives "x is inside y"
@@ -35,6 +36,7 @@ glossary
     published by <Context>                            # written by the checker itself, where it writes a word of `uses` out
 settings
   <name> <default>, …                                 # proofs hold for every value; examples use the default
+  where <condition>                                   # how settings relate, e.g. where minimum ≤ maximum; a line of its own
 commands
   <command>(<input> [<type>], …) [by <Role>, …]        # an input's type is taken from the field or term of that name
     requires <condition> [if <condition>] [unless <id>] else <reason>    [<id> <rank>]
@@ -123,7 +125,7 @@ followed by plain lowercase words without commas, it is just part of the sentenc
 ## 3. All the keywords
 | Group | Words |
 |---|---|
-| Structure | context uses publishes published by glossary settings commands invariants promises axioms obligations queries new known apply |
+| Structure | context uses publishes published by glossary, `is a Person`, settings where commands invariants promises axioms obligations queries new known apply |
 | Ranks | technical functional business integrity mandatory |
 | Rules | requires refuses then if unless else as when create with becomes emits has same for every actor now today |
 | An undo | undone by, leaving, within … minutes, `new <Term>` (the thing that was made) |
@@ -152,7 +154,7 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
   Contact(name, code)`. Who needs it takes it by name, on a line of its own under `uses`: `Household: Owner, Contact`. The
   word then means here exactly what it means there: its definition, its published fields, the meanings (`x is … means`)
   that speak only of what came along, and the settings these need. What is left out is said (L6); a comment behind the
-  line may say what the word is used for here. A role (a term that is a Person) is published by its name alone.
+  line may say what the word is used for here. A role (`Manager is a Person: …`) is published by its name alone.
   A thing of another context is **read, never made or changed** here. Its owner can make or change one at any moment, and
   no command here sees that. So an invariant may not speak of every or some of them, and may read only fields that are
   `fixed`, through a thing of this context that holds one (`every Letter l: l.code = l.to.code`). A rule of a command may
@@ -173,7 +175,7 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
   also `is empty`. Emptiness carries on: a field of nothing is empty (`todo.after.owner` when `todo.after` is none) and
   so is anything computed with an empty value (`+ - × ÷ mod`, `min`, `max`, `a..b`, `date()`); in `sum of` an empty
   value adds nothing. To treat two empty values as the same, say so: `a = b or a is none and b is none`. An input
-  named after an optional field is optional too; `known <thing>` refuses it when it is not given.
+  named after an optional field is optional too (the checker names those, S8; write the kind behind the input to say otherwise); `known <thing>` refuses it when it is not given.
 - **Texts.** The same text between quotes is one value and two different texts differ: `name = "a" and name = "b"` is
   never true. `""` is the empty text.
 - **Numbers.** `÷` and `mod` are whole-number division and its rest, rounded down (7 ÷ 2 = 3); dividing by 0 gives a number
@@ -190,6 +192,13 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
   A command that changes many things at once (`for every …`) is followed in one direction: if none of them counts for
   more afterwards, the number does not go up (and the other way round); the exact number is then not known. Inside a count a name
   is given once: `count of (Button b: some Msg m: …)` under `every Msg m` is an error (which m?).
+- **Who is a person.** Only `Manager is a Person: someone who approves leave.` makes Manager somebody who can give a command. The words of a
+  definition never do: `Badge: a person can open a door with it.` is a thing. (Until 0.5 a definition that
+  began with "a person" did it.)
+- **How settings relate.** A proof holds for every number that a setting can have, also for a minimum of 5 with a maximum of 0. When that can
+  never be, say so under `settings`, on a line of its own: `where minimum ≤ maximum`. It may speak of settings that are a number, and of nothing
+  else, and the numbers in the spec must keep to it (S9). Every proof and every example then takes it for granted, so **the app has to
+  refuse a setting that breaks it**. Another spec that takes words from this one does not get the line, and is told so (L6).
 - **A definition sees no command.** The condition after `means` reads its own names, the settings, `now` and the
   state; never an input of the command whose rule uses it, also not one with the same name as a setting. With this a limit is proved like any invariant: the rule `refuses count of (…) ≥ max as full` keeps
   `count of (…) ≤ max`. When a proof fails, the checker looks for a case with 2 to 6 things of each kind in which the
@@ -242,6 +251,9 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
 | G4, G5 | a new thing gets every field; every status value can be reached |
 | G6 | a tree field is optional, of its own term, and the only one of that term |
 | Q2 | a query has the form `name(inputs) gives <result>`; where the result is written `every <Thing> x with <condition>`, the condition is read like a rule's (words and types). Other results are plain words: for the builder and the judge |
+| G8, W1 | who gives a command is a person, and `is a Person` says so |
+| S8 | (note) the inputs that may be left out only because a field of that name is optional |
+| S9 | a line `where …` speaks of settings that are a number and of nothing else, and their values in the spec keep to it |
 | G7, S1 | no two terms, fields, commands or inputs share a name, and no word of the glossary (`l is dear means …`, `fee(l Loan) gives …`) is said twice, also not under two terms |
 | examples | generated (one accepted, one per reason alone, one at the edge of every comparison, one per guarded effect, in a world of 3 things of each kind), approved by a person, re-checked on every change (`checker/examples.py`) |
 
@@ -276,7 +288,7 @@ proof nor a case, it says "not proved", never "the same".
 
 **What one story changes** (`checker/story.py`). A command can keep its code when it is proved to behave the same in every situation
 that can come up after the story, with these four on top: the fields it reads or sets are of the same type, what it makes got
-no new field, the functions it uses are the same, and no guarantee is gone that said anything about what it reads (code may lean on
+no new field, the functions it uses are the same, no line `where …` about the settings is gone, and no guarantee is gone that said anything about what it reads (code may lean on
 that). A guarantee says nothing about what a command reads when it can always be made true by giving the other fields a fixed value.
 In all other cases the command is built again. Ranks do not count: code has none.
 

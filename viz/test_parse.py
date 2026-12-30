@@ -15,7 +15,7 @@ const out = {};
 for (const f in texts) {
   try {
     const S = FLL.parse(texts[f]);
-    out[f] = {uses: S.uses, taken: Object.entries(S.terms).filter(([, d]) => d.from).map(([n, d]) => [n, d.from]), commands: Object.fromEntries(Object.entries(S.commands).map(([c, d]) => [c, [d.args, d.roles, d.shapes]])),
+    out[f] = {uses: S.uses, people: Object.entries(S.terms).filter(([, d]) => d.person).map(([n]) => n), relations: S.relations, taken: Object.entries(S.terms).filter(([, d]) => d.from).map(([n, d]) => [n, d.from]), commands: Object.fromEntries(Object.entries(S.commands).map(([c, d]) => [c, [d.args, d.roles, d.shapes]])),
       rules: S.rules.map(r => [r.cmd, r.id, r.rank, r.kind, r.reason || null, r.tmpl ? null : (r.cond || r.body || '').replace(/\\s+/g, ' ').trim(), r.unless || null]),
       undone: S.undone.map(r => [r.cmd, r.id, r.rank, r.by]),
       simple: ['invariants', 'promises', 'axioms', 'obligations'].map(k => S[k].map(x => [x.id, x.rank, x.text.replace(/\\s+/g, ' ').trim()]))};
@@ -34,7 +34,7 @@ def javascript(texts):
 def python(f):
     S = fllc.Spec(open(f).read(), f)
     sq = lambda s: ' '.join((s or '').split())
-    return {'uses': S.uses, 'taken': [[n, d['from']] for n, d in S.terms.items() if d.get('from')], 'commands': {c: [[list(a) for a in d['args']], d['roles'], {n: fllc.shape_words(w) for n, w in d['shapes'].items()}] for c, d in S.commands.items()},
+    return {'uses': S.uses, 'people': [n for n, d in S.terms.items() if d['person']], 'relations': S.relations, 'taken': [[n, d['from']] for n, d in S.terms.items() if d.get('from')], 'commands': {c: [[list(a) for a in d['args']], d['roles'], {n: fllc.shape_words(w) for n, w in d['shapes'].items()}] for c, d in S.commands.items()},
             'rules': [[r['cmd'], r['id'], r['rank'], r['kind'], r.get('reason'), None if r.get('tmpl') else sq(r.get('cond') or r.get('body')),
                        r.get('unless')] for r in S.rules],
             'undone': [[r['cmd'], r['id'], r['rank'], r['by']] for r in S.undone],
@@ -88,6 +88,31 @@ def old_is_refused():
         py = str(e)
     ok = py is not None and py == js and 'language-v0.4.md' in py
     print('the v0.3 notation is refused by both readers in the same words' if ok else f'OLD NOTATION: python says {py!r}, js says {js!r}')
+    return 0 if ok else 1
+
+
+OUTRIGHT = """context Said
+glossary
+  Night guard is a Person: someone at night.
+    since date
+  Badge: a person can open a door with it.
+    code text
+settings
+  minimum 5, maximum 30
+  where minimum ≤ maximum
+  step 2
+commands
+  add(new Badge id, code) by Night guard
+    then create Badge id with code [A1]
+"""
+
+
+def outright_is_read():
+    """who is a person, and how two settings relate, are read the same by both"""
+    js, S = javascript({'said': OUTRIGHT})['said'], fllc.Spec(OUTRIGHT)
+    py = [[n for n, d in S.terms.items() if d['person']], S.relations]
+    ok = [js.get('people'), js.get('relations')] == py == [['NightGuard'], ['minimum ≤ maximum']]
+    print('who is a person and how settings relate is read the same by both readers' if ok else f'SAID OUTRIGHT: python {py}, js {js}')
     return 0 if ok else 1
 
 
@@ -164,7 +189,7 @@ def undone_is_read():
 
 
 if __name__ == '__main__':
-    if not sys.argv[1:] and (old_is_refused() or sent_text_is_read() or undone_is_read()):
+    if not sys.argv[1:] and (old_is_refused() or sent_text_is_read() or undone_is_read() or outright_is_read()):
         sys.exit(1)
     files = sys.argv[1:] or [f for f in sorted(glob.glob(os.path.join(ROOT, '**', '*.fll'), recursive=True))
                              if os.sep + 'kernel' + os.sep not in f]

@@ -73,6 +73,7 @@ fllc: examples/leave.fll (context Leave)
   ✓ [P3] I3 is kept by close_year (proved; relies on no rule (the effects alone keep it))
   ✓ [P3] I4 is kept by close_year (proved; relies on no rule (the effects alone keep it))
   ✓ [P3] I5 is kept by close_year (proved; relies on no rule (the effects alone keep it))
+  · [S8] may be left out, because the field of that name is optional: add_employee(manager). Must it be sent? Write its kind behind it, like `due date`
   · [M1] 7 of 33 reject rules are relied on by a proof; the others are only tested by examples
   · [Q1] P1 (promise): to be model-checked by Quint (not in this checker version)
   · [A1] count of (…) and sum of … over (…) are numbers the checker does not add up: it knows how a command changes them, not what they are
@@ -83,4 +84,5 @@ fllc: examples/leave.fll (context Leave)
   · [A1] team_size() is an opaque glossary function: the checker knows nothing about its value (tested, not proved)
   · [A1] working_slots() is an opaque glossary function: the checker knows nothing about its value (tested, not proved)
   · [A1] year_of() is an opaque glossary function: the checker knows nothing about its value (tested, not proved)
-  = 68 proved, 0 errors, 6 warnings, 10 notes
+  not proved: 4 statements in plain words
+  = 68 proved, 0 errors, 6 warnings, 11 notes

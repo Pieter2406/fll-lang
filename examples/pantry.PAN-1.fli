@@ -1,4 +1,4 @@
-increment PAN-1 for story "A recipe remembers where it came from", based on d4fc1d013a0e
+increment PAN-1 for story "A recipe remembers where it came from", based on dbacdba0a3d4
   set Recipe.definition to "a dish that somebody can cook, for a number of people, with the book or person it came from; put away when nobody wants it now.", was "a dish that somebody can cook, for a number of people; put away when nobody wants it now."
   add field to Recipe: origin optional text
   set add_recipe.inputs to "new Recipe id, people, origin", was "new Recipe id, people"

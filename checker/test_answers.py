@@ -19,7 +19,7 @@ uses Kernel.Person, Kernel.Templates
 
 # a comment that is no question
 glossary
-  Member: a Person who lives here.
+  Member is a Person: someone who lives here.
     p is a Member means p in home
   Book: one book of the shelf.
     title text

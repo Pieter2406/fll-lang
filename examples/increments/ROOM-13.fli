@@ -1,2 +1,2 @@
-increment ROOM-13 for story "Allow five-hour bookings", based on f704841c3e5c
+increment ROOM-13 for story "Allow five-hour bookings", based on 7fae120571f5
   set setting.max_minutes to 300, was 240

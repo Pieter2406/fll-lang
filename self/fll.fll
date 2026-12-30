@@ -5,7 +5,7 @@ uses Kernel.Person, Kernel.Templates
 # may do them; owner-only steps are the rules marked owner_only. Run: python3 ../checker/fllc.py fll.fll
 
 glossary
-  Owner: a Person listed in setting owners; the only one who may add, approve or retire invariant and mandatory statements.
+  Owner is a Person: someone listed in setting owners; the only one who may add, approve or retire invariant and mandatory statements.
     p is an Owner means p in owners
   Author: any Person who writes a spec with the LLM; domain experts speak, the LLM drafts, a person approves.
   Context: a bounded context, or the shared kernel that all contexts may use; released when it is ready to build.

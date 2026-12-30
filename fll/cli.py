@@ -9,6 +9,7 @@ TOOLS = {
         'check': ('checker/fllc.py', 'prove what the spec says, and show a case where it goes wrong'),
         'examples': ('checker/examples.py', 'examples of the rules, for a person to approve'),
         'answers': ('checker/answers.py', 'does every answer of an interview stand in the spec?'),
+        'missing': ('checker/missing.py', 'what does a new spec leave out of the app it replaces?'),
         'optimize': ('checker/optimize.py', 'rules that the spec can do without'),
     },
     'A story': {

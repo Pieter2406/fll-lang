@@ -47,7 +47,7 @@ P2 business every submitted Request leaves submitted within 2 days about people
 ## How FLL maps to Quint
 | FLL | Quint |
 |---|---|
-| a thing | a map from key to record: a person-thing (`a Person …`) is keyed by the person, others by a number |
+| a thing | a map from key to record: a person-thing (`Clerk is a Person: …`) is keyed by the person, others by a number |
 | field types | `count`, `money` … → `int`; `text`, choices `a \| b` → `str`; `period` → two ints; `optional` adds `<f>_set` |
 | an empty value | as in fllc: every test on it carries `<f>_set and …`, so it equals nothing; `≠` is `not(=)` |
 | a status field | also gets a ghost `<f>_since`: when it last changed (for promises) |

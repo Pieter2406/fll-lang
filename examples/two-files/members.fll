@@ -5,7 +5,7 @@ publishes Librarian
 # This file keeps the members of a library; loans.fll keeps what is lent.
 
 glossary
-  Librarian: a Person listed in setting librarians.
+  Librarian is a Person: someone listed in setting librarians.
     p is a Librarian means p in librarians
   Member: someone who may borrow.
     name text, blocked yes/no

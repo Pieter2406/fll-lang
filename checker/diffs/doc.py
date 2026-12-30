@@ -1,7 +1,7 @@
 """A spec as sections with items (Doc) that can be found, added and taken away, the fields of an item, and the hash of a spec."""
 import hashlib, json, re
 import fllc, reader
-from .lines import IncError, SETTING, _code, _entry, _words, conjuncts, norm, setting_parts, strip_comment
+from .lines import IncError, SETTING, _code, _entry, _words, conjuncts, norm, relations, setting_parts, strip_comment
 from .terms import term_canonical
 
 
@@ -176,6 +176,7 @@ class Doc:
                     t = term_canonical(it)
                 elif name == 'settings':
                     t = ', '.join(sorted(norm(p.text) for p in setting_parts(it)))
+                    t += ''.join(f'; {r}' for r in sorted(r for _, r in relations(it)))
                 w = fields_of(name, it).get('when') if name == 'rules' else None
                 if w:                                  # the parts of a condition have no order
                     t = t[:w[1]] + ' and '.join(sorted(conjuncts(w[0]))) + t[w[2]:]
@@ -208,7 +209,7 @@ def item_key(section, it):
         m = re.match(r'(\w+)', first)
         return m.group(1) if m else None
     if section == 'glossary':
-        m = re.match(r'([A-Z][A-Za-z]*(?: [A-Za-z]+)*):', first)
+        m = re.match(r'([A-Z][A-Za-z]*(?: [A-Za-z]+)*?)(?: +is +a +Person)? *:', first)
         return m.group(1) if m else None
     if section in ('commands', 'queries'):
         m = re.match(r'(\w+)', first)
@@ -232,7 +233,7 @@ def canonical_hash(doc):
 
 
 SIMPLE = re.compile(r'(?P<id>\w+)\s+(?P<rank>\w+)\s+(?P<text>.*)$')
-TERM = re.compile(r'(?P<id>[A-Z][A-Za-z]*(?: [A-Za-z]+)*):\s*(?P<definition>[^\n]*)$')
+TERM = re.compile(r'(?P<id>[A-Z][A-Za-z]*(?: [A-Za-z]+)*?)(?: +is +a +Person)? *:\s*(?P<definition>[^\n]*)$')
 
 
 def under_fields(t):
@@ -280,7 +281,7 @@ def fields_of(section, it):
         first = norm(strip_comment(it['lines'][0]))
         m = TERM.match(first)
     elif section == 'settings':
-        return {m.group(1): (m.group(2), m.start(2), m.end(2)) for m in SETTING.finditer(t)}
+        return {m.group(1): (m.group(2), m.start(2), m.end(2)) for m in SETTING.finditer(t) if m.group(1) in {p.text.split()[0] for p in setting_parts(it)}}
     elif section == 'commands':                              # what goes in, and who may give it
         m = HEAD.match(t)
         return {'inputs': (m.group(1), *m.span(1)), 'by': (m.group(2) or '', *(m.span(2) if m.group(2) else (len(t), len(t))))} if m else {}

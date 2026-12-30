@@ -89,13 +89,20 @@ class Facts(Effects):
                 if ft['k'] == 'text' and ('trimmed' in ft or 'cut' in ft)
                 for t, c in self.w.texts.items() if not can_be_read(ft, t[1:-1])]
 
+    def relation(self, text):
+        """`where minimum ≤ maximum` as a formula"""
+        e = Expr(self.w, {}, 'pre', {})
+        c = e.cond(reader.cond(text))
+        return z3.And(c, *e.side) if e.side else c
+
     def base(self):
         """what holds before every command: time and settings are whole numbers ≥ 0, what "inside" means, two different
-        texts differ. That a count stays ≥ 0 afterwards is not assumed but proved (N0, with the references)."""
+        texts differ, and how the settings relate (`where …`). That a count stays ≥ 0 afterwards is not assumed but proved (N0, with the references)."""
         w = self.w
         if not hasattr(self, '_base'):
             b = [w.now >= 0] + [v >= 0 for v in w.settings.values()]
             b += [w.settings[n] <= 1440 for n, d in self.s.settings.items() if d['clock']]
+            b += [self.relation(r) for r in self.s.relations]
             self._base = b + w.tree_axioms('pre')
         texts = list(w.texts.values())
         return (self._base + ([z3.Distinct(*texts)] if len(texts) > 1 and not w.finite else [])

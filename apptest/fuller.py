@@ -19,6 +19,7 @@ from core.patience import spread
 from stories.turns import alone
 
 TRIES = 1500                                                   # situations tried for one command, at most
+WEEK = 'weekday('
 QUIET = 500                                                    # and no more when so many in a row showed nothing new
 
 
@@ -151,12 +152,22 @@ def under(fs, given, T, i, deep=2):
                         yield from ((K, g, *way) for way in under(fs, given, K, j, deep - 1) if len(way) == 2)
 
 
+def moments(checker, t):
+    """(the name, the moment) of each moment that is sent"""
+    types = checker.input_types[t['when']['command']]
+    for n, v in t['when']['inputs'].items():
+        if n in types and v is not None and (types[n][0]['k'] == 'period' or types[n][0].get('word') == 'moment'):
+            yield n, v['start'] if isinstance(v, dict) else v
+
+
 def shows(checker, t, then):
     """what this test shows: a value that becomes another, a field of a thing that is made, and what hangs under a thing that changes"""
     fs, out = kinds(checker), set()
     asked = {n: (T, t['given'][T][v['ref']]) for n, v in t['when']['inputs'].items() for T in fs if isinstance(v, dict) and v.get('ref') in t['given'][T]}
+    if WEEK in checker.s.text:
+        out |= {('weekday', n, (m // 1440 + 3) % 7, *then.get('rejected', ())) for n, m in moments(checker, t)}
     if 'rejected' in then:                                     # and how the thing stood: a closed goal may be refused for another reason first
-        return {('refused', *then['rejected'], *how) for how in [()] + [(n, f, rec[f]) for n, (T, rec) in asked.items() for f, ft in fs[T].items() if ft['k'] == 'enum'
+        return out | {('refused', *then['rejected'], *how) for how in [()] + [(n, f, rec[f]) for n, (T, rec) in asked.items() for f, ft in fs[T].items() if ft['k'] == 'enum'
                                                                           or rec[f] in edges(t) and ft.get('word') == 'count']}
     for T, things in then['after'].items():
         for i, new in things.items():
@@ -168,10 +179,85 @@ def shows(checker, t, then):
                     out |= {(T, 'beside', g, h) for j, o in t['given'][T].items() if j != i for g, gt in fs[T].items() if gt['k'] == 'ref' and o[g] and o[g] == was[g]
                             for h, ht in fs[T].items() if ht['k'] in ('bool', 'enum') and o[h] != was[h]}
                     out |= {(step, *way) for way in under(fs, t['given'], T, i)}
+    out |= {('asks', n, f, rec[f] == {'ref': t['actor']}, *(t['actor'] in ps for ps in t.get('lists', {}).values()))        # is it their own, and what else are they?
+            for n, (T, rec) in asked.items() for f, ft in fs[T].items() if ft['k'] == 'ref' and ft['T'] not in fs and rec[f]}
     for n, v in t['when']['inputs'].items():                   # and of what is asked: which one it is about, and with what
         T, rec = asked.get(n, (None, None))
         out |= {(n, f, short(ft, rec.get(f))) for f, ft in fs[T].items()} if T else {(n, v if isinstance(v, bool) else v is None)}
     return out
+
+
+def on_days(checker, t, days):
+    """the same situation so many days later, all of it; None when there is no moment in it"""
+    fs, inputs, found = kinds(checker), checker.input_types[t['when']['command']], []
+
+    def moved(v, ft):
+        by = days * 1440 if ft['k'] == 'period' or ft.get('word') == 'moment' else days if ft.get('word') == 'date' else 0
+        if not by or v is None:
+            return v
+        found.append(v)
+        return {k: x + by for k, x in v.items()} if ft['k'] == 'period' else v + by
+
+    def things(state):
+        return {T: {i: {f: moved(v, fs[T][f]) for f, v in rec.items()} for i, rec in its.items()} for T, its in state.items()}
+    new = {**t, 'given': things(t['given']), 'now': t['now'] + days * 1440,
+           'when': {**t['when'], 'inputs': {n: moved(v, inputs[n][0]) if n in inputs else v for n, v in t['when']['inputs'].items()}}}
+    if 'after' in t['then']:
+        new['then'] = {**t['then'], 'after': things(t['then']['after'])}
+    return new if found else None
+
+
+def each_day(checker, t):
+    """[(the same situation on another day of the week, what it shows)]: when the day alone makes the difference, each day and what comes of it is something to show,
+    also when a test that is wrong for its hour shows the same reason on that day"""
+    days = [(n, day, outcome(checker, day)) for n in range(7) if (day := on_days(checker, t, n))]
+    said = [None if then is None else (*then.get('rejected', ()),) for _, _, then in days]
+    decides = len(set(said) - {None}) > 1
+    return [(day, {('the day alone', n, (m // 1440 + 3) % 7, *r) for n, m in moments(checker, day)} if decides and r is not None else set())
+            for (_, day, _), r in zip(days, said)]
+
+
+def by_whom(t):
+    """the same situation with somebody else who asks, and with who asks put on each list of people or taken off it: may this one do it?"""
+    there = {v['ref'] for things in t['given'].values() for rec in things.values() for v in rec.values() if isinstance(v, dict) and str(v.get('ref')).startswith('person')}
+    for who in sorted({t['actor'], 'person1', 'person2'} | there):
+        lists = t.get('lists', {})
+        for name in [None, *lists]:
+            new = {**t, 'actor': who, 'lists': {n: sorted({*ps} ^ {who}) if n == name else ps for n, ps in lists.items()}}
+            if new['actor'] != t['actor'] or name:
+                yield copy.deepcopy(new)
+
+
+def each_choice(checker, t):
+    """the same situation with each other choice that stands in it, such as every kind of condition: by chance alone some never come. Of what is asked too, and
+    then also with nothing said that may be left out, and with the one who asks wherever a person may be named"""
+    fs, types = kinds(checker), checker.input_types[t['when']['command']]
+    asked = {n: types[n][0] for n in t['when']['inputs'] if n in types}
+    for at, ft in [((T, i, f), ft) for T, things in t['given'].items() for i in things for f, ft in fs[T].items()] + [((n,), ft) for n, ft in asked.items()]:
+        for other in ft['vals'] if ft['k'] == 'enum' else ():
+            full = copy.deepcopy(t)
+            place = full['when']['inputs'] if len(at) == 1 else full['given'][at[0]][at[1]]
+            if place[at[-1]] == other:
+                continue
+            place[at[-1]] = other
+            yield full
+            left_out = {n: None for n, a in asked.items() if a.get('opt')}
+            me = {n: {'ref': t['actor']} for n, a in asked.items() if a['k'] == 'ref' and a['T'] not in fs}
+            for said in ({**left_out}, {**left_out, **me}) if len(at) == 1 else ():
+                more = copy.deepcopy(full)
+                more['when']['inputs'].update(said)
+                yield more
+
+
+def by_chance(checker, t, rnd):
+    """one to four steps away from this test; None when a step cannot be made"""
+    filler = Filler(checker, t, rnd)
+    try:
+        for _ in range(rnd.randint(1, 4)):
+            filler.change()
+    except ValueError:
+        return None
+    return filler.t
 
 
 def _command(piece):
@@ -192,21 +278,21 @@ def _command(piece):
         full = Filler(checker, t, rnd).t
         if (then := outcome(checker, full)) is not None and can(full):
             seen |= shows(checker, full, then)
+    chosen = [(full, set()) for t in seeds for full in (*each_choice(checker, t), *by_whom(t))]
+    if WEEK in text:                                           # a rule may hold on one day of the week and not on another
+        chosen += [x for t in seeds for x in each_day(checker, t)]
     seeds = [t for t in seeds if t['then'].get('accepted')]
-    for _ in range(TRIES):
+    for n in range(len(chosen) + TRIES):
         if quiet > QUIET:
             break
-        quiet += 1
-        filler = Filler(checker, rnd.choice(seeds + [t for t in out if 'accepted' in t['then']]), rnd)
-        try:
-            for _ in range(rnd.randint(1, 4)):
-                filler.change()
-        except ValueError:
+        quiet, more = quiet + 1, set()
+        if n < len(chosen):
+            (t, more), quiet = chosen[n], 0
+        elif (t := by_chance(checker, rnd.choice(seeds + [t for t in out if 'accepted' in t['then']]), rnd)) is None:
             continue
-        t = filler.t
         if sum(map(len, t['given'].values())) > 9 or (then := outcome(checker, t)) is None:
             continue
-        if not (new := shows(checker, t, then) - seen) or not can(t):
+        if not (new := (shows(checker, t, then) | more) - seen) or not can(t):
             continue
         seen |= new
         quiet = 0

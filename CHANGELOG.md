@@ -1,11 +1,26 @@
 # What changed
 
-The version is that of the tools. The notation is [v0.4](language-v0.4.md) and did not change: a spec that worked keeps working.
+The version is that of the tools. The notation is [v0.4](language-v0.4.md). Version 0.6 asks for one change in your specs, its first point below.
 
-**In the next version**
+## 0.6.0
+
+- **Say outright who is a person: `Manager is a Person: someone who approves leave.`** Before, a definition that began with "a person" did it, and that went wrong without
+  a word: `Badge: a person can open a door with it.` was a person too. *Your specs:* write `is a Person` behind every word that gives a command. `fll check` names
+  each one it finds.
+- **Say how settings relate**: `where minimum ≤ maximum`, on a line under `settings`. The proofs then no longer try a minimum above the maximum.
+- `fll check` names the inputs that may be left out only because a field of that name is optional.
+- `fll play` no longer takes forever on an action that makes many things with names of the app's own: 9 took 11 seconds and 12 would take hours, now a hundred take less than a second.
+- **What does your new spec leave out?** `fll missing new.fll old.fll` holds every rule of the app you replace against the new spec, and keeps each one open until you
+  decide: said, kept, or left out. ([guide](checker/README.md))
+- `fll check` says what "0 errors" does not cover: statements in plain words, sentences that only say "as today", and answers that were assumed.
 - `fll check` warns about an action that can never happen, because nothing in the spec ever leads there (P9). Before, it said of such an action "can be accepted".
 - **FLL and its neighbours**: FLL next to other tools and research, what it took over and what it found. ([related.md](related.md))
 - `fll pack` keeps the tests it made when it stops, so after you mended what it named the next run takes a minute, not the whole time again.
+- The fuller tests of `fll pack` and `fuller.py` try every choice an input has, such as each kind of condition. By chance alone some never came.
+  They also let somebody else ask, on a list of people or not, and try every day of the week when a rule names one. Where only the day
+  makes the difference, each day gets a test of its own.
+- **The same check for any language.** A new example app is a server, written once in Go and once in PHP. One adapter that only talks HTTP checks both.
+  ([examples/rooms-app](examples/rooms-app/README.md))
 
 ## 0.5.0
 

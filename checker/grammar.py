@@ -131,6 +131,7 @@ def several(text):
         line = uncomment(raw)
         if line[:1].strip():
             sec = line.split()[0]
+        line = re.sub(r' +is +a +Person(?= *:)', '', line)       # `Open guest is a Person: …`: the name is what stands before it
         if sec == 'glossary':
             out += re.findall(r'^ +([A-Z][A-Za-z]*(?: [A-Za-z]+)+):', line)
         elif sec == 'uses':

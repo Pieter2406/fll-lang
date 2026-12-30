@@ -4,7 +4,7 @@ uses Kernel.Person, Kernel.Time, Kernel.Templates
 # An example with most constructs of FLL in one file. Days are day numbers.
 
 glossary
-  Member: a Person listed in setting people, who shares the kitchen.
+  Member is a Person: someone listed in setting people, who shares the kitchen.
     p is a Member means p in people
   Product: something in the pantry, with how many there are and what one last cost.
     count count, barcode optional text, price money, price_day date

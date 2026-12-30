@@ -20,11 +20,13 @@ class Checker(Reached):
         self.check_commands()
         self.check_names()
         self.check_queries()
+        self.check_relations()
         for cmd in s.commands:
             try:
                 self.prepare(cmd)
             except SpecError as e:
                 s.f('error', 'T1', f'{cmd}: {e}')
+        self.may_be_left_out()
         self.check_unless()
         self.check_others()
         self.prove()
@@ -46,6 +48,28 @@ class Checker(Reached):
         for d in sorted({i for i in ids if ids.count(i) > 1}):
             s.f('error', 'S5', f'id {d} is used twice')
 
+    def check_relations(self):
+        """`where minimum ≤ maximum`: it speaks of settings alone, and their own numbers keep to it. One that is wrong is left out"""
+        s, own = self.s, [(z, z3.IntVal(self.s.settings[n]['default'])) for n, z in self.w.settings.items()]
+        for r in list(s.relations):
+            try:
+                c = self.relation(r)
+                names = {'*' if a is None else a.decl().name() for a in self.parts(c) if a is None or a.decl().kind() == z3.Z3_OP_UNINTERPRETED}
+                if not names or names - {z.decl().name() for z, _ in own}:
+                    raise SpecError('it speaks of settings that are a number, and of nothing else')
+                if not z3.is_true(z3.simplify(z3.substitute(c, *own))):
+                    raise SpecError('the settings as they stand here do not keep to it')
+            except (SpecError, z3.Z3Exception) as e:
+                s.relations.remove(r)
+                s.f('error', 'S9', f'where {r}: {e}')
+
+    def may_be_left_out(self):
+        """an input without a kind of its own takes that of the field with its name: when that is optional, so is the input"""
+        got = {c: [n for n, (ft, _) in kinds.items() if ft.get('opt') and 'src' in ft] for c, kinds in self.input_types.items()}
+        if any(got.values()):
+            self.s.f('info', 'S8', 'may be left out, because the field of that name is optional: ' +
+                     ', '.join(f'{c}({", ".join(ns)})' for c, ns in got.items() if ns) + '. Must it be sent? Write its kind behind it, like `due date`')
+
     def check_commands(self):
         """the command of a rule exists; who may give a command can be told; an accepted command changes something"""
         s = self.s
@@ -56,6 +80,9 @@ class Checker(Reached):
             for role in c['roles']:
                 if role not in s.roles and role not in s.records:
                     s.f('error', 'W1', f'{cmd}: "{role}" is not a glossary term')
+                elif role in s.records and not s.records[role]['person'] and not self.says_who(role):
+                    s.f('error', 'W1', f'{cmd}: by {role}: {role} is a thing, not a person: only a person gives a command. If it is one, '
+                                       f'write `{role} is a Person: …` in the glossary')
                 elif not self.says_who(role):
                     s.f('error', 'W1', f'{cmd}: by {role}: the spec does not say who is one: give {role} a field '
                                        f'(e.g. "since date") or a line "p is a {role} means …"')

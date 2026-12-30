@@ -1,4 +1,4 @@
-increment ROOM-3 for story "Check in when you arrive", based on 4dcf355b4841
+increment ROOM-3 for story "Check in when you arrive", based on b0c5ef75bda0
   add value to Booking.status: in_use
   add meaning to Booking: b is live means b.status is not cancelled
   add setting early_minutes 15

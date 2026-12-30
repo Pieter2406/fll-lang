@@ -39,7 +39,7 @@ I2 can be broken by move
 
 ## Try it
 
-You need Python 3.12 or newer. This gives you the command `fll` (version 0.5):
+You need Python 3.12 or newer. This gives you the command `fll` (version 0.6):
 
 ```sh
 pip install git+https://github.com/Pieter2406/fll-lang
@@ -63,14 +63,14 @@ python3 checker/same.py old.fll new.fll                                         
 ## How it works
 
 1. **Write.** People say what they want, an AI drafts the FLL, a person approves examples in plain words.
-   Every question that was asked stands in the spec with its answer and the rule that says it ([`answers.py`](checker/README.md)).
+   Every question that was asked stands in the spec with its answer ([`answers.py`](checker/README.md)). `missing.py` lists what it leaves out of an old app.
 2. **Check.** The [grammar](grammar/fll.grammar) says whether every line is FLL, and where not. Then the checker (built on
    the Z3 solver) proves that every command can be accepted, no rule is dead and nothing that must always hold can be broken.
 3. **Build.** One AI [picks the spec files](checker/README.md#from-a-story-to-code) that a story is about, one AI reads those whole and builds.
    `story.py` says which commands a story changes: only those are built again. The rest is proved to stay the same.
 4. **Test.** The tests of the story come from the spec, as plain data for any programming language.
    [`apptest/`](apptest/README.md) plays them on a real app and says which rules they show, and stops a release that breaks one.
-   [A small app to try it on](examples/docking-app/README.md), with eleven mistakes to make in it.
+   Try it on [a small app](examples/docking-app/README.md) with mistakes to make in it, or on [one app in Go and in PHP](examples/rooms-app/README.md) with one check for both.
 5. **Guard.** A rule marked `mandatory` or `integrity`, and every word and setting it leans on, is [changed only by an owner](checker/README.md#owners).
 
 What cannot be proved, such as "decisions are explained", stays plain text. An AI judge weighs it and must quote the rules it read.
@@ -105,7 +105,7 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 | [`checker/`](checker/README.md) | the checker and its tools: proofs, stories, gaps and open questions, comparing, rules over many apps |
 | `grammar/` | the whole syntax of FLL in one file, which the checker and the website both follow |
 | `fll/` | the command `fll`: it finds the tool you name |
-| `examples/` | specs to start from: docking desk (with an [app](examples/docking-app/README.md)), room booking, leave requests, a pantry, parts of a screen, a story over two spec files |
+| `examples/` | specs to start from: docking desk (with an [app](examples/docking-app/README.md)), room booking (with an [app in two languages](examples/rooms-app/README.md)), leave requests, a pantry, parts of a screen, a story over two spec files |
 | `kernel/` | words and rule templates that every spec may use |
 | `loop/` | the story loop from spec to tested code, and its measurements |
 | [`apptest/`](apptest/README.md) | plays the tests of a spec on an app in any language: which rules does the app keep? |

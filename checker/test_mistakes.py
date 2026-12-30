@@ -60,7 +60,7 @@ class Words(unittest.TestCase):
     TRIP = """context Trip
 glossary
   Person: someone, a person.
-  Keeper: a Person who keeps the lists.
+  Keeper is a Person: someone who keeps the lists.
     p is a Keeper means p in keepers and not p in away
   Packing list: a list of things.
     when_little yes/no, state open | shut | torn | lost, taken yes/no
@@ -123,7 +123,7 @@ commands
 
     def test_who_may_do_it(self):
         """one of two roles forgotten, or that not everybody may"""
-        two = self.TRIP.replace('by Keeper', 'by Keeper, Head packer').replace('  Packing list: a list', '  Head packer: a Person who packs.\n    p is a Head packer means p in heads\n  Packing list: a list')
+        two = self.TRIP.replace('by Keeper', 'by Keeper, Head packer').replace('  Packing list: a list', '  Head packer is a Person: someone who packs.\n    p is a Head packer means p in heads\n  Packing list: a list')
         two = two.replace('take(known list Packing list, known outing)', 'take(known list Packing list,\n      known outing)').replace('away [bob]', 'away [bob], heads [cat]')
         self.assertEqual([f for f in fllc.check_text(two, light=True).findings if f[0] == 'error'], [])
         got = mistakes.in_roles(story.alone(two, 'take'), 'take')['by']
@@ -237,9 +237,9 @@ commands
             self.assertEqual(self.lean(both, 'take')['by'], {f'"is {phrase}"'})
         usher = both.replace('Owner', 'Usher')
         self.assertEqual(self.lean(usher.replace('p is Usher means p in keepers', 'p is an Usher means p in keepers'), 'take')['by'], {'"is an Usher"'})
-        account = self.TRIP.replace('by Keeper', 'by Clerk').replace('  Keeper: a Person', '  Clerk: an account of someone at the desk.\n    who Person, gone yes/no\n    p is Clerk means some Clerk c: c.who = p and not c.gone\n  Keeper: a Person')
+        account = self.TRIP.replace('by Keeper', 'by Clerk').replace('  Keeper is a Person', '  Clerk: an account of someone at the desk.\n    who Person, gone yes/no\n    p is Clerk means some Clerk c: c.who = p and not c.gone\n  Keeper is a Person')
         self.assertEqual(self.lean(account, 'take')['by'], {'"is Clerk"'})       # what has fields and is no person is no `actor is a Clerk`
-        helper = self.TRIP.replace('by Keeper', 'by Helper').replace('  Keeper: a Person', '  Helper: a person who helps.\n    since count\n    p is Helper means p in away\n  Keeper: a Person')
+        helper = self.TRIP.replace('by Keeper', 'by Helper').replace('  Keeper is a Person', '  Helper is a Person: someone who helps.\n    since count\n    p is Helper means p in away\n  Keeper is a Person')
         self.assertEqual(self.lean(helper, 'take')['by'], set())         # `actor is a Helper`: a kind of person, and no word
 
     def test_the_kind_a_word_belongs_to(self):

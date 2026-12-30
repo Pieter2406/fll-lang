@@ -32,4 +32,5 @@ fllc: self/explorer.fll (context Explorer)
   · [J1] A12 (axiom, functional): to be judged by the LLM judge: spec satisfies A12?
   · [J1] A13 (axiom, functional): to be judged by the LLM judge: spec satisfies A13?
   · [J1] A14 (axiom, functional): to be judged by the LLM judge: spec satisfies A14?
+  not proved: 14 statements in plain words
   = 18 proved, 0 errors, 0 warnings, 15 notes

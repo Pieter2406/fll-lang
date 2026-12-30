@@ -84,6 +84,14 @@
   open, has no place in the spec or points to something that is not there, and it names what the spec says while no question led to
   it. Whether a statement says what the answer meant it does not see: `gaps.py` shows that in cases, for a new app too
   (`gaps.py --from start.fll spec.fll`, where `start.fll` has only the context, `uses` and a glossary). Tests: `python3 test_answers.py`.
+- **What does a new spec leave out of the app it replaces?** `python3 missing.py new.fll old/` holds every rule of the old app's specs against the new
+  one and names the subjects that it never speaks of, with their words. `--list Shop.Shelf.B` shows the rules one by one. It compares words, not meaning:
+  "not mentioned" is nearly always right, "look" is only a place to look. Each rule stays open until somebody decided, in `<new>.old.txt`: `said`
+  by these statements, `kept` as it is, `left out`, or `open` with the question. `--pin` ties a decision to the text it was about, so a change opens it
+  again. A sentence such as "as today" counts as saying nothing. It ends with 1 while something is open: a spec that replaces an app is not finished
+  before that. Tests: `python3 test_missing.py`.
+- **What "0 errors" does not cover.** Above its last line `fllc.py` says what is not proved: how many statements are plain words, which of them lean on an old
+  app ("as today"), and how many answers in the `# Answers` block are assumed or open. It is no error, and it has no line when there is nothing to say.
 - **Is a story complete?** `python3 gaps.py spec.fll story.fli` (or `--from old.fll new.fll`) shows, before anything is built, what the
   story does in the cases that are easily overlooked: see "What a story may have forgotten" below. Tests: `python3 test_gaps.py` (a
   minute); `python3 test_gaps.py spec.fll` leaves out every rule once and says whether that shows.

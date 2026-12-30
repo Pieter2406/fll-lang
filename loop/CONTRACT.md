@@ -11,7 +11,8 @@ simply a list of files.
   `minute(m)` is the rest of that; `today` is `date(now)`; `weekday(m)` is 0 on Monday: `(date(m) + 3) mod 7`.
 - `world.actor`: the id of the person who gives the command (a string).
 - `world.settings`: numbers by name (a time of day is in minutes). Always read them there and never write the number from the
-  spec's `settings` in the code: a test may give a limit a lower one (`max_open` 2 instead of 4), to reach it with a few things.
+  spec's `settings` in the code: a test may give a limit a lower one (`max_open` 2 instead of 4), to reach it with a few things. A line
+  `where minimum ≤ maximum` under `settings` always holds in `world.settings`; code that lets somebody change a setting must refuse one that breaks it.
 - `world.lists`: list settings, each a list of person ids.
 - `world.functions`: the functions that the glossary only names (`similar(a text, b text) gives yes/no`). The product has them, the
   spec does not say how they work: never write one yourself, call `world.functions.similar(a, b)` with the values as they are in the

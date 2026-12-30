@@ -15,6 +15,7 @@ Ends with 1 when the app does something else than the spec in a test.
 import collections, itertools, json, os, subprocess, sys, tempfile, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+STEPS = 20000              # so often a new thing gets a name, at most, before it is sure enough that no way fits
 SHOWN = ('given', 'now', 'actor', 'settings', 'lists', 'functions', 'when')     # what an adapter gets of a test: not `then`, nor what it is about
 
 
@@ -146,6 +147,81 @@ def differences(given, then, state, names):
     return wrong, hidden
 
 
+def about(v):
+    """the things that a value names"""
+    if isinstance(v, dict):
+        return set().union(*({x} if k == 'ref' and isinstance(x, str) else about(x) for k, x in v.items()))
+    return set().union(*map(about, v)) if isinstance(v, list) else set()
+
+
+def which(given, then, state, sent=()):
+    """what the app may have called the things that it names itself, as {name in the test: name in the app}, one way after the other.
+    A thing can only be one of its kind that says the same, and of which the same is sent, so a few hundred new things take no longer than
+    two. First those that fit wholly; when nothing does, one way that is as near as it gets, to tell what is otherwise"""
+    after = then.get('after', {})
+    kind = {i: next((T for T in after if i in after[T]), None) for i in then.get('new', [])}
+    made = [i for i in kind if not unseen(state.get(kind[i], {}))]              # of a kind the app does not keep there is nothing to find
+    own = {T: [i for i in things if i not in given.get(T, {}) and i not in after.get(T, {})] for T, things in state.items() if not unseen(things)}
+    free = {tuple(x.split(' ', 1)[1].split('.', 1)) for x in then.get('open', [])}
+    fields = lambda i: after[kind[i]][i] if kind[i] else {}
+
+    def fits(i, o, may):
+        """can the app's o be the test's i, when each other new thing can be one of `may`?"""
+        rec = state[kind[i]][o]
+        for f in {*fields(i), *rec}:
+            if (i, f) not in free and not unseen(rec.get(f)) and not like(fields(i).get(f), rec.get(f), may):
+                return False
+        return True
+
+    def like(want, has, may):
+        if isinstance(want, dict) and isinstance(want.get('ref'), str) and want['ref'] in may:
+            return isinstance(has, dict) and {**want, 'ref': None} == {**has, 'ref': None} and has.get('ref') in may[want['ref']]
+        if isinstance(want, list) and isinstance(has, list):
+            return len(want) == len(has) and all(like(a, b, may) for a, b in zip(want, has))
+        return same(want, has)
+
+    def told(may, whole):
+        """is what must be sent of the things in `whole` among what is sent, and as often?"""
+        asked = [(m, [e for e in sent if e['event'] == m['event'] and all(like(v, (e.get('with') or {}).get(a), may) for a, v in m.get('with', {}).items())])
+                 for m, about in tells if about <= whole]
+        return all(len(there) >= sum(there == more for _, more in asked) for _, there in asked)
+
+    tells = [(m, about(m) & set(made)) for m in then.get('events', [])] if isinstance(sent, list) else []
+    named = set().union(*(a for _, a in tells))
+    may = {i: list(own.get(kind[i], [])) for i in made}
+    while True:                                                # what one thing can be says what the things that point to it can be
+        less = {i: [o for o in may[i] if fits(i, o, may)] for i in made}
+        if less == may:
+            break
+        may = less
+
+    def ways(left, got, steps, events=True):
+        if not left:
+            yield got
+            return
+        i = min(left, key=lambda i: (i not in named, len(may[i])))
+        for o in may[i]:
+            if o in got.values():
+                continue
+            if next(steps, None) is None:
+                return
+            now = {**may, **{k: [v] for k, v in got.items()}, i: [o]}
+            if all(fits(j, p, now) for j, p in [*got.items(), (i, o)]) and (not events or i not in named or told(now, {*got, i})):
+                yield from ways([j for j in left if j != i], {**got, i: o}, steps, events)
+
+    found = False
+    for names in itertools.chain(ways(made, {}, iter(range(STEPS))), itertools.islice(ways(made, {}, iter(range(STEPS)), False), 1)):
+        found = True
+        yield names
+    if not found:
+        got = {}
+        for i in sorted(made, key=lambda i: len(may[i]) or len(made) + 1):      # those that fit somewhere first
+            left = [o for o in own.get(kind[i], []) if o not in got.values()]
+            if best := [o for o in may[i] if o in left] or left:
+                got[i] = best[0]
+        yield got
+
+
 def events(then, answer, names):
     if 'events' not in then:
         return None
@@ -177,9 +253,7 @@ def judge(test, answer, one=False, words={}):
     if 'rejected' in then:
         return f'accepted, must be refused as {" or ".join(then["rejected"])}', []
     made, first = then.get('new', []), None                    # things that the app names itself: try which is which
-    own = [i for T in answer['state'] if not unseen(answer['state'][T]) for i in answer['state'][T] if i not in given.get(T, {}) and i not in then.get('after', {}).get(T, {})]
-    for order in itertools.permutations(own, len(made)) if made and len(own) >= len(made) else [()]:
-        names = dict(zip(made, order))
+    for names in which(given, then, answer['state'], answer.get('events', [])) if made else [{}]:
         wrong, hidden = differences(given, then, answer['state'], names)
         sent = events(then, answer, names)
         if not wrong and sent is None and unseen(answer.get('events')) and then.get('events'):

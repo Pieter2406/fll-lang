@@ -3,9 +3,9 @@ uses Kernel.Time, Kernel.Person, Kernel.Templates
 # v0.2: every condition is in the checkable core (glossary predicates have a `means` line)
 
 glossary
-  Admin: a Person listed in setting admins; manages rooms and may cancel any Booking.
+  Admin is a Person: someone listed in setting admins; manages rooms and may cancel any Booking.
     p is an Admin means p in admins
-  Member: any other Person; books rooms for themself.
+  Member is a Person: anyone else; books rooms for themself.
     p is a Member means not p is an Admin
   Room: a meeting room that can be booked.
     name text, capacity count, open yes/no

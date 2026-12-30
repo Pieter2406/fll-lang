@@ -9,7 +9,7 @@ import drift
 SPEC = """context {name}
 {uses}
 glossary
-  {role}: a Person listed in setting {role_set}.
+  {role} is a Person: someone listed in setting {role_set}.
     p is a {role} means p in {role_set}
   {thing}
 settings
@@ -78,7 +78,7 @@ class Drift(unittest.TestCase):
 
     def test_a_word_from_one_owner_does_not_drift(self):
         self.suite(a=spec('A').replace('context A\n', 'context A\npublishes Clerk\n'))
-        b = spec('B', limits='x_days 1', uses='uses A\n  A: Clerk').replace('  Clerk: a Person listed in setting clerks.\n    p is a Clerk means p in clerks\n', '')
+        b = spec('B', limits='x_days 1', uses='uses A\n  A: Clerk').replace('  Clerk is a Person: someone listed in setting clerks.\n    p is a Clerk means p in clerks\n', '')
         self.suite(b=b.replace('clerks [x], ', ''))
         self.assertNotIn('word Clerk', self.keys())
         self.suite(b=spec('B', limits='x_days 1'))

@@ -46,7 +46,7 @@ class Spec:
         self.context, self.publishes, self.values = f.context or '?', f.publishes, dict(f.settings)
         self.terms, self.roles, self.preds, self.records, self.funcs = {}, {}, [], {}, {}
         self.says = []                         # the lines that say what a word means or gives, as they are written, each with its term
-        self.settings, self.list_settings = {}, set()
+        self.settings, self.list_settings, self.relations = {}, set(), f.relations      # relations: `where minimum ≤ maximum`
         self.commands, self.rules, self.queries = {}, [], f.queries
         self.undone = []                       # the lines `undone by …` of the commands: they change nothing, they are proved (core/undone.py)
         self._glossary(f.entries)
@@ -115,7 +115,10 @@ class Spec:
     def _glossary(self, entries):
         for e in entries:
             name, fields = e['name'], {}
-            person = bool(re.match(r"(a person|any other person|the employee|an employee)\b(?!['’]s)", e['def'].lower()))   # not "An Employee's request"
+            person = e['person'] or name == 'Person'
+            if not person and re.match(r"(a|any other) Person\b(?!['’])", e['def']):      # until 0.5 these words made it one
+                self.f('error', 'G8', f'{name} is no person yet: only `{name} is a Person: …` says so, never the words of its definition. '
+                                      f'Write `{name} is a Person: someone …`')
             for m in e['says']:
                 word = f'{m["function"]}()' if 'function' in m else f'"is {m["word"].lower()}"'
                 twice = [x['term'] for x in self.says if ('function' in x) == ('function' in m)

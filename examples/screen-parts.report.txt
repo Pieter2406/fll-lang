@@ -38,7 +38,7 @@ fllc: examples/screen-parts.fll (context Screens.Parts)
   ✓ [P3] I0.Part.parent is kept by move (proved; relies on M1)
   ✓ [P3] T0.Part.parent is kept by move (proved; relies on M2)
   ✓ [P3] V1 is kept by move (proved; relies on M3)
-  ✓ [P3] V2 is kept by move (proved; relies on M4, M1, M2)
+  ✓ [P3] V2 is kept by move (proved; relies on M4, M2, M1)
   ✓ [P3] V3 is kept by move (proved; relies on no rule (the effects alone keep it))
   ✓ [P3] V4 is kept by move (proved; relies on M5)
   ✓ [P2] lift: each of its 2 reject rules can apply (no dead rules)
@@ -69,5 +69,6 @@ fllc: examples/screen-parts.fll (context Screens.Parts)
   ✓ [P3] V2 is kept by remove (proved; relies on no rule (the effects alone keep it))
   ✓ [P3] V3 is kept by remove (proved; relies on no rule (the effects alone keep it))
   ✓ [P3] V4 is kept by remove (proved; relies on no rule (the effects alone keep it))
+  · [S8] may be left out, because the field of that name is optional: add(parent). Must it be sent? Write its kind behind it, like `due date`
   · [M1] 12 of 15 reject rules are relied on by a proof; the others are only tested by examples
-  = 70 proved, 0 errors, 0 warnings, 1 notes
+  = 70 proved, 0 errors, 0 warnings, 2 notes

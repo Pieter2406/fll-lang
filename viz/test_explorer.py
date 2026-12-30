@@ -29,7 +29,7 @@ check([models[0], models[0]], 'one file twice');
 // what the hierarchy must be, on a small spec of its own
 const spec = `context Shop.Desk
 glossary
-  Clerk: a Person who sells.
+  Clerk is a Person: someone who sells.
     p is a Clerk means p in clerks
   Order: what one customer wants.
     status open | sent

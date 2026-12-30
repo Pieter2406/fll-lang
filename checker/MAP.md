@@ -11,6 +11,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what is proved of a spec, and how a finding is told | `core/`; the command itself is `fllc.py` | `test_case.py`, `test_sound.py`, `test_empty.py`, `test_totals.py`, `test_tree.py`, `test_robust.py`, `mutations.py` |
 | what an undo puts back (`undone by …`) | `core/undone.py` | `test_undone.py` (with a second reading of its own) |
 | what can never happen, starting from nothing | `core/reached.py` | `test_reached.py` (with a second reading of its own) |
+| what a spec says outright: who is a person, how settings relate, what may be left out | `core/spec.py`, `check_relations` and `may_be_left_out` in `core/checker.py` | `test_outright.py` |
 | words from another spec file, rule templates | `core/contexts.py`, `core/spec.py` | `test_words.py`, `test_templates.py` |
 | how a story changes a spec: applying, undoing, independence, toggles | `diffs/`, `increments.py` (the command) | `test_increments.py` |
 | whether two versions behave the same | `same.py` | `test_same.py` |
@@ -23,6 +24,8 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what a builder gets to read, the rules of many specs | `rulebook/`, `rules.py`; one command only: `slice.py` | `test_rules.py`, `test_slice.py` |
 | limits and words that several apps share | `drift.py` | `test_drift.py` |
 | questions and answers kept in a spec | `answers.py` | `test_answers.py` |
+| what a new spec leaves out of the old app | `missing.py` | `test_missing.py` |
+| the line about what is not proved, "as today" in a sentence | `core/plain.py`, `said_only` in `fllc.py` | `test_missing.py` |
 | judging the axioms | `judge.py` | `test_increments.py` (stored judgments) |
 | playing tests on built code, planted code mistakes (`../loop/`) | `../loop/loop.py`, `../loop/cases.py`, `../loop/breaks.py` | `test_loop.py`, `test_loop_cases.py`, `test_breaks.py` |
 | playing tests on an app in any language, which rules that shows (`../apptest/`) | `../apptest/play.py`, `../apptest/shown.py`, `../apptest/fuller.py`, `../apptest/places.py`, `../apptest/pack.py`, `../apptest/gate.py` | `test_apptest.py` |

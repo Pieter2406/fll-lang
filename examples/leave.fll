@@ -3,9 +3,9 @@ uses Kernel.Time, Kernel.Person, Kernel.Belgium, Kernel.Templates
 # Dates are day numbers; a Slot is 2 × date, +1 for the afternoon.
 
 glossary
-  HR: a Person listed in setting hr; handles every request and unpaid leave.
+  HR is a Person: someone listed in setting hr; handles every request and unpaid leave.
     p is HR means p in hr
-  Employee: a Person employed here, with a working time and a hire date.
+  Employee is a Person: someone employed here, with a working time and a hire date.
     manager optional Employee, pct percent, hired date
   Request: an Employee's request for leave over a range of Slots, both ends included.
     employee Employee, kind annual | sick | unpaid, first count, last count, year count,

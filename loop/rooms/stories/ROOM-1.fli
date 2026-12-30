@@ -1,4 +1,4 @@
-increment ROOM-1 for story "An admin can close a room for a while", based on f704841c3e5c
+increment ROOM-1 for story "An admin can close a room for a while", based on 7fae120571f5
   add field to Room: open yes/no
   set R2.then to "create Room id with name, capacity, open = yes; emits room.added(id, name, capacity)", was "create Room id with name, capacity; emits room.added(id, name, capacity)"
   add command close_room(known room) by Admin

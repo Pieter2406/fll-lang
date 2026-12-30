@@ -51,8 +51,17 @@ def _parts(lines, idx):
     return out
 
 
+RELATION = re.compile(r'\s*where\s+(?!\[|[\d:\-]+\s*(?:,|$))')       # `where minimum ≤ maximum`: a line of its own
+
+
+def relations(it):
+    """[(the line, `where …`)]: what the settings keep to"""
+    return [(i, norm(strip_comment(l))) for i, l in enumerate(it['lines']) if RELATION.match(strip_comment(l))]
+
+
 def setting_parts(it):
-    s, at = _code(it['lines'], range(len(it['lines'])))
+    own = {i for i, _ in relations(it)}
+    s, at = _code(it['lines'], [i for i in range(len(it['lines'])) if i not in own])
     return [Part(m.group(0), at[m.start()], (at[m.end() - 1][0], at[m.end() - 1][1] + 1)) for m in SETTING.finditer(s)]
 
 

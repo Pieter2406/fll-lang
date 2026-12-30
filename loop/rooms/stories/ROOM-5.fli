@@ -1,3 +1,3 @@
-increment ROOM-5 for story "Closing a room cancels its bookings", based on 4132ef6fc1e1
+increment ROOM-5 for story "Closing a room cancels its bookings", based on 1a9f58dc7450
   add rule to close_room: refuses some Booking b: b.room = room and b.status is in_use as in_use_now  [R50]
   add rule to close_room: then for every Booking b with b.room = room and b.status is active and b.slot.start > now: b.status becomes cancelled; emits booking.cancelled(b, by = actor, late = b.slot.start - now ≤ late_minutes)  [R51]

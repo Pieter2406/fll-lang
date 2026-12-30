@@ -7,7 +7,7 @@ An increment is a partial, reversible function spec -> spec, written in controll
     depends on ROOM-11
     toggle beta
     add rule to book: refuses slot.end - slot.start > 240 and actor is a Member as needs_manager  [R20 business]
-    add term Manager: a Person who may approve long bookings.
+    add term Manager is a Person: someone who may approve long bookings.
       p is a Manager means p in managers
     set R7.rank to integrity, was business
     set R11.when to "attendees > room.capacity + 2", was "attendees > room.capacity"
@@ -49,7 +49,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import argparse, json
 from core import contexts
-from diffs.lines import IncError, conjuncts, norm, setting_parts, strip_comment
+from diffs.lines import IncError, conjuncts, norm, relations, setting_parts, strip_comment
 from diffs.terms import term_body, term_fields, term_model
 from diffs.doc import Doc, canonical_hash, fields_of, item_text, says_undo, spec_hash
 from diffs.increment import Increment, Op, load

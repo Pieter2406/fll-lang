@@ -76,7 +76,7 @@ function uncomment(raw) {
 function several(text) {
   const out = []; let sec = null;
   for (const raw of text.split('\n')) {
-    const line = uncomment(raw); let m;
+    const line = uncomment(raw).replace(/ +is +a +Person(?= *:)/, ''); let m;      // `Open guest is a Person: …`
     if (/^\S/.test(line)) sec = line.split(/\s/)[0];
     if (sec === 'glossary') { if ((m = line.match(/^ +([A-Z][A-Za-z]*(?: [A-Za-z]+)+):/))) out.push(m[1]); }
     else if (sec === 'uses' && line.includes(':')) {

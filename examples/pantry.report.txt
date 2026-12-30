@@ -158,4 +158,5 @@ fllc: examples/pantry.fll (context Pantry)
   ✓ [P8] C8: bring_back puts back all that put_away changed (proved)
   · [M1] 11 of 29 reject rules are relied on by a proof; the others are only tested by examples
   · [J1] A1 (axiom, functional): to be judged by the LLM judge: spec satisfies A1?
+  not proved: 1 statement in plain words
   = 157 proved, 0 errors, 0 warnings, 2 notes

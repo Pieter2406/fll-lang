@@ -11,7 +11,7 @@ SPEC = '''context Shop
 
 glossary
   Person: a person.
-  Clerk: a person who works in the shop.
+  Clerk is a Person: someone who works in the shop.
     pay count
   Shelf: a place for boxes.
     size count, open yes/no, keeper optional Clerk

@@ -9,15 +9,16 @@ fll play app.fll -- node my-adapter.mjs                                   # or: 
 
 Everything after `--` starts the **adapter**: a small program in the language of the app, that lays a situation down as the app keeps it, runs
 the app's own code and tells what came out. All else is here, once for every app: what is right, what is compared, what is counted.
-Two to look at: [the one of the example app](../examples/docking-app/tests/spec/adapter.py) in Python, for an app with names, ids and a database of its own
-(**start there**), and `product.mjs` (30 lines), for an app in JavaScript that keeps things as its spec tells them.
+Three to look at: [the one of the example app](../examples/docking-app/tests/spec/adapter.py) in Python, for an app with names, ids and a database of its own
+(**start there**); [the one of the rooms app](../examples/rooms-app/tests/spec/adapter.py), for an app that runs
+as a server: it only talks HTTP, so the same adapter checks that app in Go and in PHP; and `product.mjs` (30 lines), for an app in JavaScript that keeps things as its spec tells them.
 
 `play.py` makes the tests from the spec first. `--keep FILE` saves them, and `play.py app.fll FILE -- …` plays saved ones. Making them takes
 seconds for a small spec and minutes for a large one, and it says how far it is.
 
 First [`story.py`](../checker/README.md#the-tests-of-a-story) makes one test for each mistake in a rule. Then [`fuller.py`](fuller.py) goes on, because `story.py` keeps every situation as small as it can: one test for each mistake in a rule. An app that forgets
 what the spec never speaks of is then not seen, such as the budget of a goal that becomes secret. It hangs more under what is there and
-tries other values, also right at a limit, puts a thing that is nearly the same beside it, and keeps a situation that shows something new. What must come out is worked out from the spec, never from the app.
+tries other values, also right at a limit, and every choice an input has, somebody else who asks and, when a rule names a day of the week, every day of it. It puts a thing that is nearly the same beside it, and keeps a situation that shows something new. What must come out is worked out from the spec, never from the app.
 
 `play.py` then plays every test that passed again, a few times, with its things in **other places** ([`places.py`](places.py)): the other way round, and with one,
 two and three others of each kind before them, with others behind them, and everything that has a time more than a year later. A test has only one or two things of a kind and they come first, so without this an app that looks
@@ -85,5 +86,6 @@ rule is broken in the spec and not in the code, so this works for any language. 
 What it does not say:
 - `tested` holds for the mistakes that `checker/mistakes.py` knows (a rule or a part of it forgotten, `<` for `≤`). The fuller
   situations go further, by chance. Break the code itself now and then to measure what still slips through.
+- What an app *sends* is compared in the tests of `story.py`, not in the fuller ones.
 - `otherwise` is a difference, not yet a fault of the app. The adapter or the spec can be wrong too: look at each one.
-- Not played yet: queries, what must always hold, sentences in plain words, and the front door (who may use the app, and its own screens).
+- Not played yet: queries, what must always hold, sentences in plain words, and the front door (its own screens; and who may use the app, unless the adapter asks as a login would, such as the one of the rooms app).

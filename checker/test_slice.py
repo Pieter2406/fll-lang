@@ -11,7 +11,7 @@ import fllc, rules, slice as cut, story
 SHOP = """context Shop
 uses Kernel.Person
 glossary
-  Clerk: a Person listed in setting clerks.
+  Clerk is a Person: someone listed in setting clerks.
     p is a Clerk means p in clerks
   Shelf: a place in the shop.
     size count
@@ -55,7 +55,7 @@ def one(job):
 class Slice(unittest.TestCase):
     def test_what_stays(self):
         small, out = cut.part(SHOP, ['put'])
-        for there in ('Box:', 'Shelf:', 'Clerk:', 'is wide', 'is a Clerk', 'wide_from 10', 'max_size 5', '[B1]', '[D1]', 'I1 functional', 'X1 '):
+        for there in ('Box:', 'Shelf:', 'Clerk is a Person:', 'is wide', 'is a Clerk', 'wide_from 10', 'max_size 5', '[B1]', '[D1]', 'I1 functional', 'X1 '):
             self.assertIn(there, small)
         for gone in ('Till:', 'Note:', 'is tiny', 'float', '[C1]', '[E1]', 'X2 ', 'put, shut'):
             self.assertNotIn(gone, small)

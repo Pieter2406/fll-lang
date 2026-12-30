@@ -1,6 +1,7 @@
 """The proving core of the checker, one concern per file. Each file only uses the ones above it.
 
   texts            pieces of a text of FLL: split it, search it; a text that is sent with a command (`trimmed`, `cut at 80`)
+  plain            what is said in plain words, which nothing proves; "as today" in a sentence
   patience         work that takes long: how far it is, when to stop, and four processes at once
   contexts         words of other contexts (`uses Household: Owner`), found and written out
   spec             the model: what a file says, with its words looked up

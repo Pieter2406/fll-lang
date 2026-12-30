@@ -50,25 +50,11 @@ def comes_out(checker, t, others=()):
 
 def later(checker, t):
     """the same test LATER days later, with what must come out; None when it has no moment, or when plain calculation does not give the same"""
-    s, inputs, found = checker.s, checker.input_types[t['when']['command']], []
-
-    def moved(v, ft):
-        by = LATER * 1440 if ft['k'] == 'period' or ft.get('word') == 'moment' else LATER if ft.get('word') == 'date' else 0
-        if not by or v is None:
-            return v
-        found.append(v)
-        return {k: x + by for k, x in v.items()} if ft['k'] == 'period' else v + by
-
-    def things(state):
-        return {T: {i: {f: moved(v, s.records[T]['fields'][f]) for f, v in rec.items()} for i, rec in its.items()} for T, its in state.items()}
     if t.get('functions') or any(type(v) is int or isinstance(v, dict) and 'start' in v for e in t['then'].get('events') or [] for v in e.get('with', {}).values()):
         return None                                            # which of these numbers is a moment is not known here
-    new = {**t, 'given': things(t['given']), 'now': t['now'] + LATER * 1440,
-           'when': {**t['when'], 'inputs': {n: moved(v, inputs[n][0]) for n, v in t['when']['inputs'].items()}}}
-    if 'after' in t['then']:
-        new['then'] = {**t['then'], 'after': things(t['then']['after'])}
+    new = fuller.on_days(checker, t, LATER)
     try:
-        if not found or not fuller.held(checker, shown.situation(checker, new)[1], inputs) or play.judge(new, shown.as_app(checker, new))[0]:
+        if not new or not fuller.held(checker, shown.situation(checker, new)[1], checker.input_types[t['when']['command']]) or play.judge(new, shown.as_app(checker, new))[0]:
             return None
     except shown.CANNOT:
         return None

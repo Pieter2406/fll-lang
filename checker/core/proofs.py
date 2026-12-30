@@ -181,7 +181,7 @@ class Proofs(Counterexamples):
                 sol.set(timeout=20000); res = sol.check(*tags)
         if res == z3.unsat:
             core = sorted({tags[t] for t in sol.unsat_core() if tags[t] != 'frame'})
-            s.f('error', 'P1', f'{k.name}: does-rules contradict each other: {", ".join(core)}')
+            s.f('error', 'P1', f'{k.name}: its `then` rules contradict each other: {", ".join(core)}')
         elif res == z3.sat:
             s.f('ok', 'P1', f'{k.name}: can be accepted, and its effects never contradict')
         else:

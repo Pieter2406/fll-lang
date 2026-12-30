@@ -1,0 +1,86 @@
+{
+ "spec": "7fae120571f5",
+ "stories": [],
+ "rules": {
+  "R1": {
+   "is": "tested",
+   "text": "refuses capacity < 1 as invalid_capacity [R1]"
+  },
+  "R2": {
+   "is": "tested",
+   "text": "then create Room id with name, capacity; emits room.added(id, name, capacity) [R2]"
+  },
+  "by of add_room": {
+   "is": "tested",
+   "text": ""
+  },
+  "R3": {
+   "is": "tested",
+   "text": "requires slot is on the Grid else off_grid [R3]"
+  },
+  "R4": {
+   "is": "tested",
+   "text": "refuses slot.end ≤ slot.start as invalid_range [R4]"
+  },
+  "R6": {
+   "is": "tested",
+   "text": "requires slot is within OpeningHours else outside_hours [R6 business]"
+  },
+  "R7": {
+   "is": "tested",
+   "text": "refuses slot.end - slot.start > max_minutes as too_long [R7 business]"
+  },
+  "R8": {
+   "is": "tested",
+   "text": "refuses slot.start < now as in_past [R8]"
+  },
+  "R9": {
+   "is": "tested",
+   "text": "refuses date(slot.start) - today > max_days_ahead as too_far [R9 business]"
+  },
+  "R10": {
+   "is": "tested",
+   "text": "refuses attendees < 1 as invalid_attendees [R10]"
+  },
+  "R11": {
+   "is": "tested",
+   "text": "refuses attendees > room.capacity as over_capacity [R11 business]"
+  },
+  "R12": {
+   "is": "tested",
+   "text": "refuses some active Booking b: b has same room and b.slot overlaps slot as conflict [R12 integrity]"
+  },
+  "R13": {
+   "is": "tested",
+   "text": "refuses actor is a Member and count of (active Booking b: b.user = actor and b.slot.end > now) ≥ max_active as limit_reached [R13 business]"
+  },
+  "R14": {
+   "is": "tested",
+   "text": "then create Booking id with room, user = actor, slot, attendees, status active; emits booking.created(id, room, user = actor, slot, attendees) [R14]"
+  },
+  "by of book": {
+   "is": "at the door",
+   "text": ""
+  },
+  "R15": {
+   "is": "tested",
+   "text": "requires actor = booking.user if actor is a Member else forbidden [R15]"
+  },
+  "R16": {
+   "is": "tested",
+   "text": "refuses booking.status is cancelled as not_active [R16]"
+  },
+  "R17": {
+   "is": "tested",
+   "text": "refuses booking.slot.start ≤ now as already_started [R17]"
+  },
+  "R18": {
+   "is": "tested",
+   "text": "then booking.status becomes cancelled; emits booking.cancelled(booking, by = actor, late = booking.slot.start - now ≤ late_minutes) [R18]"
+  },
+  "by of cancel": {
+   "is": "at the door",
+   "text": ""
+  }
+ }
+}

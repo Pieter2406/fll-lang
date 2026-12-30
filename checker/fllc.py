@@ -7,7 +7,7 @@ First the syntax: a file that is not written as grammar/fll.grammar says gets it
 
 Proofs (evidence class "proved", for ALL values of the settings):
   P0 every invariant holds at the start, when nothing exists yet
-  P1 every command can be accepted, and its does-rules never contradict each other
+  P1 every command can be accepted, and its `then` rules never contradict each other
   P2 every reject rule can apply (no dead rules)
   P3 every invariant is kept by every accepted command (induction)
   P4 rank: an invariant only relies on rules of its own rank or higher (unsat core)
@@ -21,6 +21,7 @@ import z3
 import grammar, reader
 from reader import SpecError
 from core.checker import Checker
+from core.plain import not_proved
 from core.spec import Spec
 # what other tools take from here, besides check_text, Checker and Spec; what they change (OTHERS, TEMPLATES) stands in core.contexts and core.spec
 from core.contexts import find_context, link, read_spec     # noqa: F401
@@ -58,12 +59,23 @@ def judged(findings, verdicts):
     return out
 
 
-def report(path, spec):
+def said_only(spec, text):
+    """what the line with the numbers does not cover: sentences, and answers that no person gave"""
+    import answers                                             # it reads specs with this file, so not at the top
+    try:
+        return not_proved(spec, answers.states(text))
+    except SpecError:                                          # answers.py says what is wrong with the block
+        return not_proved(spec, [])
+
+
+def report(path, spec, text=''):
     icon = {'error': '✗', 'warn': '!', 'ok': '✓', 'info': '·'}                # in this order
     print(f'fllc: {path} (context {spec.context})')
     for level, code, msg in sorted(spec.findings, key=lambda x: list(icon).index(x[0])):
         print(f'  {icon[level]} [{code}] {msg}')
     n = {k: sum(1 for f in spec.findings if f[0] == k) for k in icon}
+    if line := said_only(spec, text):
+        print(f'  {line}')
     print(f'  = {n["ok"]} proved, {n["error"]} errors, {n["warn"]} warnings, {n["info"]} notes')
     return 1 if n['error'] else 0
 
@@ -99,7 +111,7 @@ def main():
     if os.path.exists(verdicts):
         with open(verdicts, encoding='utf-8') as f:
             spec.findings = judged(spec.findings, json.load(f))
-    return report(path, spec)
+    return report(path, spec, text)
 
 
 if __name__ == '__main__':

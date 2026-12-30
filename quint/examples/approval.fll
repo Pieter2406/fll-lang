@@ -3,9 +3,9 @@ uses Kernel.Time, Kernel.Person, Kernel.Templates
 # Demo for quint/fll2qnt.py: a promise kept by a deadline rule (P1) and one about people (P2).
 
 glossary
-  Manager: a Person listed in setting managers; decides Requests.
+  Manager is a Person: someone listed in setting managers; decides Requests.
     p is a Manager means p in managers
-  Member: any other Person; asks for approval.
+  Member is a Person: anyone else; asks for approval.
     p is a Member means not p is a Manager
   Request: something a Member asks a Manager to approve.
     owner Person, submitted moment, status submitted | approved | rejected | expired

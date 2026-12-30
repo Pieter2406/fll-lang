@@ -68,9 +68,9 @@ invariants
         text = """context T
 uses Kernel.Person
 glossary
-  Boss: a Person who leads.
+  Boss is a Person: someone who leads.
     budget count
-  Worker: a Person who works here.
+  Worker is a Person: someone who works here.
     boss optional Boss, level count
   Job: a job of a worker.
     owner Worker, helper optional Person

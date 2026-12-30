@@ -5,3 +5,4 @@ _apalache-out/
 quint/out/*.itf.json
 /out/
 /viz/fll-visualizer.html
+/examples/rooms-app/go/roomdesk
