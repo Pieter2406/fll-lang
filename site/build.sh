@@ -9,6 +9,8 @@ python3 viz/fllviz.py examples/leave.fll examples/room-booking.fll examples/dock
 # the explorer: a map of any set of files; the same examples
 python3 viz/explorer.py examples/docking.fll examples/room-booking.fll examples/leave.fll examples/screen-parts.fll examples/pantry.fll self/fll.fll -o docs/explore/index.html
 python3 site/increments_build.py
+# FLL next to its plain English, and the page to approve a story
+python3 site/read_build.py
 # the grammar page: stops when an example on it is not what the page says
 python3 site/grammar_build.py
 # the tutorial game: stops when fllc disagrees with what a level teaches

@@ -22,7 +22,7 @@ fll = "fll.cli:main"
 path = "fll/__init__.py"
 
 [tool.hatch.build]
-exclude = ["test_*.py", "scorecard.*", "snapshot.py", "mutations.*", "check_all.py", "*.png", "fll-visualizer.html"]
+exclude = ["test_*.py", "scorecard.*", "mutations.*", "check_all.py", "*.png", "fll-visualizer.html"]
 
 [tool.hatch.build.targets.sdist]
 include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz", "/README.md", "/LICENSE"]

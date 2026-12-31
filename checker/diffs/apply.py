@@ -1,8 +1,9 @@
 """An increment applied to a spec, and taken back. Every operation gives the one that undoes it, or refuses with an IncError."""
 import re
 import fllc
+from core.hints import like
 from .lines import IncError, _swap, conjuncts, norm, setting_parts, strip_comment
-from .terms import MEANING, _set_type, field_named, type_of
+from .terms import MEANING, _set_type, definition_of, field_named, set_definition, type_of
 from .doc import Doc, _set_head, fields_of, item_key, item_text, set_text
 from .increment import Op
 from .inside import _apply_inside
@@ -26,7 +27,7 @@ def _apply_op(doc, op):
         return Op('retire', target=op.target)
     found = doc.find(op.target)
     if not found:
-        raise IncError(f'{op.kind} {op.target}: it does not exist')
+        raise IncError(f'{op.kind} {op.target}: it does not exist' + like(op.target, doc.keys()))
     if op.kind == 'retire':
         return _retire(doc, op, *found)
     if op.kind == 'set':
@@ -94,7 +95,7 @@ def _place(op, sec, it):
             hint = (f': {op.target} says what must hold (`requires …`), not what is refused. Change it with '
                     f'`set {op.target}.requires to "…", was "{fields["requires"][0]}"`')
         raise IncError(f'{op.target} has no field `{op.field}` (it has: {", ".join(sorted(fields)) or "none"})' + hint)
-    return item_text(it) if sec != 'glossary' else norm(strip_comment(it['lines'][0])), *fields[op.field]
+    return item_text(it) if sec != 'glossary' else definition_of(it), *fields[op.field]
 
 
 def _set(op, sec, it):
@@ -114,7 +115,7 @@ def _set(op, sec, it):
     elif sec == 'settings':
         _swap(it, next(p for p in setting_parts(it) if p.text.split()[0] == op.field), f'{op.field} {op.new}')
     elif sec == 'glossary':
-        it['lines'][0] = it['lines'][0].replace(val, op.new, 1)
+        set_definition(it, val, op.new)
     elif sec == 'commands':
         _set_head(it, op.field, op.new)
     else:
@@ -153,10 +154,10 @@ def _add_under(doc, it, pos=None):
     key = it['block']
     blk = doc.block(key, create=True)
     if blk is None:
-        raise IncError(f'add {it["key"]}: "{key}" is not a command of this spec')
+        raise IncError(f'add {it["key"]}: "{key}" is not a command of this spec' + like(key, doc.named('commands')))
     for c in (key[1:].split(', ') if key.startswith('+') else []):
         if not doc.block(c):
-            raise IncError(f'add {it["key"]}: "{c}" is not a command of this spec')
+            raise IncError(f'add {it["key"]}: "{c}" is not a command of this spec' + like(c, doc.named('commands')))
     rs = doc.section('rules')[2]
     mine = [r for r in rs if r['block'] == key]
     ind = mine[0]['indent'] if mine else blk['indent'] + 2

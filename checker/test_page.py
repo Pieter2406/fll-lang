@@ -87,8 +87,8 @@ def results():
     out['proved'] = re.search(r'= (\d+ proved, \d+ errors)', tool('fllc.py', 'examples/docking.fll'))[1]
     with tempfile.TemporaryDirectory() as d:
         got = tool('story.py', 'examples/docking.fll', 'examples/docking.DOCK-7.fli', '-o', d)
-        out['story'] = 'rebuild {}, keep {}'.format(   # not how many tests: that varies a little between runs
-            len(re.findall(r'^  rebuild ', got, re.M)), re.search(r'^  keep +(\d+)', got, re.M)[1])
+        out['story'] = '{} to build again, {} can stay'.format(   # not how many tests: that varies a little between runs
+            len(re.findall(r'^  - again: ', got, re.M)), len(re.findall(r'^  - \w', got.split('Can stay as it is, proved')[1].split('\n\n')[0], re.M)))
         spec = read('examples/docking.fll')
         cut = re.sub(r'\n[^\n]*\[V1\]', '', spec)
         assert cut != spec, 'V1 is no longer a rule of examples/docking.fll'
@@ -153,11 +153,11 @@ if __name__ == '__main__':
         'a new version not linked': [*clean(page, files + [re.sub(r'v[\d.]+\.md', 'v99.0.md', first)])],
         'a page that is too long': [*clean(page + '\n' * MOST_LINES, files)],
         'an old result': [*current(page.replace(now['proved'], '1 proved, 0 errors'), now)],
-        'an old story result': [*current(page.replace(now['story'], 'rebuild 1, keep 5'), now)],
+        'an old story result': [*current(page.replace(now['story'], '1 to build again, 5 can stay'), now)],
         'an old piece of spec': [*current(page.replace('else dock_taken', 'else taken'), now)],
         'an old case': [*current(page.replace('broken by move', 'broken by land'), now)],
         'an old number': [*current(page.replace('9 of 10', '8 of 10'), now)],
-        'a tool that is gone': [*current(page.replace('checker/same.py', 'checker/equal.py'), now)],
+        'a tool that is gone': [*current(page.replace('checker/gaps.py', 'checker/holes.py'), now)],
         'a visualizer built with an older reader': [*viewer(read('viz/fll-parse.js').replace('const SHAPE', 'const SHAPES'))],
     }
     missed = [name for name, seen in bad.items() if set(seen) <= set(found)]

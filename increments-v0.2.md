@@ -214,7 +214,7 @@ draft ──check──▶ checked ──approve──▶ approved ──apply (
 
 | Command | What it does |
 |---|---|
-| `hash spec.fll` | the spec's hash, for `based on` |
+| `hash spec.fll` | the spec's hash, for `based on`. `fll new STORY.fli spec.fll "title"` fills it in, in a small story to start from |
 | `apply spec.fll inc.fli [--by NAME --owners NAMES --commit SHA]` | applies it and records it in `<spec>.history.json` (who, which commit, the text of retired statements). Refuses a non-owner when the increment touches a rank invariant or mandatory statement, or a word or setting that one leans on (below) |
 | `revert spec.fll inc.fli` | applies the inverse (a retired statement comes back from the history) |
 | `commute spec.fll a.fli b.fli` | the text check: clashes (no order works) and needs (one order only) |

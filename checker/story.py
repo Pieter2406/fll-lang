@@ -25,11 +25,13 @@ the command answered before the story, where that differs: those are the ones a 
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import json
+import json, re
 import fllc, increments
 from core import patience
+from core.texts import low
 from fllc import SpecError
-from stories.files import versions
+from spoken import Spoken, tell
+from stories.files import broken, versions
 from stories.compare import Beside, Story
 from stories.situation import as_before
 from stories.turns import alone, turns
@@ -45,6 +47,17 @@ def forgotten(old, new):
             for (cmd, reason, maker, T), case in hits[1].items() if (cmd, reason, maker, T) not in hits[0]]
 
 
+def doubts(s):
+    """what the checker did not prove, so what this comparison did not lean on: `rebuild` can then be too much, `keep` never"""
+    text = {i['id']: ' '.join(i['text'].split()) for s_ in (s.a, s.b) for i in s_.invariants}
+    where = {('old', 'new'): 'before and after the story', ('old',): 'before the story', ('new',): 'after the story'}
+    said = {}
+    for what, names in s.doubts.items():
+        said.setdefault(where[tuple(names)], []).append(f'{what} ({text[what]})' if what in text else what)
+    return [f'not proved {w}: {"; ".join(x[:4])}{f" and {len(x) - 4} more" * (len(x) > 4)}. `fll check` says why. Nothing here leans on it, so when a command '
+            'is called `rebuild`, it may do the same as it did' for w, x in said.items()]
+
+
 def story(old, new, path=None, tests=True):
     """{'errors'} or {'commands', 'queries', 'data', 'read', 'tests'}"""
     s = Story(old, new, path).run()
@@ -52,7 +65,7 @@ def story(old, new, path=None, tests=True):
         return {'errors': s.bad}
     out = {'commands': {c: {'do': d, 'why': w, **({'tests': True} if c in s.tuned else {})} for c, (d, w) in s.commands.items()},
            'queries': {q: {'do': d, 'why': w} for q, (d, w) in s.queries.items()}, 'data': s.data, 'read': s.people,
-           'ask': s.asks + forgotten(old, new)}
+           'ask': s.asks + forgotten(old, new), 'doubts': doubts(s)}
     if tests:
         jobs = [(new, old if d != 'new' else None, c) for c, (d, _) in s.commands.items() if d in ('new', 'rebuild') or c in s.tuned]
         made = tests_for(jobs)
@@ -62,30 +75,38 @@ def story(old, new, path=None, tests=True):
     return out
 
 
-def show(got):
+def part(title, lines):
+    """a part of the report; nothing when it has no lines"""
+    if lines:
+        print(f'\n{title}')
+    for line in lines:
+        tell(line, '  - ')
+
+
+def show(got, say):
     """what `story` gives, for a person"""
-    for kind, table in (('command', got['commands']), ('query', got['queries'])):
-        for n, d in table.items():
-            if d.get('tests'):
-                print(f'  test     {kind} {n}\n             its code can stay; a setting it uses is another number now')
-            if d['do'] != 'keep':
-                print(f'  {d["do"]:8} {kind} {n}' + ''.join(f'\n             {w}' for w in d['why']))
-    for t in got['data']:
-        print(f'  data     {t}')
-    for t in got['ask']:
-        print(f'  ask      {t}')
-    for t in got['read']:
-        print(f'  read     {t}')
-    keep = [[n for n, d in got[t].items() if d['do'] == 'keep'] for t in ('commands', 'queries')]
-    print(f'  keep     {len(keep[0])} commands, proved the same: {", ".join(keep[0])}' if keep[0] else '  keep     no command')
-    if keep[1]:
-        print(f'  keep     {len(keep[1])} queries, nothing they speak of changed: {", ".join(keep[1])}')
+    named = [(('the list ' if kind == 'queries' else '') + low(n), d) for kind in ('commands', 'queries') for n, d in got[kind].items()]
+    print('\nTo build')
+    for do, called in (('new', 'new'), ('rebuild', 'again'), ('gone', 'its code can go')):
+        for n, d in named:
+            if d['do'] == do:
+                tell(f'{called}: {n}', '  - ')
+                for w in d['why']:
+                    tell(say(w), '      because ' if w == d['why'][0] else '      and     ')
+    if all(d['do'] == 'keep' for _, d in named):
+        print('  nothing')
+    part('Can stay as it is, proved to do the same', [n for n, d in named[:len(got['commands'])] if d['do'] == 'keep'])
+    part('Can stay as it is: nothing that these lists speak of changed', [n for n, d in named[len(got['commands']):] if d['do'] == 'keep'])
+    part('Its code can stay, but it gives other answers: a setting that it uses is another number now', [n for n, d in named if d.get('tests')])
+    part('Changes in what is stored and set', [say(t.removeprefix('setting ')) for t in got['data']])
+    part('To decide before it is built', [say(t) for t in got['ask']])
+    part('To read again: this is in plain words, and no proof looks at it', [say(t) for t in got['read']])
     n = sum('was' in t for t in got['tests'])
-    print(f'  = {len(got["tests"])} tests for this story; {n} of them get another answer than before')
-    for c in got['unshown']:
-        print(f'  ! {c}: no test found that the old code fails, so its tests do not show that it was built again')
-    for c, slip in got['uncaught'].items():
-        print(f'  ! {c}: no test shows this mistake (it makes no difference with three things of a kind, unless more is said): ' + '; '.join(slip))
+    print(f'\nTests\n  {len(got["tests"])} {"test" if len(got["tests"]) == 1 else "tests"} for this story; {n} of them get another answer than before.')
+    part('Good to know', [say(t).replace('a command is called `rebuild`', 'something is to be built again') for t in got['doubts']]
+         + [f'{low(c)}: no test found that the old code fails, so its tests do not show that it was built again' for c in got['unshown']]
+         + [f'{low(c)}: no test shows this mistake (it makes no difference with three things of a kind, unless more is said): {say("; ".join(slip))}' for c, slip in got['uncaught'].items()]
+         + ['the time was up: every action has its tests, but not every mistake was tried on them (named above as not tried)'] * bool(patience.over()))
 
 
 def main():
@@ -104,20 +125,20 @@ def main():
         got = story(old, new, path)
     except SpecError as e:
         got = {'errors': [str(e)]}
-    print(f'story: {name}')
+    print(re.sub(r'^(\S+) \((.*)\)$', r'\1: \2', name))
     if 'errors' in got:
-        print('\n'.join(f'  ✗ {t}' for t in got['errors']))
+        print('\n'.join(f'  ✗ {broken(t, args)}' for t in got['errors']))
         sys.exit(1)
-    show(got)
-    if patience.over():
-        print('  ! the time was up: every command has its tests, but not every mistake was tried on them (named above as not tried)')
+    show(got, Spoken(*(fllc.check_text(t, keep=True, light=True, path=path)[0] for t in (old, new))))
     if dst:
         os.makedirs(dst, exist_ok=True)
         tests = got.pop('tests')
         for f, d in (('story.json', got), ('tests.json', tests)):
             with open(os.path.join(dst, f), 'w') as out:
                 json.dump(d, out, indent=1, ensure_ascii=False)
-        print(f'  wrote {dst}/story.json and {dst}/tests.json')
+        print(f'\nWritten: {dst}/story.json (all of this) and {dst}/tests.json (the tests).')
+    elif '--from' not in args:
+        print(f'\nReady to build? This writes the tests and all of the above as files: fll story {" ".join(args)} -o out')
 
 
 if __name__ == '__main__':

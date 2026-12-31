@@ -106,6 +106,7 @@ class Pair:
         self.bad, self.look, self.info = [], [], []       # differences; words for a person; good to know
         self.a, self.b = fllc.Spec(old, path), fllc.Spec(new, path)
         self.unsure, self.shaky = {}, set()               # shaky: versions of which not even the built-in promises are proved
+        self.doubts = {}                                  # {what was not proved, so not leaned on: in which versions} (story.py)
         for name, text, spec in (('old', old, self.a), ('new', new, self.b)):
             found = findings(text, path)
             errors = [f'[{c}] {m}' for lv, c, m in found if lv == 'error']
@@ -116,6 +117,7 @@ class Pair:
             self.unsure[name], weak = leaning(text, path)
             if not self.must_be_sound and (weak or self.unsure[name] is None):
                 self.shaky.add(name)
+                self.doubts.setdefault(weak[0] if weak else 'what every spec promises (a reference that points to something, a count of 0 or more)', []).append(name)
                 self.unsure[name] = {i['id'] for i in spec.invariants}
                 continue
             if self.unsure[name] is None:
@@ -126,6 +128,8 @@ class Pair:
                 self.bad.append(f'not proved: the checker is not sure that the {name} version is sound: {weak[0]}')
             if name == 'new':
                 self.unproved = not_sure(found)
+            for i in [i['id'] for i in spec.invariants if i['id'] in self.unsure[name]]:
+                self.doubts.setdefault(i, []).append(name)
 
     # ---------------------------------------------------------------- what must be literally the same
     def outside(self):

@@ -11,6 +11,9 @@ from core.counterexample import Counterexamples
 from core.patience import tell
 
 
+SECOND = 1_400_000     # what the solver does in about a second, as it counts it: a stop after so much work is the same one in every run
+
+
 def solver(facts, limit, core=False):
     """a Z3 solver with these facts and a limit in milliseconds; `core`: it can say which facts it needed"""
     sol = z3.Solver(); sol.set(timeout=limit)
@@ -168,7 +171,7 @@ class Proofs(Counterexamples):
         """P1: the command can be accepted, and its effects never contradict each other. Then P7"""
         s = self.s
         if solver(k.start + k.accepted, 20000).check() == z3.unsat:
-            s.f('error', 'P1', f'{k.name}: can never be accepted (the reject rules cover every case)')
+            s.f('error', 'P1', f'{k.name}: can never be accepted (the reject rules cover every case{self.together(k)})')
             return
         sol = solver(k.start + k.accepted, 5000, core=True)
         tags = {}
@@ -188,6 +191,15 @@ class Proofs(Counterexamples):
             s.f('warn', 'P1', f'{k.name}: the solver could not decide whether its effects contradict')
         self.two_values(k.name, self.written, k.start + k.accepted + [c for _, c in self.facts])
         self.one_meaning(k)
+
+    def together(self, k):
+        """`: B2, B8`, the rules that leave no case open together"""
+        sol, tags = solver(k.start, 20000, core=True), {}
+        for n, (r, _, _) in enumerate(k.rejects):
+            tags[z3.Bool(f'rule_{n}')] = r['id']
+        sol.add([z3.Implies(t, c) for t, c in zip(tags, k.accepted)])
+        core = {tags[t] for t in sol.unsat_core()} if sol.check(*tags) == z3.unsat else set()
+        return f': {", ".join(r["id"] for r, _, _ in k.rejects if r["id"] in core)}' if core else ''
 
     def one_meaning(self, k):
         """P7: a new thing's name is free, and a field is set on a thing that is there"""
@@ -299,18 +311,20 @@ class Proofs(Counterexamples):
         """can this command break the invariant? First as it stands; then, when a count or sum is in it, with what the command
         does to those. (answer, the solver, {tag: rule}, a real case in a small world, were the counts needed?)"""
         real, res = None, None
-        for more, limit in (([], 30000), (linked, 6000)):
-            sol = solver(k.start + k.after + isd + more + [z3.Not(ipost)], limit, core=True)
+        for more in ([], linked):
+            sol = solver(k.start + k.after + isd + more + [z3.Not(ipost)], 30000, core=True)
             sol.set('core.minimize', not more)
+            if more:                                           # often no answer comes: stop after so much work, not after so much time
+                sol.set('rlimit', 6 * SECOND)
             tags = {}
             for r, c, _ in k.rejects:
                 t = z3.Bool(f'acc_{r["id"]}'); tags[t] = r; sol.add(z3.Implies(t, z3.Not(c)))
             first, res = res, sol.check(*tags)
             if more and res == z3.unknown:
                 res = first                                    # no proof either way: the first answer stands
-            if res != z3.sat or not self.about_counts(k, inv) or more:
+            if res == z3.unsat or not self.about_counts(k, inv) or more:
                 break
-            if 'opaque_' not in k.blob + inv['blob']:          # a count or sum: first look for a case that adds up
+            if res == z3.sat and 'opaque_' not in k.blob + inv['blob']: # a count or sum: first look for a case that adds up
                 real = self.small_case(k.start + k.after + isd + [z3.Not(ipost)] + k.accepted)
             if real is not None or not linked:
                 break
@@ -320,14 +334,14 @@ class Proofs(Counterexamples):
         """the rules a proof relies on: as few as possible, and none of a lower rank than the invariant when it holds without those"""
         core = list(sol.unsat_core())
         if counted:                                            # not made small by the solver: leave them out one by one
-            sol.set(timeout=400)
+            sol.set('rlimit', SECOND // 2)
             for t in list(core):
                 rest = [u for u in core if not u.eq(t)]
                 if sol.check(*rest) == z3.unsat:
                     core = rest
         used, needed = [tags[t] for t in core], self.rank.get(inv['rank'], 0)
         if any(self.rank.get(r['rank'], 0) < needed for r in used):
-            sol.set(timeout=5000)
+            sol.set('rlimit', 5 * SECOND)
             if sol.check(*[t for t, r in tags.items() if self.rank.get(r['rank'], 0) >= needed]) == z3.unsat:
                 used = [tags[t] for t in sol.unsat_core()]
         return used

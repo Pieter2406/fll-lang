@@ -2,7 +2,7 @@
 import hashlib, json, re
 import fllc, reader
 from .lines import IncError, SETTING, _code, _entry, _words, conjuncts, norm, relations, setting_parts, strip_comment
-from .terms import term_canonical
+from .terms import definition_of, term_canonical
 
 
 KINDS = {'rule': 'rules', 'invariant': 'invariants', 'promise': 'promises', 'axiom': 'axioms',
@@ -155,6 +155,10 @@ class Doc:
     def keys(self):
         return {it['key'] for _, _, items in self.sections for it in items if it['key']}
 
+    def named(self, section):
+        """the names in one section: its terms, its commands"""
+        return {it['key'] for name, _, items in self.sections if name == section for it in items if it['key']}
+
     def canonical(self):
         """order-free form: two specs are equal when every section holds the same items"""
         out = {}
@@ -278,8 +282,7 @@ def fields_of(section, it):
     if section in ID_SECTIONS:
         m = SIMPLE.match(t)
     elif section == 'glossary':
-        first = norm(strip_comment(it['lines'][0]))
-        m = TERM.match(first)
+        m = TERM.match(definition_of(it))
     elif section == 'settings':
         return {m.group(1): (m.group(2), m.start(2), m.end(2)) for m in SETTING.finditer(t) if m.group(1) in {p.text.split()[0] for p in setting_parts(it)}}
     elif section == 'commands':                              # what goes in, and who may give it

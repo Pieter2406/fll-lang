@@ -52,7 +52,8 @@ def misread(said, names, given, *rules):
         elif met := n.rule == 'Comparison' and re.fullmatch(r'([\w.]*\w) overlaps (\w[\w.]*)', text):      # (not of a range a..b: that has its ends in it)
             if '..' not in text:                               # one right after the other
                 a, b = met.groups()
-                off.append(('with one right after the other counted as overlap', f'{said[:n.start]}({a}.start ≤ {b}.end and {b}.start ≤ {a}.end){said[n.start + len(text):]}'))
+                for said_so, x, y in ((f'with a {b} that starts right when {a} ends counted as overlap', '<', '≤'), (f'with a {b} that ends right when {a} starts counted as overlap', '≤', '<')):
+                    off.append((said_so, f'{said[:n.start]}({a}.start {x} {b}.end and {b}.start {y} {a}.end){said[n.start + len(text):]}'))
         elif n.rule in ('Condition', 'And', 'OneOf') and len(kids) > 1:
             for i, k in enumerate(kids):                        # with the `and` or `or` behind it; the last with the one before it
                 a, b = (k.start, kids[i + 1].start) if i + 1 < len(kids) else (kids[i - 1].end, k.end)

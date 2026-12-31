@@ -95,9 +95,9 @@ class Facts(Effects):
         c = e.cond(reader.cond(text))
         return z3.And(c, *e.side) if e.side else c
 
-    def base(self):
+    def base(self, texts_too=True):
         """what holds before every command: time and settings are whole numbers ≥ 0, what "inside" means, two different
-        texts differ, and how the settings relate (`where …`). That a count stays ≥ 0 afterwards is not assumed but proved (N0, with the references)."""
+        texts differ, only "" is empty (texts_too), and how the settings relate (`where …`). That a count stays ≥ 0 afterwards is not assumed but proved (N0, with the references)."""
         w = self.w
         if not hasattr(self, '_base'):
             b = [w.now >= 0] + [v >= 0 for v in w.settings.values()]
@@ -105,7 +105,9 @@ class Facts(Effects):
             b += [self.relation(r) for r in self.s.relations]
             self._base = b + w.tree_axioms('pre')
         texts = list(w.texts.values())
-        return (self._base + ([z3.Distinct(*texts)] if len(texts) > 1 and not w.finite else [])
+        empty = w.opaque.get('empty')                                      # (also when no rule here speaks of an empty text beside it)
+        said = [empty(z) if t == '""' else z3.Not(empty(z)) for t, z in w.texts.items()] if empty is not None and texts_too else []
+        return (self._base + said + ([z3.Distinct(*texts)] if len(texts) > 1 and not w.finite else [])
                 + w.nonneg_fn + self.never_read())
 
     def link(self, eff, changes, things=None, tags=('pre', 'post')):

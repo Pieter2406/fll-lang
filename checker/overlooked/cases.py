@@ -3,6 +3,7 @@ import re, zlib
 import reference, story as st
 from fllc import SpecError
 from . import telling
+from .wording import SHORT
 from .looks import gives, unlimited, worked_out
 from .worlds import QUIET, World, changed, seen
 
@@ -10,6 +11,8 @@ TRIES = 2500                                                   # samples per com
 
 
 class Cases:
+    say = SHORT                                                # how a case is told: gaps.py tells a person in plain words (wording.PLAIN)
+
     def __init__(self, old, new, path=None):
         self.story = s = st.Story(old, new, path).run()
         if s.bad and not s.commands:
@@ -18,7 +21,7 @@ class Cases:
         foot = lambda ck, c: tuple({x for x in part} for part in s.footprint(ck, c)[:2])
         self.now = {c: foot(s.B, c) for c in s.b.commands}
         self.was = {c: foot(s.A, c) for c in s.a.commands}
-        self.touched = [c for c, (d, _) in s.commands.items() if d in ('new', 'rebuild')]
+        self.touched = [c for c, (d, _) in s.commands.items() if d in ('new', 'rebuild') or c in s.tuned]      # tuned: a setting that it uses is another number
         self.new_fields = {(T, f) for T, d in s.b.records.items() for f in d['fields'] if T in s.a.records and f not in s.a.records[T]['fields']}
         rules = lambda x, c: {r['text'] for r in x.rules if r['cmd'] == c} if x else set()
         self.fresh = {c: [r for r in s.b.rules if r['cmd'] == c and r['text'] not in rules(s.a, c)] for c in s.b.commands}      # new or changed rules

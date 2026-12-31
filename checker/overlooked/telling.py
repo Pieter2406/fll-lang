@@ -2,30 +2,30 @@
 import re
 from core.texts import says
 from .looks import gives
-from .worlds import EMPTY, QUIET, changed, seen
+from .worlds import QUIET, changed, seen
+from .wording import SHORT
 
 
 def name(el, i):
     return f'{el} {"ABCDEFG"[i]}'
 
 
-def show(g, v, ft):
+def show(g, v, ft, say=SHORT):
     now = g.w.now
     if v is None:
-        return 'none'
+        return say.nothing
     if ft['k'] == 'bool':
         return 'yes' if v else 'no'
     if ft['k'] == 'ref':
         return name(*v) if isinstance(v, tuple) else name(v['el'], v['i'])
     if ft['k'] == 'text':
-        if (v[1] if isinstance(v, tuple) else v['i']) == EMPTY:
-            return '""'
-        return f'"text {"ABCDEFG"[v[1] if isinstance(v, tuple) else v["i"]]}"'
+        i = v[1] if isinstance(v, tuple) else v['i']
+        return next(f'"{t}"' if t else say.empty for t, n in g.w.texts.items() if n == i)
     if ft['k'] == 'enum':
-        return v['enum'] if isinstance(v, dict) else v
-    when = lambda m, unit, zero: zero if m == 0 else f'{zero} {"+" if m > 0 else "-"} {abs(m)} {unit}'
+        return say.word(v['enum'] if isinstance(v, dict) else v)
+    when = say.when
     if ft['k'] == 'period':
-        return f'{when(v[0] - now, "min", "now")} to {when(v[1] - now, "min", "now")}'
+        return say.period(when(v[0] - now, "min", "now"), when(v[1] - now, "min", "now"))
     if ft.get('word') == 'date':
         return when(v - now // 1440, 'days', 'today') if v > 9999 else str(v)
     if ft.get('word') == 'moment':
@@ -43,6 +43,7 @@ class Telling:
     """a case of one or more commands. g: see cases.py; given: the (kind, field) of a new thing that are told"""
     def __init__(self, g, steps, here, given, about, brief):
         self.g, self.spec, self.steps, self.here, self.given = g, g.b, steps, here, given
+        self.say = SHORT if brief else g.say
         self.states = [*[Q['state'] for Q in steps], here[1]]
         self.used = {(v['el'], v['i']) for Q in steps for v in Q['inputs'].values() if isinstance(v, dict) and 'el' in v}     # the things to name
         for a, b in zip(self.states, self.states[1:]):
@@ -58,16 +59,14 @@ class Telling:
                 self.used |= {(T, i)} | self.counted(f, T, i, steps[0], self.states[0])
 
     def text(self, old):
-        g, here, states = self.g, self.here, self.states
-        out = ['Before: ' + ('; '.join(self.start()).replace(' ()', '') or 'nothing')]
+        g, here, states, say, steps = self.g, self.here, self.states, self.say, []
+        came = lambda words, names: ', '.join([words, *say.events(names)]).replace('nothing changes, ', '')
         for k, Q in enumerate(self.steps):
             last = k == len(self.steps) - 1
-            out.append(f'{self.call(Q)}: ' + (f'refused as {says(here[0])}' if last and here[0] else sent(
+            steps.append((self.call(Q), say.refused(here[0]) if last and here[0] else came(
                 ', '.join([self.diff(states[k], states[k + 1], self.spec, self.given), *self.works[k]]), g.w.events(Q))))
-        if old:
-            out.append('Before this story: ' + (f'refused as {says(old[0])}' if old[0] else sent(
-                self.diff(old[2]['state'], old[1], g.a, gives(g.a, self.steps[0]['cmd'])), old[3])))
-        return '. '.join(out) + '.'
+        was = old and (say.refused(old[0]) if old[0] else came(self.diff(old[2]['state'], old[1], g.a, gives(g.a, self.steps[0]['cmd'])), old[3]))
+        return say.case(self.start(), steps, was)
 
     def start(self):
         """what is there before the first command, as far as these commands look at it"""
@@ -75,12 +74,12 @@ class Telling:
         for T, i in sorted(self.used):
             if T in spec.records and self.states[0][T][i]['exists']:
                 about = set().union(*[reads_of(g, Q['cmd'], T) for Q in self.steps]) | {x for f, *_ in self.told for x in g.worked[f][3]}
-                fields = [f'{f} {show(g, seen(self.states[0][T][i], f), ft)}' for f, ft in spec.records[T]['fields'].items() if f in about]
-                out.append(f'{name(T, i)} ({", ".join(fields)})')
+                fields = [self.say.field(f, show(g, seen(self.states[0][T][i], f), ft, self.say)) for f, ft in spec.records[T]['fields'].items() if f in about]
+                out.append(self.say.is_there(name(T, i), fields))
         texts = ' '.join(r['text'] for r in spec.rules if r['cmd'] in {Q['cmd'] for Q in self.steps})
         for f, d in spec.funcs.items():
             if d['how'] != 'means' and re.search(rf'\b{f}\(', texts):
-                out.append(f'{f}(…) is {show(g, self.steps[0]["opaque"][f]["else"], spec._ftype(d["body"].split()[:1], f))}')
+                out.append(self.say.always(f, show(g, self.steps[0]["opaque"][f]["else"], spec._ftype(d["body"].split()[:1], f), self.say)))
         return out
 
     def call(self, Q):
@@ -88,28 +87,27 @@ class Telling:
         g, spec, ins = self.g, self.spec, []
         for n, (ft, _) in g.w.types[Q['cmd']].items():
             v = None if ft.get('opt') and not Q['inputs'].get(n + '?') else Q['inputs'][n]
-            said = show(g, v, ft)
-            ins.append(said if ft['k'] == 'ref' and v and n in (v['el'].lower(), 'id') else f'{n} {said}')
+            said = show(g, v, ft, self.say)
+            ins.append(self.say.new(said) if n == 'id' and v and ft['k'] == 'ref' else said if ft['k'] == 'ref' and v and n == v['el'].lower() else self.say.field(n, said))
         ranks = [n for n, who in Q['lists'].items() if who[Q['actor']['i']] and (
             n not in g.plainly or any(re.search(rf'\bin {n}\b', r['text']) for r in spec.rules if r['cmd'] == Q['cmd']))]
         acts = spec.commands[Q['cmd']]['roles'] or any(re.search(r'\bactor\b', r['text']) for r in spec.rules if r['cmd'] == Q['cmd'])
-        who = f' by {name("Person", Q["actor"]["i"])}' + (f' (in {says(ranks)})' if ranks else '') if acts else ''
-        return f'{Q["cmd"]}({", ".join(ins)}){who}'
+        return self.say.call(Q['cmd'], ins, name('Person', Q['actor']['i']) if acts else '', ranks)
 
     def diff(self, a, b, spec, given):
         """what is another value in state b than in state a"""
-        g, out = self.g, []
+        g, out, say = self.g, [], self.say
         for T, i, f in sorted(changed(a, b)):
             if f == 'exists':
-                looks = ''
+                looks = []
                 if given and b[T][i]['exists']:
-                    said = [(f, show(g, seen(b[T][i], f), ft)) for f, ft in spec.records[T]['fields'].items() if (T, f) in given]
-                    rest = len(said) > 8 and any(v in ('none', 'no', '0') for _, v in said)
-                    looks = ', '.join([f'{f} {v}' for f, v in said if not rest or v not in ('none', 'no', '0')] + ['the others it fills in none, no or 0'] * rest)
-                out.append(f'{name(T, i)} {"is made" if b[T][i]["exists"] else "is gone"}' + (f' ({looks})' if looks else ''))
+                    said = [(f, show(g, seen(b[T][i], f), ft, say)) for f, ft in spec.records[T]['fields'].items() if (T, f) in given]
+                    rest = len(said) > 8 and any(v in (say.nothing, 'no', '0') for _, v in said)
+                    looks = [say.field(f, v) for f, v in said if not rest or v not in (say.nothing, 'no', '0')] + [f'the others it fills in {say.nothing}, no or 0'] * rest
+                out.append(f'{name(T, i)} {"is made" if b[T][i]["exists"] else "is gone"}' + say.looks(looks))
             elif f in spec.records[T]['fields']:
                 ft = spec.records[T]['fields'][f]
-                out.append(f'{name(T, i)}.{f} {show(g, seen(a[T][i], f), ft)} → {show(g, seen(b[T][i], f), ft)}')
+                out.append(say.became(name(T, i), f, show(g, seen(a[T][i], f), ft, say), show(g, seen(b[T][i], f), ft, say)))
         return ', '.join(out) or 'nothing changes'
 
     def worked(self, a, b, Q):
@@ -130,13 +128,14 @@ class Telling:
                 late = any(isinstance(n, int) and n > 999999 for n in (x, y))      # (worked out from a day and from a moment: the size says which)
                 ft = dict(ft, word=None if ft['k'] != 'int' or not time else 'moment' if time == {'moment'} or 'moment' in time and late else 'date')
                 if not a[T][i]['exists']:
-                    out.append(f'{f}({name(T, i)}) is {show(g, y, ft)}')
+                    how = 'new'
                 elif x != y:
-                    out.append(f'{f}({name(T, i)}) {show(g, x, ft)} → {show(g, y, ft)}')
+                    how = 'changed'
                 elif (T, i) in near:
-                    out.append(f'{f}({name(T, i)}) stays {show(g, y, ft)}')
+                    how = 'same'
                 else:
                     continue
+                out.append(self.say.worked(f, name(T, i), show(g, x, ft, self.say), show(g, y, ft, self.say), how))
                 self.told.add((f, T, i))
         return out
 
@@ -156,10 +155,6 @@ class Telling:
                         same = False
                     out |= set() if same else {(U, j)}
         return out
-
-
-def sent(words, events):
-    return ', '.join([words, *[f'sends {e}' for e in events]]).replace('nothing changes, ', '')
 
 
 def behind_it(g, steps, here, used):

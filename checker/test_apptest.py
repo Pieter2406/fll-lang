@@ -350,7 +350,10 @@ for line in sys.stdin:
         self.assertIn('days later', ' '.join(wrong.values()))
 
     def test_one_right_after_the_other(self):
-        self.assertGreater(self.again(self.APP.replace('s["start"] < b', 's["start"] <= b'))[0], 0)
+        """on either side: one that starts when the other ends, and one that ends when the other starts"""
+        for right, wrong in (('s["start"] < b', 's["start"] <= b'), ('b["slot"]["start"] < s', 'b["slot"]["start"] <= s')):
+            self.assertIn(right, self.APP)
+            self.assertGreater(self.again(self.APP.replace(right, wrong))[0], 0, wrong)
 
     def test_what_others_may_not_change(self):
         """one that is changed too, or that makes it refused for another reason, is no bystander"""

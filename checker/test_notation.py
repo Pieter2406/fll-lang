@@ -285,7 +285,7 @@ commands
     then create Note id with text [N6]
 """
         errors = lambda text: [f[2] for f in fllc.check_text(text).findings if f[0] == 'error']
-        self.assertEqual(errors(dead), ['write: can never be accepted (the reject rules cover every case)',
+        self.assertEqual(errors(dead), ['write: can never be accepted (the reject rules cover every case: N1)',
                                         'N3: can never apply (dead rule): its condition is impossible'])
         for old, new in (('cut at 10', 'cut at 22'), ('"I agree with all of it"', '"I agree"'), ('"I agree with all of it"', '"I agree   "')):
             fixed = dead.replace(old, new)                                 # long enough; short enough; with spaces where the cut fell

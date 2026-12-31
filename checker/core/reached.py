@@ -57,7 +57,7 @@ class Reached(Undone):
 
     def start_from_nothing(self, starts):
         """self.there: the kinds that can be there; self.values: what each field can be. Only of what some rule looks at"""
-        made = {T for _, created in self.gives.values() for T in created}
+        made = sorted({T for _, created in self.gives.values() for T in created})     # sorted: the solver is asked the same thing every time
         self.there = {T: False for T in made}
         looked = set().union(*[self.reads(c) for cs in starts.values() for c in cs],
                              *[self.reads(g) for assigns, _ in self.gives.values() for lst in assigns.values() for _, g, *_ in lst])
@@ -85,7 +85,7 @@ class Reached(Undone):
                 x = z3.Const(f'only_{T}', self.w.rsort(T))
                 shown = st['f'][T, f + '?'](x) if (T, f + '?') in st['f'] else z3.BoolVal(True)
                 out.append(((T, f), z3.ForAll([x], z3.Implies(z3.And(st['exists'][T](x), shown),
-                                                              z3.Or(*[st['f'][T, f](x) == can[v] for v in self.values[T, f]])))))
+                                                              z3.Or(*[st['f'][T, f](x) == can[v] for v in can if v in self.values[T, f]])))))
         return out
 
     def leaves_behind(self, cmd, start):
@@ -99,7 +99,7 @@ class Reached(Undone):
                     if U == T and f.rstrip('?') not in created[T]:          # the spec does not say what it gets
                         self.values[U, f] = set(can)
         for (T, f), can in self.can_be.items():
-            for v in set(can) - self.values[T, f]:
+            for v in [v for v in can if v not in self.values[T, f]]:
                 if any(self.possible(start, [g, value == can[v]]) for _, g, _, value, _ in assigns.get((T, f), [])):
                     self.values[T, f].add(v)
 

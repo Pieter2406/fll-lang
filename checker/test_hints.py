@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""A mistake is told with the way to mend it: the word that was probably meant, or how a line is written.
+Run: python3 test_hints.py"""
+import os, subprocess, sys, unittest
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..'))
+import fllc
+import increments as I
+from fll import cli
+
+SPEC = cli.START.format(name='Rooms', file='rooms.fll').replace('\ncommands\n', '\nsettings\n  max_people 8\n\ncommands\n').replace(
+    '    room Room fixed', '    b is long means b.slot.end - b.slot.start > 120\n    room Room fixed')
+
+
+def said(old, new, spec=SPEC):
+    """what the checker says of the spec with this mistake in it"""
+    assert old in spec, old
+    return ' | '.join(m for level, _, m in fllc.check_text(spec.replace(old, new, 1), light=True).findings if level == 'error')
+
+
+class Words(unittest.TestCase):
+    def test_no_mistake(self):
+        self.assertEqual([f for f in fllc.check_text(SPEC, light=True).findings if f[0] == 'error'], [])
+
+    def test_the_word_that_was_meant(self):
+        for old, new, meant in (('room.seats else', 'room.seat else', 'seats'), ('people ≤ room.seats', 'people ≤ max_poeple', 'max_people'),
+                                ('people ≤ room.seats', 'peple ≤ room.seats', 'people'), ('with room, slot, people, who', 'with room, slot, poeple = people, who', 'people'),
+                                ('b.people ≤ b.room.seats', 'b.people ≤ b.rom.seats', 'room')):
+            with self.subTest(new):
+                self.assertIn(f'Did you mean "{meant}"?', said(old, new))
+
+    def test_yes_and_no(self):
+        spec = SPEC.replace('seats count', 'seats count, open yes/no')
+        self.assertIn('write `open = no`', said('with name, seats', 'with name, seats, open no', spec))
+        self.assertIn('Write `yes`', said('with name, seats', 'with name, seats, open = true', spec))
+
+    def test_nothing_like_it(self):
+        got = said('room.seats else', 'room.colour else')
+        self.assertNotIn('Did you mean', got)
+        self.assertIn('it has: name, seats', got)                   # what there is
+
+    def test_two_kinds_in_plain_words(self):
+        got = said('people ≤ room.seats', 'people ≤ room.name')
+        self.assertIn('a number with a text', got)
+        self.assertNotIn(' int', got)
+        self.assertIn('a yes/no', said('people ≤ room.seats', 'people ≤ yes'))
+        self.assertIn('"<" on a text', said('people ≤ room.seats', 'room.name < room.name'))
+
+    def story(self, line):
+        with self.assertRaises(I.IncError) as e:
+            I.apply(SPEC, I.Increment(f'increment T for story "t", based on 000000000000\n  {line}\n'))
+        return str(e.exception)
+
+    def test_in_a_story(self):
+        self.assertIn('Did you mean "Room"?', self.story('add field to Rooom: checked yes/no'))
+        self.assertIn('Did you mean "Booking"?', self.story('set Boking.people to number, was count'))
+        self.assertIn('Did you mean "add_room"?', self.story('add rule to ad_room: refuses seats = 0 as empty_room [Z1]'))
+        self.assertIn('Did you mean "people"?', self.story('remove field from Booking: peple count fixed'))
+
+    def test_how_a_change_is_written(self):
+        for line, way in (
+                ('remove rule B2', 'write `retire B2`'), ('remove B2', 'write `retire B2`'), ('delete rule B2', 'write `retire B2`'), ('retire rule B2', 'write `retire B2`'),
+                ('drop command book', 'write `retire book`'), ('retire command book', 'write `retire book`'), ('remove Room', 'write `retire Room`'),
+                ('change B2 requires people ≤ 3 else too_small', '`set B2.requires to "…", was "…"`'), ('change B2: people ≤ 3', '`set B2.requires to "…", was "…"`'),
+                ('set B2 to requires people ≤ 3 else too_small', '`set B2.requires to "…", was "…"`'), ('replace B2 with requires people ≤ 3', '`set B2.requires to "…", was "…"`'),
+                ('set B2.requires to people ≤ 3', 'between quotes'), ('set B2.requires to "people ≤ 3"', 'say what it was: `…, was <the old value>`'),
+                ('set max_people 30', 'write `set setting.max_people to 30, was …`'), ('set max_people to 30', 'write `set setting.max_people to 30, was …`'),
+                ('set max_people = 30', 'write `set setting.max_people to 30, was …`'), ('set setting.max_people = 30, was 20', 'write `to`'),
+                ('set setting.max_people to 30', 'say what it was'), ('change max_people to 30', 'write `set setting.max_people to 30, was …`'),
+                ('add field Room.floor count', 'write `add field to Room: floor count`'), ('add field floor to Room count', '`add field to Room: floor …`'),
+                ('add Room.floor count', 'write `add field to Room: floor count`'), ('remove Room.name', '`remove field from Room: name …`'),
+                ('remove field Room.name', '`remove field from Room: name …`'), ('add value lost to Booking.status', 'write `add value to Booking.status: lost`'),
+                ('add rule to book requires people > 0 else nobody [B9]', 'a colon behind the action'), ('add setting max_people = 30', 'write `add setting max_people 30`'),
+                ('add max_people 30', 'write `add setting max_people 30`'), ('rename Room to Hall', 'no change of FLL: a new name is'), ('change Room.name to count', '`set Room.name to …, was …`'),
+                ('change B12 requires people ≤ 3', '`set B12.requires to "…", was "…"`'), ('set admins to [ann, bob]', 'write `set setting.admins to [ann, bob], was …`'),
+                ('add command close(known room) then room.name becomes "x" [C1]', 'on a line of its own')):
+            with self.subTest(line):
+                self.assertIn(way, self.story(line))
+        for line in ('set B12.requires "people ≤ 3", was "x"', 'set B1.requires "people ≤ 3", was "x"'):          # it names the part: only `to` is missing
+            self.assertIn('expected "to"', self.story(line))
+            self.assertNotIn('name the part', self.story(line))
+        self.assertNotIn('write', self.story('add'))                       # nothing fits: only what could stand there
+        spec = [m for _, code, m in fllc.Spec(SPEC.replace('    requires people', '    remove people', 1)).findings if code == 'SY']
+        self.assertNotIn('retire', spec[0])                                 # a spec is no story
+
+    def test_a_command_of_fll(self):
+        r = subprocess.run([sys.executable, '-m', 'fll', 'chek', 'a.fll'], capture_output=True, text=True, env={**os.environ, 'PYTHONPATH': os.path.join(HERE, '..')})
+        self.assertEqual(r.returncode, 2)
+        self.assertEqual(r.stderr, '✗ fll has no command "chek". Did you mean "fll check"?\n`fll` alone shows everything it can do\n')
+
+
+class Writing(unittest.TestCase):
+    """a line that is no FLL: how it is written"""
+    def test_the_way_to_write_it(self):
+        for old, new, advice in (
+                ('people ≤ room.seats', 'people == room.seats', 'write `=` or `is`'),
+                ('people ≤ room.seats', 'people ≤ room.seats && people > 0', 'write `and`'),
+                ('people ≤ room.seats', 'people ≤ room.seats || people > 0', 'write `or`'),
+                ('people ≤ room.seats', '!(people > room.seats)', 'write `not (…)`'),
+                ('seats count', 'seats integer', 'write `count`'),
+                ('seats count', 'seats int', 'write `count`'),
+                ('name text', 'name string', 'write `text`'),
+                ('seats count', 'open boolean', 'write `yes/no`'),
+                ('seats count', 'seats timestamp', 'write `moment`'),
+                ('requires people', 'require people', 'write `requires`'),
+                ('refuses some', 'reject some', 'write `refuses`'),
+                ('then create', 'then add', 'write `then create'),
+                ('then create', 'create', 'begins with `then`'),
+                ('no two Booking a, b', 'no two booking a, b', 'write `Booking`'),
+                ('every Booking b', 'every booking b', 'write `Booking`'),
+                (' else too_small', '', '`else too_small`'),
+                ('      as taken    ', '                  ', '`as already_taken`'),
+                ('else too_small', 'else "too small"', 'one word'),
+                ('else too_small', 'else too small', 'one word'),
+                ('\ninvariants', '\ninvariant', 'write `invariants`'),
+                ('\ncommands', '\ncommand', 'write `commands`'),
+                ('[B2]', 'B2', 'between square brackets'),
+                ('[B2]', '', 'an id at its end'),
+                ('Booking: a Room', 'Booking a Room', 'a colon behind the word'),
+                ('people can book.', 'people can book', 'a full stop'),
+                ('new Booking id', 'a Booking id', '`new Booking id`'),
+                ('new Booking id', 'new booking id', 'write `new Booking id`'),
+                ('known room', 'existing room', '`known room`'),
+                ('who = actor', 'who is actor', 'write `who = actor`'),
+                ('with name, seats', 'with name, seats 3', 'write `seats = 3`'),
+                ('with name, seats', 'with name = name seats = seats', 'a comma between two fields'),
+                ('else too_small', 'else too-small', 'write `too_small`'),
+                ('else too_small', 'else too_small.', 'write `too_small`'),
+                ('else too_small', 'else error "too small"', 'write `too_small`'),
+                ('[B2]', '(B2)', 'write `[B2]`'),
+                ('\ncommands', '\nactions', 'write `commands`'),
+                ('\ncommands', '\ncommands:', 'without a colon'),
+                ('\ncommands', '\nsomething', 'the name of a section'),
+                ('\nglossary', '\nterms', 'write `glossary`'),
+                ('name text', 'name: text', 'write `name text`'),
+                ('seats count', 'seats count, state open', '`open | closed`'),
+                ('people ≤ room.seats else', 'people is less than room.seats else', 'write `<`'),
+                ('people ≤ room.seats else', 'people is at most room.seats else', 'write `≤`'),
+                ('refuses some Booking', 'refuses any Booking', 'write `some Booking'),
+                ('refuses some Booking', 'refuses exists Booking', 'write `some Booking'),
+                ('every Booking b', 'all Booking b', 'write `every Booking'),
+                ('every Booking b', 'for every Booking b', 'write `every Booking'),
+                ('requires people ≤ room.seats else', 'if people > room.seats then', 'a rule begins with')):
+            with self.subTest(new):
+                errors = [m for level, code, m in fllc.Spec(SPEC.replace(old, new, 1)).findings if code == 'SY']
+                self.assertTrue(errors)
+                self.assertIn(advice, errors[0])
+
+    def test_a_line_that_fits_no_advice(self):
+        got = [m for _, code, m in fllc.Spec(SPEC.replace('people ≤ room.seats', 'people ≤ ≤', 1)).findings if code == 'SY']
+        self.assertEqual(len(got), 1)
+        self.assertNotIn('write', got[0])
+
+    def test_a_tab_is_told_once(self):
+        got = [m for _, code, m in fllc.Spec(SPEC.replace('    requires people', '\trequires people', 1)).findings if code == 'SY']
+        self.assertEqual(len(got), 1, got)
+        self.assertIn('indent with spaces', got[0])
+
+    def test_in_a_story_and_in_the_checker_itself(self):
+        with self.assertRaises(I.IncError) as e:
+            I.Increment('increment T for story "t", based on 000000000000\n  add field to Room: open boolean\n')
+        self.assertIn('write `yes/no`', str(e.exception))
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'a.fll')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(SPEC.replace('seats count', 'seats integer', 1))
+            r = subprocess.run([sys.executable, os.path.join(HERE, 'fllc.py'), path], capture_output=True, text=True)
+        self.assertIn('write `count`', r.stdout)
+        self.assertIn('= 1 syntax error; nothing was proved', r.stdout)
+
+
+class Plurals(unittest.TestCase):
+    def test_more_than_one(self):
+        from core.texts import many
+        self.assertEqual([many(w) for w in ('Box', 'Entry', 'Day', 'Stay', 'Dish', 'Class', 'Booking', 'Open item')],
+                         ['Boxes', 'Entries', 'Days', 'Stays', 'Dishes', 'Classes', 'Bookings', 'Open items'])
+
+    def test_in_what_a_story_asks(self):
+        import story
+        old = SPEC.replace('Room', 'Box').replace('room', 'box')
+        got = story.story(old, old.replace('seats count', 'seats count, colour text').replace('with name, seats', 'with name, seats, colour = name'), tests=False)
+        self.assertEqual(got['ask'], ['Box.colour is new and every Box must have one: what do the Boxes that are there already get?'])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -2,6 +2,7 @@
 import os, re
 import z3
 import reader
+from core.hints import like
 from reader import SpecError
 from core.expr import Expr
 from core.reached import Reached
@@ -79,7 +80,7 @@ class Checker(Reached):
         for cmd, c in s.commands.items():
             for role in c['roles']:
                 if role not in s.roles and role not in s.records:
-                    s.f('error', 'W1', f'{cmd}: "{role}" is not a glossary term')
+                    s.f('error', 'W1', f'{cmd}: "{role}" is not a glossary term' + like(role, s.records))
                 elif role in s.records and not s.records[role]['person'] and not self.says_who(role):
                     s.f('error', 'W1', f'{cmd}: by {role}: {role} is a thing, not a person: only a person gives a command. If it is one, '
                                        f'write `{role} is a Person: …` in the glossary')

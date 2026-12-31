@@ -31,6 +31,22 @@ def term_body(it):
     return head, fields, meanings
 
 
+def definition_of(it):
+    """the name of a term and its definition on one line, also when it goes on over more lines"""
+    return norm(' '.join(strip_comment(l) for l in it['lines'][:term_body(it)[0] + 1]))
+
+
+def set_definition(it, old, new):
+    """gives a term another definition. One over several lines becomes one line, with the comments of those lines behind it"""
+    head = term_body(it)[0]
+    if not head:
+        it['lines'][0] = it['lines'][0].replace(old, new, 1)
+        return
+    said = definition_of(it)
+    notes = [l[len(strip_comment(l)):].strip() for l in it['lines'][:head + 1]]
+    it['lines'][:head + 1] = ['  '.join([' ' * it['indent'] + said[:len(said) - len(old)] + new, *filter(None, notes)])]
+
+
 def meaning_name(m):
     return m.group(1) + '()' if m.group(1) else 'is ' + norm(m.group(2)).lower()
 
@@ -61,19 +77,19 @@ def spaced(typ):
 
 
 def term_canonical(it):
-    head, _, meanings = term_body(it)
+    _, _, meanings = term_body(it)
     fs = []
     for p in term_fields(it):
         v = values_of(type_of(p))
         fs.append(p.text.split()[0] + ' ' + (v[0] + ' | '.join(sorted(v[1])) + v[2] if v else type_of(p)))
     ms = [norm(_code(it['lines'], g)[0]) for _, g in meanings]
-    return norm(' '.join(strip_comment(l) for l in it['lines'][:head + 1])) + ' ' + ', '.join(sorted(fs)) + ' ; '.join([''] + sorted(ms))
+    return definition_of(it) + ' ' + ', '.join(sorted(fs)) + ' ; '.join([''] + sorted(ms))
 
 
 def term_model(it):
     """what a term says, as fllc reads it: (definition, {field: type}, {meaning: its line})"""
-    head, groups, meanings = term_body(it)
-    return (norm(' '.join(strip_comment(l) for l in it['lines'][:head + 1])),
+    _, groups, meanings = term_body(it)
+    return (definition_of(it),
             {p.text.split()[0]: spaced(type_of(p)) for p in term_fields(it)},
             {n: norm(_code(it['lines'], g)[0]) for n, g in meanings})
 

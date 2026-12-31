@@ -18,15 +18,19 @@ And cases with more commands, where a story most often forgets something:
   or what it makes of a field is neither what was there nor what the first one made of it.
 - `back`: a command that undoes another one no longer does when something else came in between.
 Nothing here is an error. Who knows what is wanted (or what the product does) says of each case: right, or not."""
-import json, os, sys
+import json, os, sys, textwrap
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import increments, story as st
 from core import patience
 from fllc import SpecError
-from core.texts import says
+from core.texts import low, says, sentence
 from overlooked.sequences import Sequences
 from overlooked.single import OneCommand
+from overlooked.wording import PLAIN
 
+WIDE = 118
+NOTHING = 'No action does anything else after this story, so there is no case to show.'
+TIME_WAS_UP = 'The time was up before everything was played: a case that is not shown here may still be there.'
 SHOWN = 8                                                      # so many a person still reads
 
 
@@ -52,7 +56,7 @@ class Gaps(Sequences):
         for (kind, then, *what), (firsts, cost, case) in found.items():
             plain = kind == 'value' and (what[1] == 'adds' or self.empties(then, *what[0].split('.')) and not any((c, then) in undoes for c in firsts))
             out.append((2 if plain or kind == 'again' else 1, cost, {
-                'kind': kind, 'commands': [then, *firsts], 'text': in_words(kind, then, what, firsts), 'example': case}))
+                'kind': kind, 'commands': [then, *firsts], 'text': in_words(self.say, kind, then, what, firsts), 'example': case}))
         return [q for *_, q in sorted(out, key=lambda x: x[:2])]
 
 
@@ -78,81 +82,107 @@ def gathered(answers):
     return found
 
 
-def in_words(kind, then, what, firsts):
+def in_words(say, kind, then, what, firsts):
+    named = lambda what: say.field_of(*what.split('.')) if '.' in what else say.quoted(what)
+    then, firsts, first = say.word(then), list(map(say.word, firsts)), say.word(what[0]) if kind == 'back' else None
     if kind == 'refused':
-        return f'{then} is refused as {what[0]} after {says(firsts, "or")}.'
+        return f'{then} is {say.refusal(what[0])} after {says(firsts, "or")}.'
     if kind == 'again':
-        return f'{then} is refused as {what[0]} the second time.'
+        return f'{then} is {say.refusal(what[0])} the second time.'
     if kind == 'back' and '.' not in what[1]:
-        return f'{then} takes back what {what[0]} did, but is refused as {what[1]} when {says(firsts, "or")} came in between.'
+        return f'{then} takes back what {first} did, but is {say.refusal(what[1])} when {says(firsts, "or")} came in between.'
     if kind == 'back':
-        return f'{then} takes back what {what[0]} did, but {what[1]} does not get its old value when {says(firsts, "or")} came in between.'
-    return f'{then} changes {what[0]} that {says(firsts, "or")} just changed.'
+        return f'{then} takes back what {first} did, but {named(what[1])} does not get its old value when {says(firsts, "or")} came in between.'
+    return f'{then} changes {named(what[0])} that {says(firsts, "or")} just changed.'
 
 
-def lines(case, pad):
-    return case.replace('. ', '.\n' + pad)
+def told(case, pad):
+    """a case, line by line; what is too long goes on under itself"""
+    for line in case.split('\n'):
+        print(textwrap.fill(line, WIDE, initial_indent=pad, subsequent_indent=pad + ' ' * (2 if line.startswith('- ') else 11), break_long_words=False, break_on_hyphens=False))
 
 
-def show_command(c):
-    print(f'\n{c["command"]}')
-    for case in c['does']:
-        print('   ' + lines(case, '   '))
+def beside(c):
+    """what there is to say of a command beside its cases"""
+    quoted = lambda reasons: says([PLAIN.quoted(r) for r in reasons], 'or')
     if c['also_changes']:
-        print(f'   In other cases also: {", ".join(c["also_changes"])}.')
+        named = ['the ' + PLAIN.word(x.split('.')[1]) + ' of a ' + low(x.split('.')[0]) if '.' in x else low(x) for x in c['also_changes']]
+        yield f'In other cases it also changes: {says(named)}.'
     if not c['does'] and c['unread']:
-        print('   Not shown: this could not be worked out by plain calculation.')
+        yield 'Not shown: this could not be worked out by plain calculation.'
     elif not c['does']:
-        print('   No case came up in which it is let through' + (f'; most often it is refused as {says(c["stops"], "or")}' if c['stops'] else '') + '.')
-    for case in c['refused'].values():
-        print('   ' + lines(case, '   '))
+        yield 'No case came up in which it is let through' + (f'; most often it is refused: {quoted(c["stops"])}' if c['stops'] else '') + '.'
     if c['unshown']:
-        print(f'   Also new, but no case came up: refused as {says(c["unshown"], "or")}.')
+        yield f'Also new, but no case came up: refused, {quoted(c["unshown"])}.'
     if c['refuses']:
-        print(f'   Refuses: {", ".join(c["refuses"])}.')
+        yield f'It can be refused: {quoted(c["refuses"])}.'
+
+
+def state(g, c):
+    """what the story makes of a command"""
+    return 'new' if c['command'] not in g.was else 'built again, but no case came up in which it does something else than before' if c.get('the_same') else 'changed'
+
+
+def show_command(g, c):
+    print(f'\n{sentence(low(c["command"]))} ({state(g, c)})')
+    for case in [*c['does'], *c['refused'].values()]:
+        told(case, '   ')
+        print()
+    for line in beside(c):
+        told(line, '   ')
     if c['also']:
-        print('   Lets through, in some case: ' + '; '.join(a['what'] for a in c['also']) + '.')
+        print('   It also lets through, in at least one case:')
     for a in c['also']:
+        told('- ' + a['what'], '     ')
         if a.get('show'):
-            print(f'   Such as, {a["what"]}:\n   ' + lines(a['example'], '   '))
+            told(a['example'], '       ')
 
 
-def show(g, cases, every):
-    print('Is this what you want? Say of each: right, or not.')
+def untried(g):
+    return 'Not tried, no case came up: ' + ', '.join(f'{low(b)} after {low(a)}' for a, b in g.unseen) + '.'
+
+
+def show(g, cases, every, again):
+    """again: the names behind the command, for the line that says what comes next"""
+    print(NOTHING if not g.each and not cases else 'Is this what you want? Say of each case: right, or not. The things and people in it are made up.')
     for c in g.each:
-        show_command(c)
+        show_command(g, c)
     shown = cases if every else [q for q in cases if q['kind'] != 'again'][:SHOWN]
     if shown:
-        print('\nEasily overlooked:')
+        print('\nEasily overlooked')
     for n, q in enumerate(shown, 1):
-        print(f'\n{n}. {q["text"]}')
+        print(f'\n{n}. {sentence(q["text"])}')
         if q.get('example'):
-            print('   ' + lines(q['example'], '   '))
+            told(q['example'], '   ')
     if len(cases) > len(shown):
         print(f'\n{len(cases) - len(shown)} more with --all.')
     if g.unseen:
-        print('\nNot tried, no case came up: ' + ', '.join(f'{b} after {a}' for a, b in g.unseen) + '.')
+        print('\n' + untried(g))
+    if g.each and '--from' not in again:
+        print(f'\nSomething is not right? Change the story and ask again. All of it is right? Then: fll unsaid {" ".join(again)}')
 
 
 def main():
     flags = {f for f in ('--all', '--json') if f in sys.argv}
     try:
-        old, new, path, _ = st.versions(patience.taken([a for a in sys.argv[1:] if a not in flags]))
+        args = patience.taken([a for a in sys.argv[1:] if a not in flags])
+        old, new, path, _ = st.versions(args)
     except (OSError, UnicodeDecodeError, increments.IncError, SpecError) as e:
         sys.exit(f'✗ {e}')
     except (IndexError, ValueError):
         sys.exit(__doc__)
     try:
         g = Gaps(old, new, path)
+        g.say = g.say if '--json' in flags else PLAIN
         cases = g.cases()
     except SpecError as e:
-        sys.exit(f'✗ {e}')
+        sys.exit(f'✗ {st.broken(e, args)}')
     if '--json' in flags:
         print(json.dumps({'commands': g.each, 'cases': cases, 'not_tried': g.unseen, **({'time_was_up': True} if patience.over() else {})}, indent=1, ensure_ascii=False))
         return
-    show(g, cases, '--all' in flags)
+    show(g, cases, '--all' in flags, args)
     if patience.over():
-        print('\nThe time was up before everything was played: a case that is not shown here may still be there.')
+        print(f'\n{TIME_WAS_UP}')
 
 
 if __name__ == '__main__':

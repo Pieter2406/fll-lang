@@ -1,4 +1,5 @@
 """One part of a term (a field, a value, a meaning) or one setting, added or taken away."""
+from core.hints import like, meant
 from .lines import IncError, _append, _cut, _drop, _indent, norm, relations, setting_parts, strip_comment
 from .terms import _checked, _set_type, field_named, spaced, term_body, term_fields, term_model, type_of, values_of
 from .increment import Op
@@ -18,7 +19,7 @@ def _apply_inside(doc, op):
     else:
         found = doc.find(op.target)
         if not found or found[0] != 'glossary':
-            raise IncError(f'{say}: {op.target} is not a term of the glossary')
+            raise IncError(f'{say}: {op.target} is not a term of the glossary' + like(op.target, doc.named('glossary')))
         if op.what == 'meaning':
             _meaning(doc, found[2], op, add)
         elif op.what == 'field':
@@ -110,7 +111,7 @@ def _field(it, op, add):
                  lambda: _append(it, parts, op.value) if parts else it['lines'].insert(head + 1, ' ' * _indent(it) + op.value))
         return
     if not mine:
-        raise IncError(f'remove field from {op.target}: it has no field {op.field}')
+        raise IncError(f'remove field from {op.target}: it has no field {op.field}' + meant(op.field, fields))
     if norm(mine.text) != op.value:
         raise IncError(f'remove field from {op.target}: it is "{norm(mine.text)}", not "{op.value}" (written against another spec)')
     _checked(it, (text, {k: v for k, v in fields.items() if k != op.field}, means), lambda: _drop(it, parts, mine))
@@ -120,7 +121,7 @@ def _value(it, op, add, say):
     """one of the values that a field can have (`status open | shut`)"""
     mine = field_named(it, op.field)
     if not mine:
-        raise IncError(f'{say}: {op.target} has no field {op.field}')
+        raise IncError(f'{say}: {op.target} has no field {op.field}' + meant(op.field, term_model(it)[1]))
     was = type_of(mine)
     vals = values_of(was)
     if not vals:

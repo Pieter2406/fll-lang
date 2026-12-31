@@ -58,7 +58,7 @@ def _begin(end):
 
 
 def spread(what, f, pieces, most=4, how=None):
-    """[f(piece)] over at most `most` processes, in the order of the pieces. how: `fork` when f reads what this process already holds; where a
+    """[f(piece)] over `most` processes, in the order of the pieces. how: `fork` when f reads what this process already holds; where a
     system has no fork, or for one piece, it is done here, one after the other"""
     pieces = list(pieces)
     alone = multiprocessing.current_process().daemon or how and how not in multiprocessing.get_all_start_methods()        # (a worker may not have workers)
@@ -68,12 +68,18 @@ def spread(what, f, pieces, most=4, how=None):
             tell(what, len(out), len(pieces))
             out.append(f(piece))
         return out
-    with multiprocessing.get_context(how).Pool(min(most, len(pieces), os.cpu_count() or 1), _begin, (END[0],)) as pool:
-        out, coming = [], pool.imap(f, pieces, chunksize=1)
+    # which worker gets which piece is fixed, for what a worker did before has a say in which of many right answers the solver gives
+    n = min(most, len(pieces))
+    pools = [multiprocessing.get_context(how).Pool(1, _begin, (END[0],)) for _ in range(n)]
+    try:
+        out, coming = [], [pool.imap(f, pieces[k::n], chunksize=1) for k, pool in enumerate(pools)]
         while len(out) < len(pieces):
             try:
-                out.append(coming.next(timeout=EVERY / 2))
+                out.append(coming[len(out) % n].next(timeout=EVERY / 2))
             except multiprocessing.TimeoutError:
                 pass
             tell(what, len(out), len(pieces))
         return out
+    finally:
+        for pool in pools:
+            pool.terminate()

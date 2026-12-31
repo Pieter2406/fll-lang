@@ -19,6 +19,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import z3
 import grammar, reader
+from core.hints import told
 from reader import SpecError
 from core.checker import Checker
 from core.plain import not_proved
@@ -80,37 +81,54 @@ def report(path, spec, text=''):
     return 1 if n['error'] else 0
 
 
+class Unread(Exception):
+    """a file that nothing can be proved of: what is wrong, and with what number the command ends. `wrong`: the lines that are no FLL"""
+    def __init__(self, why, ends=1, text='', wrong=()):
+        super().__init__(why)
+        self.ends, self.text, self.wrong = ends, text, wrong
+
+
+def prove(path):
+    """(the text, the spec with what was found), or Unread"""
+    try:
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        raise Unread(f'{path} cannot be read: {getattr(e, "strerror", None) or "it is no text"}')
+    if re.search(r'^\s*increment\b', re.sub(r'(?m)^\s*#.*$', '', text)):
+        raise Unread(f'{path} is a story, not a spec. A story goes behind its spec: fll gaps app.fll {os.path.basename(path)}, and so for fll unsaid and fll story')
+    wrong = grammar.check(text)                                # is it FLL at all? (grammar/fll.grammar)
+    if wrong:
+        raise Unread('not well-formed', 1, text, wrong)
+    try:
+        spec = check_text(text, path=path)
+    except SpecError as e:
+        raise Unread(str(e))
+    except (z3.Z3Exception, KeyError, IndexError, AttributeError, TypeError, ValueError) as e:
+        raise Unread(f'the checker could not read this spec ({type(e).__name__}: {e}); this is a fault in fllc, please report it', 2)
+    verdicts = re.sub(r'\.fll$', '.verdicts.json', path)       # what the LLM judge said, kept next to the spec
+    if os.path.exists(verdicts):
+        with open(verdicts, encoding='utf-8') as f:
+            spec.findings = judged(spec.findings, json.load(f))
+    return text, spec
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     path = sys.argv[1]
     try:
-        with open(path, encoding='utf-8') as f:
-            text = f.read()
-    except (OSError, UnicodeDecodeError) as e:
-        print(f'ERROR {path} cannot be read: {getattr(e, "strerror", None) or "it is no text"}')
-        return 1
-    if re.search(r'^\s*increment\b', re.sub(r'(?m)^\s*#.*$', '', text)):
-        print(f'ERROR {path} is a story, not a spec: story.py, gaps.py and unsaid.py take it behind its spec (app.fll {os.path.basename(path)})')
-        return 1
-    wrong = grammar.check(text)                                # is it FLL at all? (grammar/fll.grammar)
-    if wrong:
+        text, spec = prove(path)
+    except Unread as e:
+        if not e.wrong:
+            print(f'ERROR {e}')
+            return e.ends
         print(f'fllc: {path}')
+        wrong = told(e.wrong, e.text)
         for n, c, m in wrong:
-            print(f'  ✗ [SY] line {n}, column {c}: {m}\n         {text.split(chr(10))[n - 1].strip()}')
-        print(f'  = {len(wrong)} syntax errors; nothing was proved (the syntax: grammar/fll.grammar)')
+            print(f'  ✗ [SY] line {n}, column {c}: {m}\n         {e.text.split(chr(10))[n - 1].strip()}')
+        print(f'  = {len(wrong)} syntax error{"s" * (len(wrong) != 1)}; nothing was proved (the syntax: grammar/fll.grammar)')
         return 1
-    try:
-        spec = check_text(text, path=path)
-    except SpecError as e:
-        print(f'ERROR {e}'); return 1
-    except (z3.Z3Exception, KeyError, IndexError, AttributeError, TypeError, ValueError) as e:
-        print(f'ERROR the checker could not read this spec ({type(e).__name__}: {e}); this is a fault in fllc, please report it')
-        return 2
-    verdicts = re.sub(r'\.fll$', '.verdicts.json', path)       # what the LLM judge said, kept next to the spec
-    if os.path.exists(verdicts):
-        with open(verdicts, encoding='utf-8') as f:
-            spec.findings = judged(spec.findings, json.load(f))
     return report(path, spec, text)
 
 

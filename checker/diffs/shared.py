@@ -1,6 +1,7 @@
 """The sections `uses` and `publishes`: what a spec takes from other contexts, and what it gives them."""
 import re
 import fllc
+from core.hints import like, meant
 from .lines import IncError, _empty, _entry, _lines, _put, _raw, _split, _words, strip_comment
 from .terms import term_model
 
@@ -200,10 +201,10 @@ def _may_publish(doc, say, have, word, fields, whole, add):
     if add:
         found = doc.find(word)
         if not found or found[0] != 'glossary':
-            raise IncError(f'{say}: {word} is not a term of the glossary')
+            raise IncError(f'{say}: {word} is not a term of the glossary' + like(word, doc.named('glossary')))
         missing = [f for f in fields if f not in term_model(found[2])[1]]
         if missing:
-            raise IncError(f'{say}: {word} has no field {missing[0]}')
+            raise IncError(f'{say}: {word} has no field {missing[0]}' + meant(missing[0], term_model(found[2])[1]))
     if whole and add and word in have:
         raise IncError(f'{say}: it is published already ({_entry(word, have[word])}); give one more field with '
                        f'`add published field to {word}: <field>`')

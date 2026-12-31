@@ -1,6 +1,7 @@
 """The model of a spec: what the file says, with its words looked up. Nothing here proves anything."""
 import os, re
 import reader
+from core.hints import like, told
 from reader import SpecError
 from core.contexts import KERNEL, find_context, join_terms, link
 from core.texts import one_word
@@ -89,8 +90,8 @@ class Spec:
         """the mistakes against the grammar; what they stand in is left out of the model"""
         f = reader.file(text)
         if not f.readable:
-            raise SpecError('line %d, column %d: %s' % (f.wrong[-1] if f.wrong else (1, 1, 'this is no spec')))
-        for n, c, m in f.wrong:
+            raise SpecError('line %d, column %d: %s' % (told(f.wrong, text)[-1] if f.wrong else (1, 1, 'this is no spec')))
+        for n, c, m in told(f.wrong, text):
             self.f('error', 'SY', f'line {n}, column {c}: {m}: {text.split(chr(10))[n - 1].strip()[:80]}')
         return f.wrong
 
@@ -162,7 +163,7 @@ class Spec:
         try:
             return reader.type_of(' '.join(toks))
         except SpecError:
-            self.f('error', 'G2', f'unknown field type "{" ".join(toks)}" in "{part}"')
+            self.f('error', 'G2', f'unknown field type "{" ".join(toks)}" in "{part}"' + like(' '.join(toks), [*self.records, *reader.SCALAR]))
             return {'k': 'int', 'opt': False}
 
     def _settings(self, settings):

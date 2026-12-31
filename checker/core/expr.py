@@ -2,11 +2,13 @@
 import functools
 import z3
 import reader
+from core.hints import like
 from reader import SpecError
 from core.values import V, holds, joint
 
 
 BUILTIN_FN = {'date', 'minute', 'weekday'}
+KINDS = {'int': 'a number', 'bool': 'a yes/no', 'text': 'a text', 'enum': 'a choice', 'period': 'a period', 'person': 'a Person', 'rec': 'a thing'}
 
 
 def say(e):
@@ -21,6 +23,8 @@ class Expr:
     def __init__(self, world, env, tag, inputs):
         self.w, self.env, self.tag, self.inputs = world, env, tag, inputs
         self.side = []          # side constraints (e.g. abstract counts >= 0)
+        world.read += 1
+        self.nr = world.read    # makes the names it gives its own; counted, so that the same spec asks the solver the same thing every time
 
     # conditions
     def cond(self, c):
@@ -84,7 +88,7 @@ class Expr:
 
     def known_kind(self, T):
         if T not in self.w.spec.records:
-            raise SpecError(f'"{T}" is not a glossary record')
+            raise SpecError(f'"{T}" is not a glossary record' + like(T, self.w.spec.records))
 
     def guard(self, status, T, x):
         g = self.w.state(self.tag)['exists'][T](x)
@@ -108,7 +112,7 @@ class Expr:
     def quant(self, q, status, T, vs, body):
         self.known_kind(T)
         S = self.w.rsort(T)
-        xs = [z3.Const(f'{v}_{id(self)}_{n}', S) for n, v in enumerate(vs)]
+        xs = [z3.Const(f'{v}_{self.nr}_{n}', S) for n, v in enumerate(vs)]
         saved = dict(self.env)
         for v, x in zip(vs, xs):
             self.env[v] = V('rec', x, T=T)
@@ -185,11 +189,11 @@ class Expr:
             if a.z.sort() != b.z.sort():
                 raise SpecError(f'comparing {a.T or "Person"} with {b.T or "Person"}')
         elif a.k != b.k:
-            raise SpecError(f'comparing a {a.k} with a {b.k}')
+            raise SpecError(f'comparing {KINDS.get(a.k, a.k)} with {KINDS.get(b.k, b.k)}')
         elif a.z.sort() != b.z.sort():
             raise SpecError('comparing values of two different lists (give the input the type of the field: write only its name)')
         if op in ('<', '≤', '>', '≥') and a.k != 'int':
-            raise SpecError(f'"{op}" on a {a.k}')
+            raise SpecError(f'"{op}" on {KINDS.get(a.k, a.k)}')
         return {'=': lambda: a.z == b.z, '<': lambda: a.z < b.z,
                 '≤': lambda: a.z <= b.z, '>': lambda: a.z > b.z, '≥': lambda: a.z >= b.z}[op]()
 
@@ -247,7 +251,7 @@ class Expr:
             self.env = saved
             return V('int', z3.Sum(total) if total else z3.IntVal(0))
         for v in vs:
-            self.env[v] = V('rec', z3.Const(f'{v}_cnt_{id(self)}', S), T=T)
+            self.env[v] = V('rec', z3.Const(f'{v}_cnt_{self.nr}', S), T=T)
         self.cond(body)       # checked for words and types here; its number comes from World.total
         self.guard(status, T, self.env[vs[0]].z)
         self.env = saved
@@ -259,7 +263,7 @@ class Expr:
         self.known_kind(T)
         saved = dict(self.env)
         for v in vs:
-            self.env[v] = V('rec', z3.Const(f'{v}_sum_{id(self)}', self.w.rsort(T)), T=T)
+            self.env[v] = V('rec', z3.Const(f'{v}_sum_{self.nr}', self.w.rsort(T)), T=T)
         self.cond(body)
         self.guard(status, T, self.env[vs[0]].z)
         if self.term(term).k != 'int':
@@ -279,7 +283,7 @@ class Expr:
     def call(self, n, args):
         d = self.w.spec.funcs.get(n)
         if n not in ('min', 'max') and not d and n not in BUILTIN_FN:
-            raise SpecError(f'unknown word "{n}" (no function of the glossary)')
+            raise SpecError(f'unknown word "{n}" (no function of the glossary)' + like(n, [*self.w.spec.funcs, 'min', 'max', *BUILTIN_FN]))
         args = [self.term(a) for a in args]
         if n in ('min', 'max'):                # of two or more numbers
             if len(args) < 2:
@@ -331,7 +335,7 @@ class Expr:
         elif n in self.w.settings:
             v = V('int', self.w.settings[n])
         else:
-            raise SpecError(f'unknown word "{n}" (not an input, setting, name or keyword)')
+            raise SpecError(f'unknown word "{n}" (not an input, setting, name or keyword)' + like(n, [*self.env, *self.inputs, *self.w.settings]))
         for f in parts[1:]:
             if v.k == 'period' and f in ('start', 'end'):
                 v = V('int', v.z[0] if f == 'start' else v.z[1], present=v.present)
@@ -339,5 +343,5 @@ class Expr:
                 owner, v = v, self.w.field(self.tag, v.T, f, v.z)
                 v.present = joint(owner, v)            # a field of nothing is empty too
             else:
-                raise SpecError(f'".{f}" on a {v.k}')
+                raise SpecError(f'".{f}" on {KINDS.get(v.k, v.k)}')
         return v

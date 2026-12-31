@@ -1,6 +1,7 @@
 """Small made-up worlds of one spec, in which commands are played by plain calculation (reference.py)."""
 import random, re
 import fllc, reference
+from core.texts import can_be_read
 
 EMPTY = 3                                                      # the text with nothing in it (0 to 2 have something)
 MANY, LONG = 10000, 7 * 1440                                   # a number and a period that are surely too much, if there is a limit
@@ -15,6 +16,10 @@ class World:
         nums = {int(n) for r in spec.rules for n in re.findall(r'(?<![\w.])\d+(?![\w:])', r.get('text', ''))}
         self.edges = sorted({n for n in nums | {d['default'] for d in spec.settings.values() if isinstance(d.get('default'), int)} if 1 < n < 10**6})
         self.lists = self.lists_of()
+        self.texts = {'text A': 0, 'text B': 1, 'text C': 2, '': EMPTY}             # words -> its number; reference.py adds what it meets
+        for t in re.findall(r'"([^"]*)"', ' '.join([r.get('text', '') for r in spec.rules] + [b for *_, b, _ in spec.preds] + [d['body'] for d in spec.funcs.values()])):
+            self.texts.setdefault(t, len(self.texts))                               # what the spec writes itself comes up too
+        self.written = sorted(self.texts.items(), key=lambda x: x[1])[EMPTY + 1:]
         self.now, self.unread, self.pool = 1440 * 20000 + 600, set(), {}
         self.born = {T for r in spec.rules for T in re.findall(r'\bcreate (\w+)', r.get('text', ''))}     # the kinds that a command makes
         self.deal()
@@ -30,7 +35,7 @@ class World:
 
     def lists_of(self):
         texts = [b for *_, b, _ in self.s.preds] + [r.get('text', '') for r in self.s.rules]
-        return sorted(set(re.findall(r'\bin (\w+)', ' '.join(re.sub(r'"[^"]*"', '', t) for t in texts))))
+        return sorted(set(re.findall(r'\bin (?!as\b|else\b)(\w+)', ' '.join(re.sub(r'"[^"]*"', '', t) for t in texts))))
 
     def value(self, ft, free=False):
         r = self.r
@@ -39,7 +44,8 @@ class World:
         if ft['k'] == 'enum':
             return {'enum': r.choice(ft['vals'])}
         if ft['k'] == 'text':
-            return {'el': 'Text', 'i': EMPTY if r.random() < .1 else r.randrange(3)}
+            fit = [i for t, i in self.written if can_be_read(ft, t)]
+            return {'el': 'Text', 'i': r.choice(fit) if fit and r.random() < .3 else EMPTY if r.random() < .1 else r.randrange(3)}
         if ft['k'] == 'ref':
             person = ft['T'] not in self.s.records or self.s.records[ft['T']]['person']
             return {'el': 'Person' if person else ft['T'], 'i': r.randrange(KEEP)}
@@ -152,7 +158,7 @@ class World:
 
     def situation(self, state, cmd, inputs, actor):
         return {'cmd': cmd, 'state': state, 'inputs': inputs, 'now': self.now, 'actor': {'el': 'Person', 'i': actor}, 'lists': self.in_lists,
-                'opaque': self.says, 'first_free': True, 'lazy': True, 'sizes': {}, 'settings': {}}
+                'opaque': self.says, 'first_free': True, 'lazy': True, 'sizes': {}, 'settings': {}, 'texts': self.texts}
 
     def inputs(self, cmd, state, near=()):
         """what goes into a command; `near`: things that it had better be about"""

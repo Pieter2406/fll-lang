@@ -1,13 +1,13 @@
 caught  M1 forget the conflict rule              0.3s  I1 can be broken by book: counterexample with id=Booking 1, room=Room 1, slot=[15, 30), attendees=1, actor=Per
-caught  M2 conflict rule ranked too low          0.3s  I1 (integrity) is kept by book only thanks to lower-ranked R12 (business): raise their rank
-caught  M3 two effects clash                     0.3s  cancel: does-rules contradict each other: R18, R19
-caught  M4 impossible condition                  0.3s  R10: can never apply (dead rule): its condition is impossible
+caught  M2 conflict rule ranked too low          0.4s  I1 (integrity) is kept by book only thanks to lower-ranked R12 (business): raise their rank
+caught  M3 two effects clash                     0.5s  cancel: its `then` rules contradict each other: R18, R19
+caught  M4 impossible condition                  0.5s  R10: can never apply (dead rule): its condition is impossible
 caught  M5 attendee check removed                0.3s  I2 can be broken by book: counterexample with id=Booking 1, room=Room 1, slot=[0, 15), attendees=0, actor=Pers
-caught  M6 word not in glossary                  0.2s  R11: "Room" has no field "size"
-caught  M7 exception from another command        0.2s  R11: unless R1, but R1 is about another command
+caught  M6 word not in glossary                  0.3s  R11: "Room" has no field "size" (it has: capacity, name)
+caught  M7 exception from another command        0.3s  R11: unless R1, but R1 is about another command
 caught  M11 exception of lower rank              0.3s  R11 (business) unless R10 (functional): an exception must have the same or a higher rank
-caught  M8 overlap written wrongly (≤ end)       0.3s  I1 can be broken by book: counterexample with id=Booking 1, room=Room 1, slot=[30, 45), attendees=1, actor=Per
-caught  M9 reject rule everything                0.3s  book: can never be accepted (the reject rules cover every case)
-caught  M10 unknown setting                      0.2s  R7: unknown word "max_length" (not an input, setting, name or keyword)
+caught  M8 overlap written wrongly (≤ end)       0.5s  I1 can be broken by book: counterexample with id=Booking 1, room=Room 1, slot=[15, 30), attendees=1, actor=Per
+caught  M9 reject rule everything                0.5s  book: can never be accepted (the reject rules cover every case: R8)
+caught  M10 unknown setting                      0.4s  R7: unknown word "max_length" (not an input, setting, name or keyword)
 
 11/11 seeded bugs caught; clean spec errors: 0

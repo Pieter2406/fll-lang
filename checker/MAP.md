@@ -7,8 +7,14 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | You change | Open | Run |
 |---|---|---|
 | what may be written in FLL | `../grammar/fll.grammar` first, then `reader.py` (what it means); `grammar.py` only follows the grammar | `test_grammar.py`, `test_notation.py`, `../viz/test_parse.py` |
+| the way to mend a mistake: "Did you mean …?", how a line is written | `core/hints.py` | `test_hints.py` |
+| what `fll check` says of all that, in plain words | `plainly.py` | `test_plainly.py` |
+| the plain English of a spec (`fll read`) | `english.py` | `test_english.py` |
+| the plain English of a story (`fll read app.fll ONE.fli`) | `changes.py` | `test_changes.py` |
+| the layout of a spec (`fll tidy`) | `tidy.py` | `test_tidy.py` |
 | the second reading, by plain calculation | `reference.py` (on its own on purpose: take nothing from `core/`) | `test_reference.py`, `test_cross.py` |
 | what is proved of a spec, and how a finding is told | `core/`; the command itself is `fllc.py` | `test_case.py`, `test_sound.py`, `test_empty.py`, `test_totals.py`, `test_tree.py`, `test_robust.py`, `mutations.py` |
+| the order of the questions to the solver, how long it may work on one | `core/expr.py`, `core/world.py`, `SECOND` in `core/proofs.py` | `test_steady.py` |
 | what an undo puts back (`undone by …`) | `core/undone.py` | `test_undone.py` (with a second reading of its own) |
 | what can never happen, starting from nothing | `core/reached.py` | `test_reached.py` (with a second reading of its own) |
 | what a spec says outright: who is a person, how settings relate, what may be left out | `core/spec.py`, `check_relations` and `may_be_left_out` in `core/checker.py` | `test_outright.py` |
@@ -19,6 +25,8 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | the tests of a story, the mistakes they catch | `stories/making.py`, `stories/texts.py`, `mistakes.py` | `test_story.py`, `test_mistakes.py`, `test_loop.py` |
 | the examples of a spec, a limit in them with a lower number | `examples.py`, `limits.py` | `test_limits.py`, `test_story.py`, `examples.py check` |
 | the cases a story forgets | `overlooked/`, `gaps.py` | `test_gaps.py` |
+| the page for who approves a story (`fll page`) | `storypage.py`, `storypage.html` | `test_storypage.py` |
+| the plain words of a report on a story | `overlooked/wording.py`, `spoken.py` (the names of a spec in a line) | `test_wording.py` |
 | the questions about what a story does not say | `unsaid.py` | `test_unsaid.py` |
 | hints for a shorter or safer spec | `optimize.py` | `test_optimize.py` |
 | what a builder gets to read, the rules of many specs | `rulebook/`, `rules.py`; one command only: `slice.py` | `test_rules.py`, `test_slice.py` |
@@ -30,8 +38,8 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | playing tests on built code, planted code mistakes (`../loop/`) | `../loop/loop.py`, `../loop/cases.py`, `../loop/breaks.py` | `test_loop.py`, `test_loop_cases.py`, `test_breaks.py` |
 | playing tests on an app in any language, which rules that shows (`../apptest/`) | `../apptest/play.py`, `../apptest/shown.py`, `../apptest/fuller.py`, `../apptest/places.py`, `../apptest/pack.py`, `../apptest/gate.py` | `test_apptest.py` |
 | how a tool that takes long tells how far it is, `--minutes`; a field that becomes another kind | `core/patience.py` | `test_patience.py` |
-| the `fll` command that is installed, the version (`../fll/`, `../pyproject.toml`) | `../fll/cli.py`, `../fll/__init__.py` | `test_cli.py` |
 | measuring, what the checker understands of a spec | `scorecard.py`, `snapshot.py`, `mutations.py` | themselves |
+| the `fll` command that is installed, the version (`../fll/`, `../pyproject.toml`) | `../fll/cli.py`, `../fll/help.py` (what `--help` says), `../fll/__init__.py` | `test_cli.py` |
 | every check at once, the GitHub page | `check_all.py`, `test_page.py` | `check_all.py --fast` |
 
 Who uses whom, from the bottom up: `grammar.py`, `reader.py`, `core/` with `fllc.py`, then `diffs/` and `same.py`, `limits.py`, `examples.py` and

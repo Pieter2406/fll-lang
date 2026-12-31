@@ -110,3 +110,17 @@ def says(names, word='and'):
     """these names in one line: `a, b and c`"""
     names = list(names)
     return names[0] if len(names) == 1 else f'{", ".join(names[:-1])} {word} {names[-1]}'
+
+
+def many(word):
+    """a word for more than one: Boxes"""
+    return word[:-1] + 'ies' if re.search(r'[^aeiou]y$', word) else word + ('es' if re.search(r'(s|x|z|ch|sh)$', word) else 's')
+
+
+def low(name):
+    """Open Item, max_people -> open item, max people"""
+    return name.replace('_', ' ') if name.isupper() else re.sub(r'\b[A-Z](?=[a-z])', lambda m: m.group().lower(), name.replace('_', ' '))
+
+
+def sentence(text):
+    return text[:1].upper() + text[1:]

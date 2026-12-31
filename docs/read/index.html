@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read a spec in plain English · FLL</title>
+<meta name="description" content="Every line of an FLL spec next to its plain English, as fll read writes it: the same words each time, without AI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mute:light-dark(#5b6370,#9aa3b2);
+ --line:light-dark(#e3e6eb,#252b35);--card:light-dark(#f5f6f8,#161b23);--blue:#0a5cff}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.04;font-weight:800;margin:0 0 16px;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.6vw,38px);line-height:1.1;font-weight:800;margin:0 0 12px}
+h3,h4,h5{font-size:19px;line-height:1.3;margin:0 0 6px;font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-block:14px}
+nav b{font-size:22px;font-weight:800;margin-right:auto;display:flex;align-items:center;gap:10px}
+nav a{text-decoration:none;font-weight:600;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+nav a:hover,nav a[aria-current]{color:var(--ink)}
+.logo{width:26px;height:26px;border-radius:50%;border:7px solid var(--ink);display:inline-block}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mute)}
+.m{color:var(--mute)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:6px 22px;border-radius:24px;background:var(--ink);color:var(--bg);font-weight:800;text-decoration:none;margin:4px 8px 4px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--line);font-weight:600;text-decoration:none}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.view{scroll-margin-top:16px}
+.js .view:not(.on){display:none}
+.pair{display:grid;gap:14px 28px;padding:20px 0;border-top:1px solid var(--line)}
+@media(min-width:900px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:899px){.plain{order:-1}}
+.fll pre{background:var(--card);border-radius:12px;padding:12px 14px}
+.plain h2{font-size:28px}.plain h3+h4,.plain h4+h5{margin-top:14px}.plain ul+h3,.plain ul+h4,.plain ul+h5{margin-top:22px}
+.plain ul{margin:0 0 12px;padding-left:20px}.plain ul ul{margin:2px 0}.plain li{margin:3px 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="band" style="padding-block:0;border-bottom:1px solid var(--line)">
+ <div class="in"><nav aria-label="Site"><b><a href="../" style="color:inherit;gap:10px"><span class="logo" aria-hidden="true"></span>FLL</a></b>
+  <a href="../game/">Play</a><a href="./" aria-current="page">Read</a><a href="../grammar/">Grammar</a><a href="../explore/">Explorer</a><a href="../viz/">Visualizer</a><a href="../increments/">Increments</a></nav></div>
+</div>
+<header class="band" style="padding-bottom:8px">
+ <div class="in">
+  <h1>Read a spec without reading FLL.</h1>
+  <p class="lead">Who decides what an app must do never has to learn FLL. <code>fll read</code> writes every word, setting and rule out in plain English. No AI writes it: the same spec always gives the same text, and nothing is left out.</p>
+  <p>It does the same for a story, a change to a spec: then you only read what is new, what it was and is now, and what is gone. And <code>fll page</code> makes one page of it, with the cases to say yes or no to.</p>
+  <a class="btn" href="story/">See the page for who approves a story</a>
+ </div>
+</header>
+<main class="band" style="padding-top:24px">
+ <div class="in">
+  <h2>Pick an example</h2>
+  <div class="tabs"><a href="#v0" data-v="v0">A docking desk</a><a href="#v1" data-v="v1">Booking rooms</a><a href="#v2" data-v="v2">Asking for leave</a><a href="#v3" data-v="v3">Parts of a screen</a><a href="#v4" data-v="v4">A story</a></div>
+<section class="view" id="v0" aria-label="A docking desk"><p class="m">docking.fll: what the checker reads, next to what <code>fll read</code> makes of it.</p><div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>context Docking
+uses Kernel.Time, Kernel.Templates
+# The space station of the tutorial game (site/game.html). Every verdict in the game comes from fllc on this spec.</code></pre></div><div class="plain"><h2>Docking</h2>
+<p>Builds on these specs: Kernel.Time and Kernel.Templates.</p></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>glossary
+  Dock: an arm of the station where one Ship at a time can lie.
+    length count
+  Ship: a vessel that asks for a Dock.
+    length count, cargo food | passengers | medicine | explosives
+  Stay: one Dock kept for one Ship during one slot.
+    dock Dock, ship Ship, slot period, status docked | left</code></pre></div><div class="plain"><h4>Words</h4>
+<ul>
+<li><b>Dock</b>: an arm of the station where one Ship at a time can lie.</li>
+<ul>
+<li>length: a whole number</li>
+</ul>
+<li><b>Ship</b>: a vessel that asks for a Dock.</li>
+<ul>
+<li>length: a whole number</li>
+<li>cargo: food, passengers, medicine or explosives</li>
+</ul>
+<li><b>Stay</b>: one Dock kept for one Ship during one slot.</li>
+<ul>
+<li>dock: a dock</li>
+<li>ship: a ship</li>
+<li>slot: from one time to another</li>
+<li>status: docked or left</li>
+</ul>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>settings
+  open_from 06:00</code></pre></div><div class="plain"><h4>What can be set</h4>
+<ul>
+<li>open from: 06:00</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>commands</code></pre></div><div class="plain"><h4>What can be done</h4></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  add_dock(new Dock id, length)                                   # rejects duplicate_dock
+    then create Dock id with length                                          [D1]</code></pre></div><div class="plain"><h5>Add dock</h5>
+<p>Who: anybody<br>Given: the new dock and length</p>
+<p>Not when:</p>
+<ul>
+<li>there is already such a dock. Then: “duplicate dock”</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new dock with the length that was given (D1)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  register(new Ship id, length, cargo)                            # rejects duplicate_ship
+    then create Ship id with length, cargo                                   [S1]</code></pre></div><div class="plain"><h5>Register</h5>
+<p>Who: anybody<br>Given: the new ship, length and cargo</p>
+<p>Not when:</p>
+<ul>
+<li>there is already such a ship. Then: “duplicate ship”</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new ship with the length and cargo that were given (S1)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  land(new Stay id, known dock, known ship, slot)                 # rejects duplicate_stay, unknown_dock, unknown_ship
+    requires ship.length ≤ dock.length else too_long                         [R1]
+    refuses ship.cargo is explosives as explosives                           [R2 mandatory]
+    requires no docked Stay s: s has same dock and s.slot overlaps slot
+      else dock_taken                                                        [R3 integrity]
+    requires minute(slot.start) ≥ open_from unless M1 else closed            [R4 business]
+    requires slot.end &gt; slot.start else no_time                              [R5]
+    then create Stay id with dock, ship, slot, status docked                 [R6]
+    then when ship.cargo is medicine, emits medics.called(id)                [M1 mandatory]</code></pre></div><div class="plain"><h5>Land</h5>
+<p>Who: anybody<br>Given: the new stay, dock, ship and slot</p>
+<p>Only when:</p>
+<ul>
+<li>the given ship’s length is at most the given dock’s length. Otherwise: “too long” (R1)</li>
+<li>there is no docked stay for which that stay’s dock is the given dock and that stay’s slot overlaps the given slot. Otherwise: “dock taken” (R3, fixed)</li>
+<li>the time of day of the start of the given slot is at least the setting “open from”. This does not count when M1 applies, so when the given ship’s cargo is medicine. Otherwise: “closed” (R4, business)</li>
+<li>the end of the given slot is after the start of the given slot. Otherwise: “no time” (R5)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is already such a stay. Then: “duplicate stay”</li>
+<li>there is no such dock. Then: “unknown dock”</li>
+<li>there is no such ship. Then: “unknown ship”</li>
+<li>the given ship’s cargo is explosives. Then: “explosives” (R2, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new stay with the dock, ship and slot that were given, and its status is “docked” (R6)</li>
+<li>if the given ship’s cargo is medicine: others are told “medics called”, with the new stay (M1, fixed, mandatory)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  move(known stay, known dock)                                    # rejects unknown_stay, unknown_dock
+    requires stay.ship.length ≤ dock.length else too_long                    [V1]
+    requires no docked Stay s: s ≠ stay and s has same dock and s.slot overlaps stay.slot
+      else dock_taken                                                        [V2 integrity]
+    requires stay.status is docked else not_docked                           [V3]
+    then stay.dock becomes dock                                              [V4]</code></pre></div><div class="plain"><h5>Move</h5>
+<p>Who: anybody<br>Given: stay and dock</p>
+<p>Only when:</p>
+<ul>
+<li>the length of the given stay’s ship is at most the given dock’s length. Otherwise: “too long” (V1)</li>
+<li>there is no docked stay for which that stay is other than the given stay and that stay’s dock is the given dock and that stay’s slot overlaps the given stay’s slot. Otherwise: “dock taken” (V2, fixed)</li>
+<li>the given stay’s status is docked. Otherwise: “not docked” (V3)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is no such stay. Then: “unknown stay”</li>
+<li>there is no such dock. Then: “unknown dock”</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given stay’s dock becomes the given dock (V4)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  depart(known stay)                                              # rejects unknown_stay
+    requires stay.status is docked else not_docked                           [L1]
+    then stay.status becomes left                                            [L2]</code></pre></div><div class="plain"><h5>Depart</h5>
+<p>Who: anybody<br>Given: stay</p>
+<p>Only when:</p>
+<ul>
+<li>the given stay’s status is docked. Otherwise: “not docked” (L1)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is no such stay. Then: “unknown stay”</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given stay’s status becomes “left” (L2)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>invariants
+  I1 integrity  no two docked Stay a, b: a.dock = b.dock and a.slot overlaps b.slot
+  I2 functional every docked Stay s: s.ship.length ≤ s.dock.length
+  I3 mandatory  every docked Stay s: s.ship.cargo is not explosives</code></pre></div><div class="plain"><h4>What always holds</h4>
+<ul>
+<li>There are no two docked stays “a” and “b” for which the dock of stay “a” is the dock of stay “b” and the slot of stay “a” overlaps the slot of stay “b” (I1, fixed)</li>
+<li>For every docked stay: the length of that stay’s ship is at most the length of that stay’s dock (I2)</li>
+<li>For every docked stay: the cargo of that stay’s ship is not explosives (I3, fixed, mandatory)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>queries
+  board(dock) gives the docked Stays of dock, by start</code></pre></div><div class="plain"><h4>What can be looked up</h4>
+<ul>
+<li>Board, for dock: the docked Stays of dock, by start</li>
+</ul>
+<p>Behind a line: “business” weighs more than one without a word behind it; “fixed” is changed only by an owner of the spec; “mandatory” weighs most: no other line goes before it.</p></div></div></section><section class="view" id="v1" aria-label="Booking rooms"><p class="m">room-booking.fll: what the checker reads, next to what <code>fll read</code> makes of it.</p><div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>context RoomBooking
+uses Kernel.Time, Kernel.Person, Kernel.Templates
+# v0.2: every condition is in the checkable core (glossary predicates have a `means` line)</code></pre></div><div class="plain"><h2>RoomBooking</h2>
+<p>Builds on these specs: Kernel.Time, Kernel.Person and Kernel.Templates.</p></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>glossary
+  Admin is a Person: someone listed in setting admins; manages rooms and may cancel any Booking.
+    p is an Admin means p in admins
+  Member is a Person: anyone else; books rooms for themself.
+    p is a Member means not p is an Admin
+  Room: a meeting room that can be booked.
+    name text, capacity count
+  Booking: one Room reserved for one slot by one Person.
+    room Room, user Person, slot period, attendees count, status active | cancelled
+  Opening hours: Monday to Friday, from open_from to open_until, Brussels time.
+    p is within Opening hours means weekday(p.start) ≤ 4 and minute(p.start) ≥ open_from
+      and p.end ≤ date(p.start) × 1440 + open_until
+  Grid: slots start and end on a whole quarter of an hour.
+    p is on the Grid means p.start mod 15 = 0 and p.end mod 15 = 0</code></pre></div><div class="plain"><h4>Words</h4>
+<ul>
+<li><b>Admin</b>: someone listed in setting admins; manages rooms and may cancel any Booking. This is a person.</li>
+<li><b>Member</b>: anyone else; books rooms for themself. This is a person.</li>
+<li><b>Room</b>: a meeting room that can be booked.</li>
+<ul>
+<li>name: a text</li>
+<li>capacity: a whole number</li>
+</ul>
+<li><b>Booking</b>: one Room reserved for one slot by one Person.</li>
+<ul>
+<li>room: a room</li>
+<li>user: a person</li>
+<li>slot: from one time to another</li>
+<li>attendees: a whole number</li>
+<li>status: active or cancelled</li>
+</ul>
+<li><b>OpeningHours</b>: Monday to Friday, from open_from to open_until, Brussels time.</li>
+<li><b>Grid</b>: slots start and end on a whole quarter of an hour.</li>
+<li>Somebody is <b>an admin</b> when that person is in the list “admins”.</li>
+<li>Somebody is <b>a member</b> when that person is not an admin.</li>
+<li>OpeningHours is <b>within openinghours</b> when the weekday of openingHours’s start is at most 4 and the time of day of openingHours’s start is at least the setting “open from” and openingHours’s end is at most (the day of openingHours’s start times 1440) plus the setting “open until”.</li>
+<li>Grid is <b>on the grid</b> when what is left of grid’s start after dividing it by 15 is 0 and what is left of grid’s end after dividing it by 15 is 0.</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>settings
+  admins [admin], open_from 08:00, open_until 18:00, max_minutes 240, max_days_ahead 30, max_active 2, late_minutes 60</code></pre></div><div class="plain"><h4>What can be set</h4>
+<ul>
+<li>admins: admin</li>
+<li>open from: 08:00</li>
+<li>open until: 18:00</li>
+<li>max minutes: 240</li>
+<li>max days ahead: 30</li>
+<li>max active: 2</li>
+<li>late minutes: 60</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>commands</code></pre></div><div class="plain"><h4>What can be done</h4></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  add_room(new Room id, name, capacity) by Admin  # rejects duplicate_room
+    refuses capacity &lt; 1 as invalid_capacity                                       [R1]
+    then create Room id with name, capacity; emits room.added(id, name, capacity)  [R2]</code></pre></div><div class="plain"><h5>Add room</h5>
+<p>Who: admin<br>Given: the new room, name and capacity</p>
+<p>Not when:</p>
+<ul>
+<li>there is already such a room. Then: “duplicate room”</li>
+<li>the given capacity is less than 1. Then: “invalid capacity” (R1)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new room with the name and capacity that were given; others are told “room added”, with the new room, the given name and the given capacity (R2)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  book(new Booking id, known room, slot, attendees) by Admin, Member  # rejects unknown_room; rejects duplicate_booking
+    requires slot is on the Grid else off_grid                                           [R3]
+    refuses slot.end ≤ slot.start as invalid_range                                       [R4]
+    # R5 (spans_days) dropped in round 2: the checker showed it is never the only reason (outside_hours covers it)
+    requires slot is within Opening hours else outside_hours                             [R6 business]
+    refuses slot.end - slot.start &gt; max_minutes as too_long                              [R7 business]
+    refuses slot.start &lt; now as in_past                                                  [R8]
+    refuses date(slot.start) - today &gt; max_days_ahead as too_far                         [R9 business]
+    refuses attendees &lt; 1 as invalid_attendees                                           [R10]
+    refuses attendees &gt; room.capacity as over_capacity                                   [R11 business]
+    refuses some active Booking b: b has same room and b.slot overlaps slot as conflict  [R12 integrity]
+    refuses actor is a Member and count of (active Booking b: b.user = actor and b.slot.end &gt; now) ≥ max_active
+      as limit_reached  [R13 business]
+    then create Booking id with room, user = actor, slot, attendees, status active;
+      emits booking.created(id, room, user = actor, slot, attendees)  [R14]</code></pre></div><div class="plain"><h5>Book</h5>
+<p>Who: admin or member<br>Given: the new booking, room, slot and attendees</p>
+<p>Only when:</p>
+<ul>
+<li>the given slot is on the grid. Otherwise: “off grid” (R3)</li>
+<li>the given slot is within openingHours. Otherwise: “outside hours” (R6, business)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is already such a booking. Then: “duplicate booking”</li>
+<li>there is no such room. Then: “unknown room”</li>
+<li>the end of the given slot is at or before the start of the given slot. Then: “invalid range” (R4)</li>
+<li>the end of the given slot minus the start of the given slot is more than the setting “max minutes”. Then: “too long” (R7, business)</li>
+<li>the start of the given slot is before now. Then: “in past” (R8)</li>
+<li>the day of the start of the given slot minus today is more than the setting “max days ahead”. Then: “too far” (R9, business)</li>
+<li>the given attendees is less than 1. Then: “invalid attendees” (R10)</li>
+<li>the given attendees is more than the given room’s capacity. Then: “over capacity” (R11, business)</li>
+<li>there is an active booking for which that booking’s room is the given room and that booking’s slot overlaps the given slot. Then: “conflict” (R12, fixed)</li>
+<li>the person who does this is a member and (how many active bookings there are for which that booking’s user is the person who does this and the end of that booking’s slot is after now) is at least the setting “max active”. Then: “limit reached” (R13, business)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new booking with the room, slot and attendees that were given, and its user is the person who does this and its status is “active”; others are told “booking created”, with the new booking, the given room, user: the person who does this, the given slot and the given attendees (R14)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  cancel(known booking) by Admin, Member  # rejects unknown_booking
+    requires actor = booking.user if actor is a Member else forbidden  [R15]
+    refuses booking.status is cancelled as not_active                  [R16]
+    refuses booking.slot.start ≤ now as already_started                [R17]
+    then booking.status becomes cancelled;
+      emits booking.cancelled(booking, by = actor, late = booking.slot.start - now ≤ late_minutes)  [R18]</code></pre></div><div class="plain"><h5>Cancel</h5>
+<p>Who: admin or member<br>Given: booking</p>
+<p>Only when:</p>
+<ul>
+<li>if the person who does this is a member: the person who does this is the given booking’s user. Otherwise: “forbidden” (R15)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is no such booking. Then: “unknown booking”</li>
+<li>the given booking’s status is cancelled. Then: “not active” (R16)</li>
+<li>the start of the given booking’s slot is at or before now. Then: “already started” (R17)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given booking’s status becomes “cancelled”; others are told “booking cancelled”, with the given booking, by: the person who does this and late: yes when the start of the given booking’s slot minus now is at most the setting “late minutes”, and no otherwise (R18)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>invariants
+  I1 integrity no two active Booking a, c: a.room = c.room and a.slot overlaps c.slot
+  I2 functional every active Booking b: b.attendees ≥ 1 and b.slot.start &lt; b.slot.end</code></pre></div><div class="plain"><h4>What always holds</h4>
+<ul>
+<li>There are no two active bookings “a” and “c” for which the room of booking “a” is the room of booking “c” and the slot of booking “a” overlaps the slot of booking “c” (I1, fixed)</li>
+<li>For every active booking: that booking’s attendees is at least 1 and the start of that booking’s slot is before the end of that booking’s slot (I2)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>axioms
+  A1 business  Rooms are shared fairly: the rules must not let one Member keep a room most of every working day.
+               about Booking, max_active, max_minutes</code></pre></div><div class="plain"><h4>What else counts</h4>
+<ul>
+<li>Rooms are shared fairly: the rules must not let one Member keep a room most of every working day. It is about: Booking, max active, max minutes. (A1, business)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>queries
+  schedule(room, date) gives the active Bookings of room whose slot starts on date, by start
+  mine(person) gives the active Bookings of person whose slot ends after now, by start</code></pre></div><div class="plain"><h4>What can be looked up</h4>
+<ul>
+<li>Schedule, for room and date: the active Bookings of room whose slot starts on date, by start</li>
+<li>Mine, for person: the active Bookings of person whose slot ends after now, by start</li>
+</ul>
+<p>Behind a line: “business” weighs more than one without a word behind it; “fixed” is changed only by an owner of the spec.</p></div></div></section><section class="view" id="v2" aria-label="Asking for leave"><p class="m">leave.fll: what the checker reads, next to what <code>fll read</code> makes of it.</p><div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>context Leave
+uses Kernel.Time, Kernel.Person, Kernel.Belgium, Kernel.Templates
+# Dates are day numbers; a Slot is 2 × date, +1 for the afternoon.</code></pre></div><div class="plain"><h2>Leave</h2>
+<p>Builds on these specs: Kernel.Time, Kernel.Person, Kernel.Belgium and Kernel.Templates.</p></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>glossary
+  HR is a Person: someone listed in setting hr; handles every request and unpaid leave.
+    p is HR means p in hr
+  Employee is a Person: someone employed here, with a working time and a hire date.
+    manager optional Employee, pct percent, hired date
+  Request: an Employee&#x27;s request for leave over a range of Slots, both ends included.
+    employee Employee, kind annual | sick | unpaid, first count, last count, year count,
+    status submitted | approved | rejected | cancelled, from_carry count, from_entitlement count, refunded count
+    r is open means r.status is submitted or approved
+  Closing: HR closing a leave year; its unused entitlement becomes carry or is forfeited.
+    year count
+  Slot: half of a date, morning or afternoon. Leave is counted in Slots on working days.
+    year_of(d count) gives count
+    working_slots(first count, last count) gives count
+    early_slots(first count, last count) gives count
+    overlap_slots(a count, b count, c count, d count) gives count
+  Working day: Monday to Friday and not a Belgian public holiday of setting holidays (kernel Kernel.Belgium).
+  Entitlement: the annual leave Slots an Employee gets for a year: 2 × annual_days × pct × months ÷ 1200, rounded
+    down; months = 12 when hired before the year, 13 − hire month when hired on or before the 15th of a month of
+    that year, else 12 − hire month; 0 when hired after it.
+    entitlement(e Employee, y count) gives count
+    entitlement_left(e Employee, y count) means entitlement(e, y) - sum of (r.from_entitlement - r.refunded)
+      over (Request r: r.employee = e and r.year = y and r.kind is annual and r is open)
+  Carry: unused Entitlement Slots granted at the Closing of the year before, at most max_carry, usable for Slots on
+    or before carry_until. It is the first pool an annual Request takes from.
+    employee Employee, year count, slots count
+    carry(e Employee, y count) means sum of k.slots over (Carry k: k.employee = e and k.year = y)
+    carry_left(e Employee, y count) means carry(e, y) - sum of r.from_carry
+      over (Request r: r.employee = e and r.year = y and r.kind is annual and r is open)
+  Team: the Employees with the same manager.
+    team_size(m Employee) gives count
+    most_away(m Employee, first count, last count) gives count</code></pre></div><div class="plain"><h4>Words</h4>
+<ul>
+<li><b>HR</b>: someone listed in setting hr; handles every request and unpaid leave. This is a person.</li>
+<li><b>Employee</b>: someone employed here, with a working time and a hire date. This is a person.</li>
+<ul>
+<li>manager: an employee, may be left open</li>
+<li>pct: a percentage</li>
+<li>hired: a day</li>
+</ul>
+<li><b>Request</b>: an Employee&#x27;s request for leave over a range of Slots, both ends included.</li>
+<ul>
+<li>employee: an employee</li>
+<li>kind: annual, sick or unpaid</li>
+<li>first: a whole number</li>
+<li>last: a whole number</li>
+<li>year: a whole number</li>
+<li>status: submitted, approved, rejected or cancelled</li>
+<li>from carry: a whole number</li>
+<li>from entitlement: a whole number</li>
+<li>refunded: a whole number</li>
+</ul>
+<li><b>Closing</b>: HR closing a leave year; its unused entitlement becomes carry or is forfeited.</li>
+<ul>
+<li>year: a whole number</li>
+</ul>
+<li><b>Slot</b>: half of a date, morning or afternoon. Leave is counted in Slots on working days.</li>
+<li><b>WorkingDay</b>: Monday to Friday and not a Belgian public holiday of setting holidays (kernel Kernel.Belgium).</li>
+<li><b>Entitlement</b>: the annual leave Slots an Employee gets for a year: 2 × annual_days × pct × months ÷ 1200, rounded down; months = 12 when hired before the year, 13 − hire month when hired on or before the 15th of a month of that year, else 12 − hire month; 0 when hired after it.</li>
+<li><b>Carry</b>: unused Entitlement Slots granted at the Closing of the year before, at most max_carry, usable for Slots on or before carry_until. It is the first pool an annual Request takes from.</li>
+<ul>
+<li>employee: an employee</li>
+<li>year: a whole number</li>
+<li>slots: a whole number</li>
+</ul>
+<li><b>Team</b>: the Employees with the same manager.</li>
+<li>HR is <b>hr</b> when HR is in the list “hr”.</li>
+<li>Request is <b>open</b> when request’s status is submitted or approved.</li>
+<li>The <b>year</b> of the number is a whole number. How it is worked out is not said here.</li>
+<li>The <b>working slots</b> of number “first” and number “last” is a whole number. How it is worked out is not said here.</li>
+<li>The <b>early slots</b> of number “first” and number “last” is a whole number. How it is worked out is not said here.</li>
+<li>The <b>overlap slots</b> of number “a”, number “b”, number “c” and number “d” is a whole number. How it is worked out is not said here.</li>
+<li>The <b>entitlement</b> of employee “e” and number “y” is a whole number. How it is worked out is not said here.</li>
+<li>The <b>entitlement left</b> of employee “e” and number “y” is (the “entitlement” of employee “e” and number “y”) minus (the total of that request’s from entitlement minus that request’s refunded, over every request for which that request’s employee is employee “e” and that request’s year is number “y” and that request’s kind is annual and that request is open).</li>
+<li>The <b>carry</b> of employee “e” and number “y” is (the total of that carry’s slots, over every carry for which that carry’s employee is employee “e” and that carry’s year is number “y”).</li>
+<li>The <b>carry left</b> of employee “e” and number “y” is (the “carry” of employee “e” and number “y”) minus (the total of that request’s from carry, over every request for which that request’s employee is employee “e” and that request’s year is number “y” and that request’s kind is annual and that request is open).</li>
+<li>The <b>team size</b> of the employee is a whole number. How it is worked out is not said here.</li>
+<li>The <b>most away</b> of employee “m”, number “first” and number “last” is a whole number. How it is worked out is not said here.</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>settings
+  hr [hr], annual_days 20, max_backdate_days 30, carry_until 03-31, team_pct 50, max_carry 10</code></pre></div><div class="plain"><h4>What can be set</h4>
+<ul>
+<li>hr: hr</li>
+<li>annual days: 20</li>
+<li>max backdate days: 30</li>
+<li>carry until: 03-31</li>
+<li>team pct: 50</li>
+<li>max carry: 10</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>commands</code></pre></div><div class="plain"><h4>What can be done</h4></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  add_employee(new Employee id, manager, pct, hired) by HR  # rejects duplicate_employee
+    requires manager is none or manager is known and manager ≠ id else unknown_manager               [E1 integrity]
+    refuses pct &lt; 1 or pct &gt; 100 as invalid_pct                                                      [E2]
+    then create Employee id with manager, pct, hired; emits employee.added(id, manager, pct, hired)  [E3]</code></pre></div><div class="plain"><h5>Add employee</h5>
+<p>Who: HR<br>Given: the new employee, manager, pct and hired</p>
+<p>Only when:</p>
+<ul>
+<li>either the given manager is left open, or the given manager is there and the given manager is other than the new employee. Otherwise: “unknown manager” (E1, fixed)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is already such an employee. Then: “duplicate employee”</li>
+<li>either the given pct is less than 1, or the given pct is more than 100. Then: “invalid pct” (E2)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new employee with the manager, pct and hired that were given; others are told “employee added”, with the new employee, the given manager, the given pct and the given hired (E3)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  submit(new Request id, known employee, kind, first, last) by Employee, HR  # rejects unknown_employee; rejects duplicate_request
+    requires actor = employee or actor is HR else forbidden                       [S1]
+    refuses last &lt; first as invalid_range                                         [S2]
+    requires year_of(first ÷ 2) = year_of(last ÷ 2) else spans_years              [S3]
+    refuses working_slots(first, last) = 0 as no_working_days                     [S4]
+    requires kind is sick if first ÷ 2 &lt; today - max_backdate_days else too_late  [S5 business]
+    refuses some Request r: r has same employee and r is open and r.first..r.last overlaps first..last unless S9
+      as overlap  [S6 business]
+    refuses kind is sick and some Request r: r has same employee and r is open and r.kind is sick
+      and r.first..r.last overlaps first..last as overlap  [S7 mandatory]
+    refuses kind is annual and working_slots(first, last) - min(early_slots(first, last), carry_left(employee,
+      year_of(first ÷ 2))) &gt; entitlement_left(employee, year_of(first ÷ 2)) as insufficient_balance  [S8 business]
+    then create Request id with employee, kind, first, last, year = year_of(first ÷ 2), refunded = 0;
+      emits leave.submitted(id, employee, kind, first, last, slots = working_slots(first, last))  [S10]
+    then when kind is not sick, create Request id with status submitted,
+      from_carry = min(early_slots(first, last), carry_left(employee, year_of(first ÷ 2))),
+      from_entitlement = working_slots(first, last) - min(early_slots(first, last), carry_left(employee,
+      year_of(first ÷ 2)))  [S11]
+    then when kind is sick, create Request id with status approved, from_carry = 0, from_entitlement = 0;
+      emits leave.approved(id, by = &quot;auto&quot;)  [S12 mandatory]
+    then when kind is sick, for every Request r with r has same employee and r.status is submitted
+      and r.first..r.last overlaps first..last: r.status becomes rejected;
+      emits leave.rejected(r, by = &quot;auto&quot;, reason = &quot;sick&quot;)  [S9 mandatory]
+    then when kind is sick, for every Request r with r has same employee and r.status is approved
+      and r.kind is annual and r.first..r.last overlaps first..last: r.refunded becomes r.refunded +
+      overlap_slots(r.first, r.last, first, last); emits leave.refunded(r)  [S13 mandatory]</code></pre></div><div class="plain"><h5>Submit</h5>
+<p>Who: employee or HR<br>Given: the new request, employee, kind, first and last</p>
+<p>Only when:</p>
+<ul>
+<li>either the person who does this is the given employee, or the person who does this is HR. Otherwise: “forbidden” (S1)</li>
+<li>the “year” of (the given first divided by 2) is the “year” of (the given last divided by 2). Otherwise: “spans years” (S3)</li>
+<li>if the given first divided by 2 is before today minus the setting “max backdate days”: the given kind is sick. Otherwise: “too late” (S5, business)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is already such a request. Then: “duplicate request”</li>
+<li>there is no such employee. Then: “unknown employee”</li>
+<li>the given last is less than the given first. Then: “invalid range” (S2)</li>
+<li>the “working slots” of the given first and the given last is 0. Then: “no working days” (S4)</li>
+<li>there is a request for which that request’s employee is the given employee and that request is open and the time from that request’s first to that request’s last overlaps the time from the given first to the given last. This does not count when S9 applies, so when the given kind is sick. Then: “overlap” (S6, business)</li>
+<li>the given kind is sick and there is a request for which that request’s employee is the given employee and that request is open and that request’s kind is sick and the time from that request’s first to that request’s last overlaps the time from the given first to the given last. Then: “overlap” (S7, fixed, mandatory)</li>
+<li>the given kind is annual and (the “working slots” of the given first and the given last) minus (the smallest of (the “early slots” of the given first and the given last) and (the “carry left” of the given employee and the “year” of (the given first divided by 2))) is more than the “entitlement left” of the given employee and the “year” of (the given first divided by 2). Then: “insufficient balance” (S8, business)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new request with the employee, kind, first and last that were given, and its year is the “year” of (the given first divided by 2) and its refunded is 0; others are told “leave submitted”, with the new request, the given employee, the given kind, the given first, the given last and slots: the “working slots” of the given first and the given last (S10)</li>
+<li>if the given kind is not sick: there is a new request, and its status is “submitted”, its from carry is the smallest of (the “early slots” of the given first and the given last) and (the “carry left” of the given employee and the “year” of (the given first divided by 2)) and its from entitlement is (the “working slots” of the given first and the given last) minus (the smallest of (the “early slots” of the given first and the given last) and (the “carry left” of the given employee and the “year” of (the given first divided by 2))) (S11)</li>
+<li>if the given kind is sick: there is a new request, and its status is “approved”, its from carry is 0 and its from entitlement is 0; others are told “leave approved”, with the new request and by: &quot;auto&quot; (S12, fixed, mandatory)</li>
+<li>if the given kind is sick: for every request for which (that request’s employee is the given employee and that request’s status is submitted and the time from that request’s first to that request’s last overlaps the time from the given first to the given last), that request’s status becomes “rejected”; others are told “leave rejected”, with that request, by: &quot;auto&quot; and reason: &quot;sick&quot; (S9, fixed, mandatory)</li>
+<li>if the given kind is sick: for every request for which (that request’s employee is the given employee and that request’s status is approved and that request’s kind is annual and the time from that request’s first to that request’s last overlaps the time from the given first to the given last), that request’s refunded becomes that request’s refunded plus (the “overlap slots” of that request’s first, that request’s last, the given first and the given last); others are told “leave refunded”, with that request (S13, fixed, mandatory)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  approve(known request, force yes/no) by Employee, HR
+    requires force and actor is HR if request.kind is annual and request.employee.manager is not none
+      and most_away(request.employee.manager, request.first, request.last) + 1 &gt; max(1,
+      team_size(request.employee.manager) × team_pct ÷ 100) else team_capacity  [A6 business]
+    then request.status becomes approved; emits leave.approved(request, by = actor)  [A7]</code></pre></div><div class="plain"><h5>Approve</h5>
+<p>Who: employee or HR<br>Given: request and force (yes or no)</p>
+<p>Only when:</p>
+<ul>
+<li>if the given request’s kind is annual and the manager of the given request’s employee is not left open and (the “most away” of the manager of the given request’s employee, the given request’s first and the given request’s last) plus 1 is more than the largest of 1 and ((the “team size” of the manager of the given request’s employee times the setting “team pct”) divided by 100): the given force is yes and the person who does this is HR. Otherwise: “team capacity” (A6, business)</li>
+<li>the given request’s status is submitted. Otherwise: “invalid state” (A1)</li>
+<li>if the given request’s kind is annual: either the person who does this is HR, or the person who does this is the manager of the given request’s employee. Otherwise: “forbidden” (A4)</li>
+<li>if the given request’s kind is unpaid: the person who does this is HR. Otherwise: “forbidden” (A5)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is no such request. Then: “unknown request”</li>
+<li>the person who does this is the given request’s employee. Then: “forbidden” (A2, fixed)</li>
+<li>the given request’s kind is sick. Then: “forbidden” (A3, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given request’s status becomes “approved”; others are told “leave approved”, with the given request and by: the person who does this (A7)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  reject(known request, reason text) by Employee, HR  # rejects unknown_request
+    refuses reason is empty as reason_required                                               [J6]
+    then request.status becomes rejected; emits leave.rejected(request, by = actor, reason)  [J7]
+
+  approve, reject
+    requires request.status is submitted else invalid_state        [A1]
+    refuses actor = request.employee as forbidden                  [A2 integrity]
+    refuses request.kind is sick as forbidden                      [A3 mandatory]
+    requires actor is HR or actor = request.employee.manager if request.kind is annual else forbidden  [A4]
+    requires actor is HR if request.kind is unpaid else forbidden  [A5]</code></pre></div><div class="plain"><h5>Reject</h5>
+<p>Who: employee or HR<br>Given: request and reason (a text)</p>
+<p>Only when:</p>
+<ul>
+<li>the given request’s status is submitted. Otherwise: “invalid state” (A1)</li>
+<li>if the given request’s kind is annual: either the person who does this is HR, or the person who does this is the manager of the given request’s employee. Otherwise: “forbidden” (A4)</li>
+<li>if the given request’s kind is unpaid: the person who does this is HR. Otherwise: “forbidden” (A5)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is no such request. Then: “unknown request”</li>
+<li>the given reason is empty. Then: “reason required” (J6)</li>
+<li>the person who does this is the given request’s employee. Then: “forbidden” (A2, fixed)</li>
+<li>the given request’s kind is sick. Then: “forbidden” (A3, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given request’s status becomes “rejected”; others are told “leave rejected”, with the given request, by: the person who does this and the given reason (J7)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  cancel(known request) by Employee, HR  # rejects unknown_request
+    requires actor = request.employee or actor is HR else forbidden      [C1]
+    refuses request.status is rejected or cancelled as invalid_state     [C2]
+    requires actor is HR if request.status is approved and request.first ÷ 2 ≤ today else already_started  [C3]
+    then request.status becomes cancelled;
+      emits leave.cancelled(request, by = actor, slots = request.from_carry + request.from_entitlement -
+      request.refunded)  [C4]</code></pre></div><div class="plain"><h5>Cancel</h5>
+<p>Who: employee or HR<br>Given: request</p>
+<p>Only when:</p>
+<ul>
+<li>either the person who does this is the given request’s employee, or the person who does this is HR. Otherwise: “forbidden” (C1)</li>
+<li>if the given request’s status is approved and the given request’s first divided by 2 is at or before today: the person who does this is HR. Otherwise: “already started” (C3)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>there is no such request. Then: “unknown request”</li>
+<li>the given request’s status is rejected or cancelled. Then: “invalid state” (C2)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given request’s status becomes “cancelled”; others are told “leave cancelled”, with the given request, by: the person who does this and slots: (the given request’s from carry plus the given request’s from entitlement) minus the given request’s refunded (C4)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  close_year(year count) by HR
+    refuses year ≥ year_of(today) as year_not_over              [Y1]
+    refuses some Closing c: c has same year as already_closed   [Y2]
+    then create Closing new with year; emits year.closed(year)  [Y3]
+    then for every Employee e: create Carry new with employee = e, year = year + 1,
+      slots = min(max(0, entitlement_left(e, year)), max_carry); emits carry.granted(year)  [Y4 business]</code></pre></div><div class="plain"><h5>Close year</h5>
+<p>Who: HR<br>Given: year (a whole number)</p>
+<p>Not when:</p>
+<ul>
+<li>the given year is at least the “year” of today. Then: “year not over” (Y1)</li>
+<li>there is a closing for which that closing’s year is the given year. Then: “already closed” (Y2)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new closing with the year that was given; others are told “year closed”, with the given year (Y3)</li>
+<li>for every employee, there is a new carry, and its employee is that employee, its year is the given year plus 1 and its slots is the smallest of (the largest of 0 and (the “entitlement left” of that employee and the given year)) and the setting “max carry”; others are told “carry granted”, with the given year (Y4, business)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>invariants
+  I1 mandatory  every Request r: r.kind is not sick or (r.from_carry = 0 and r.from_entitlement = 0)   # sick leave takes no balance
+  I2 mandatory  every Request r: r.kind is not sick or r.status is approved or cancelled  # never rejected
+  I3 functional every Request r: r.first ≤ r.last
+  I4 functional every Request r: r.refunded ≤ r.from_carry + r.from_entitlement
+  I5 business   every Carry k: k.slots ≤ max_carry                        # never more carry than allowed</code></pre></div><div class="plain"><h4>What always holds</h4>
+<ul>
+<li>For every request: either that request’s kind is not sick, or (that request’s from carry is 0 and that request’s from entitlement is 0) (I1, fixed, mandatory)</li>
+<li>For every request: either that request’s kind is not sick, or that request’s status is approved or cancelled (I2, fixed, mandatory)</li>
+<li>For every request: that request’s first is at most that request’s last (I3)</li>
+<li>For every request: that request’s refunded is at most that request’s from carry plus that request’s from entitlement (I4)</li>
+<li>For every carry: that carry’s slots is at most the setting “max carry” (I5, business)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>promises
+  P1 business  always: a submitted Request is approved, rejected or cancelled within 5 working days after it is
+               submitted, or HR is alerted          # illustrative</code></pre></div><div class="plain"><h4>What happens in time</h4>
+<ul>
+<li>always: a submitted Request is approved, rejected or cancelled within 5 working days after it is submitted, or HR is alerted (P1, business)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>axioms
+  X1 mandatory Personal data in a Request (in particular sick leave) is shown only to its Employee, their manager and HR.
+               about Request, queries
+  X2 business  Decisions are explainable: every rejection gives the Employee a reason they can act on.
+  X3 business  Rules treat part-time Employees in proportion to their working time, never worse.
+               about Entitlement, team_pct</code></pre></div><div class="plain"><h4>What else counts</h4>
+<ul>
+<li>Personal data in a Request (in particular sick leave) is shown only to its Employee, their manager and HR. It is about: Request, queries. (X1, fixed, mandatory)</li>
+<li>Decisions are explainable: every rejection gives the Employee a reason they can act on. (X2, business)</li>
+<li>Rules treat part-time Employees in proportion to their working time, never worse. It is about: Entitlement, team pct. (X3, business)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>queries
+  balance(employee, year) gives entitlement, carry, used, pending and available Slots of employee for year
+  request(id) gives employee, kind, status, first, last and its working Slots before refunds
+  team(manager, date) gives the manager&#x27;s Employees with approved leave covering date, by employee
+  calendar(manager) is described by axiom X1</code></pre></div><div class="plain"><h4>What can be looked up</h4>
+<ul>
+<li>Balance, for employee and year: entitlement, carry, used, pending and available Slots of employee for year</li>
+<li>Request, for id: employee, kind, status, first, last and its working Slots before refunds</li>
+<li>Team, for manager and date: the manager&#x27;s Employees with approved leave covering date, by employee</li>
+<li>Calendar, for manager: see X1</li>
+</ul>
+<p>Behind a line: “business” weighs more than one without a word behind it; “fixed” is changed only by an owner of the spec; “mandatory” weighs most: no other line goes before it.</p></div></div></section><section class="view" id="v3" aria-label="Parts of a screen"><p class="m">screen-parts.fll: what the checker reads, next to what <code>fll read</code> makes of it.</p><div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>context Screens.Parts
+uses Kernel.Person
+# A screen built of parts inside parts, to any depth: the example for a tree field and &quot;is inside&quot;.</code></pre></div><div class="plain"><h2>Screens.Parts</h2>
+<p>Builds on these specs: Kernel.Person.</p></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>glossary
+  Screen: a screen of an app.
+    name text fixed
+  Part: a part of a screen; its parent is the part it is directly inside, none at the top of the screen.
+    screen Screen fixed, parent optional Part tree, kind section | list | button fixed, label text fixed, uses_item yes/no fixed, gone yes/no
+    in_list(p Part) means some Part l: l.kind is list and p is inside l</code></pre></div><div class="plain"><h4>Words</h4>
+<ul>
+<li><b>Screen</b>: a screen of an app.</li>
+<ul>
+<li>name: a text, never changes</li>
+</ul>
+<li><b>Part</b>: a part of a screen; its parent is the part it is directly inside, none at the top of the screen.</li>
+<ul>
+<li>screen: a screen, never changes</li>
+<li>parent: a part, may be left open, and none is ever inside itself</li>
+<li>kind: section, list or button, never changes</li>
+<li>label: a text, never changes</li>
+<li>uses item: yes or no, never changes</li>
+<li>gone: yes or no</li>
+</ul>
+<li>The <b>in list</b> of the part is yes when there is a part for which that part’s kind is list and the part is inside that part, and no otherwise.</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>commands</code></pre></div><div class="plain"><h4>What can be done</h4></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  add_screen(id, name)
+    refuses id is known as taken     [S1 mandatory]
+    then create Screen id with name  [S2]</code></pre></div><div class="plain"><h5>Add screen</h5>
+<p>Who: anybody<br>Given: the new screen and name</p>
+<p>Not when:</p>
+<ul>
+<li>the new screen is there. Then: “taken” (S1, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new screen with the name that was given (S2)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  add(id, screen, parent, kind, label, uses_item)
+    refuses id is known as taken                                                   [A1 mandatory]
+    requires screen is known and (parent is none or parent is known) else unknown  [A2 mandatory]
+    requires parent is none or parent.screen = screen else other_screen            [A3 mandatory]
+    refuses some Part p: p has same screen and p has same label as label_used      [A4 mandatory]
+    requires parent is not none and (parent.kind is list or in_list(parent)) if uses_item else no_item  [A5 mandatory]  # the item of a list, however far up the list is
+    requires parent is none if parent.gone else gone                               [A6 mandatory]
+    then create Part id with screen, parent, kind, label, uses_item, gone = no     [A7]</code></pre></div><div class="plain"><h5>Add</h5>
+<p>Who: anybody<br>Given: the new part, screen, parent, kind, label and uses item</p>
+<p>Only when:</p>
+<ul>
+<li>the given screen is there and (either the given parent is left open, or the given parent is there). Otherwise: “unknown” (A2, fixed, mandatory)</li>
+<li>either the given parent is left open, or the given parent’s screen is the given screen. Otherwise: “other screen” (A3, fixed, mandatory)</li>
+<li>if the given uses item is yes: the given parent is not left open and (either the given parent’s kind is list, or the “in list” of the given parent is yes). Otherwise: “no item” (A5, fixed, mandatory)</li>
+<li>if the given parent is marked “gone”: the given parent is left open. Otherwise: “gone” (A6, fixed, mandatory)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>the new part is there. Then: “taken” (A1, fixed, mandatory)</li>
+<li>there is a part for which that part’s screen is the given screen and that part’s label is the given label. Then: “label used” (A4, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>there is a new part with the screen, parent, kind, label and uses item that were given, and its gone is no (A7)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  move(part, to optional Part)
+    requires part is known and (to is none or to is known) else unknown  [M1 mandatory]
+    requires to is none or to ≠ part and to is not inside part else circle  [M2 mandatory]  # without this rule T0 fails: a part would be inside itself
+    requires to is none or to.screen = part.screen else other_screen     [M3 mandatory]
+    requires to is not none and (to.kind is list or in_list(to)) if part.uses_item
+      or (some Part p: p is inside part and p.uses_item) else no_item  [M4 mandatory]  # all that is inside it moves along
+    requires to is none if to.gone else gone                             [M5 mandatory]
+    then part.parent becomes to                                          [M6]</code></pre></div><div class="plain"><h5>Move</h5>
+<p>Who: anybody<br>Given: part and to (a part, may be left out)</p>
+<p>Only when:</p>
+<ul>
+<li>the given part is there and (either the given to is left open, or the given to is there). Otherwise: “unknown” (M1, fixed, mandatory)</li>
+<li>either the given to is left open, or the given to is other than the given part and the given to is not inside the given part. Otherwise: “circle” (M2, fixed, mandatory)</li>
+<li>either the given to is left open, or the given to’s screen is the given part’s screen. Otherwise: “other screen” (M3, fixed, mandatory)</li>
+<li>if either the given part is marked “uses item”, or (there is a part for which that part is inside the given part and that part is marked “uses item”): the given to is not left open and (either the given to’s kind is list, or the “in list” of the given to is yes). Otherwise: “no item” (M4, fixed, mandatory)</li>
+<li>if the given to is marked “gone”: the given to is left open. Otherwise: “gone” (M5, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given part’s parent becomes the given to (M6)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  lift(part)
+    requires part is known else unknown                                                 [L1 mandatory]
+    refuses part.uses_item or some Part p: p is inside part and p.uses_item as no_item  [L2 mandatory]
+    then part.parent becomes none                                                       [L3]</code></pre></div><div class="plain"><h5>Lift</h5>
+<p>Who: anybody<br>Given: part</p>
+<p>Only when:</p>
+<ul>
+<li>the given part is there. Otherwise: “unknown” (L1, fixed, mandatory)</li>
+</ul>
+<p>Not when:</p>
+<ul>
+<li>either the given part is marked “uses item”, or (there is a part for which that part is inside the given part and that part is marked “uses item”). Then: “no item” (L2, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given part’s parent becomes empty (L3)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>  remove(part)
+    requires part is known else unknown                                                     [R1 mandatory]
+    then part.gone becomes yes; for every Part p with p is inside part: p.gone becomes yes  [R2 mandatory]  # the part and all that is inside it</code></pre></div><div class="plain"><h5>Remove</h5>
+<p>Who: anybody<br>Given: part</p>
+<p>Only when:</p>
+<ul>
+<li>the given part is there. Otherwise: “unknown” (R1, fixed, mandatory)</li>
+</ul>
+<p>Then:</p>
+<ul>
+<li>the given part’s gone becomes yes; for every part for which that part is inside the given part, that part’s gone becomes yes (R2, fixed, mandatory)</li>
+</ul></div></div>
+<div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>invariants
+  V1 mandatory every Part p, q: p is not inside q or p.screen = q.screen
+  V2 mandatory every Part p: not p.uses_item or in_list(p)   # an item is only used inside a list
+  V3 mandatory no two Part a, b: a.screen = b.screen and a.label = b.label
+  V4 mandatory every Part p, q: p is not inside q or not q.gone or p.gone</code></pre></div><div class="plain"><h4>What always holds</h4>
+<ul>
+<li>For every part “p”: either part “p” is not inside part “q”, or the screen of part “p” is the screen of part “q” (V1, fixed, mandatory)</li>
+<li>For every part: either that part is not marked “uses item”, or the “in list” of that part is yes (V2, fixed, mandatory)</li>
+<li>There are no two parts “a” and “b” for which the screen of part “a” is the screen of part “b” and the label of part “a” is the label of part “b” (V3, fixed, mandatory)</li>
+<li>For every part “p”: either part “p” is not inside part “q”, or part “q” is not marked “gone”, or part “p” is marked “gone” (V4, fixed, mandatory)</li>
+</ul>
+<p>Behind a line: “fixed” is changed only by an owner of the spec; “mandatory” weighs most: no other line goes before it.</p></div></div></section><section class="view" id="v4" aria-label="A story"><p class="m">docking.DOCK-7.fli: what the checker reads, next to what <code>fll read</code> makes of it.</p><div class="pair"><div class="fll"><pre tabindex="0" aria-label="FLL"><code>increment DOCK-7 for story &quot;Ships may stick out up to 10 metres&quot;, based on 21be020e26e1
+  set R1.requires to &quot;ship.length ≤ dock.length + 10&quot;, was &quot;ship.length ≤ dock.length&quot;
+  set V1.requires to &quot;stay.ship.length ≤ dock.length + 10&quot;, was &quot;stay.ship.length ≤ dock.length&quot;
+  set I2.text to &quot;every docked Stay s: s.ship.length ≤ s.dock.length + 10&quot;, was &quot;every docked Stay s: s.ship.length ≤ s.dock.length&quot;</code></pre></div><div class="plain"><h2>Ships may stick out up to 10 metres</h2>
+<p>Story DOCK-7, on Docking.</p>
+<h4>Changed: what can be done</h4>
+<h5>Land</h5>
+<ul>
+<li>Was: only when: the given ship’s length is at most the given dock’s length. Otherwise: “too long” (R1)<br>Now: only when: the given ship’s length is at most the given dock’s length plus 10. Otherwise: “too long” (R1)</li>
+</ul>
+<h5>Move</h5>
+<ul>
+<li>Was: only when: the length of the given stay’s ship is at most the given dock’s length. Otherwise: “too long” (V1)<br>Now: only when: the length of the given stay’s ship is at most the given dock’s length plus 10. Otherwise: “too long” (V1)</li>
+</ul>
+<h4>What always holds</h4>
+<ul>
+<li>Was: For every docked stay: the length of that stay’s ship is at most the length of that stay’s dock (I2)<br>Now: For every docked stay: the length of that stay’s ship is at most the length of that stay’s dock plus 10 (I2)</li>
+</ul>
+<p>A line of the spec that is not named here stays as it was.</p></div></div></section>
+  <div class="pair"><div><h3>On your own spec</h3><pre class="fll"><code>fll read my-app.fll            # the whole spec
+fll read my-app.fll book       # one action
+fll read my-app.fll ONE.fli    # what a story changes
+fll page my-app.fll ONE.fli    # one page to approve that story</code></pre></div></div>
+ </div>
+</main>
+<footer class="band" style="padding-block:24px;border-top:1px solid var(--line)"><div class="in">FLL, the Formal LLM-based Language. Working name.</div></footer>
+<script>
+document.documentElement.classList.add('js')
+const views = [...document.querySelectorAll('.view')], tabs = [...document.querySelectorAll('.tabs a')]
+const show = () => {
+  const id = views.some(v => '#' + v.id === location.hash) ? location.hash.slice(1) : views[0].id
+  views.forEach(v => v.classList.toggle('on', v.id === id))
+  tabs.forEach(t => t.dataset.v === id ? t.setAttribute('aria-current', 'true') : t.removeAttribute('aria-current'))
+}
+tabs.forEach(t => t.addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', t.hash); show() }))
+addEventListener('hashchange', show)
+show()
+</script>
+</body>
+</html>

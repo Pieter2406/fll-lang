@@ -635,5 +635,12 @@ fllc: self/fll.fll (context FLL)
   · [S8] may be left out, because the field of that name is optional: add_statement(command, unless, increment, replaces), retire_in(increment). Must it be sent? Write its kind behind it, like `due date`
   · [M1] 33 of 70 reject rules are relied on by a proof; the others are only tested by examples
   · [Q1] P1 (promise): to be model-checked by Quint (not in this checker version)
-  not proved: 5 statements in plain words
-  = 630 proved, 0 errors, 3 warnings, 3 notes
+  · [J1] F5 (axiom, business): to be judged by the LLM judge: spec satisfies F5?
+  · [J1] F6 (axiom, business): to be judged by the LLM judge: spec satisfies F6?
+  · [J1] F7 (axiom, business): to be judged by the LLM judge: spec satisfies F7?
+  · [J1] F8 (axiom, business): to be judged by the LLM judge: spec satisfies F8?
+  · [J1] F9 (axiom, business): to be judged by the LLM judge: spec satisfies F9?
+  · [J1] F10 (axiom, business): to be judged by the LLM judge: spec satisfies F10?
+  · [J1] F11 (axiom, business): to be judged by the LLM judge: spec satisfies F11?
+  not proved: 12 statements in plain words
+  = 630 proved, 0 errors, 3 warnings, 10 notes

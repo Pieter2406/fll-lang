@@ -2,7 +2,7 @@
 
 **Changing the code?** [`MAP.md`](MAP.md) says which files to open for which change, and which tests to run.
 
-- **The `fll` command** (`pip install .` in the folder above) finds each of these: `fll check` is `fllc.py`, `fll view` and `fll map` are in `../viz/`, `fll play` and
+- **The `fll` command** (`pip install .` in the folder above) finds each of these: `fll check` is `plainly.py`, `fll view` and `fll map` are in `../viz/`, `fll play` and
   `fll pack` in `../apptest/`, and the others have the name of their file. `fll` lists them, `fll <command> --help` says more. Tests: `python3 test_cli.py`.
 - **Tools that take long say so.** After 10 seconds, and then every 20, one line on the error output tells how far it is. `story.py` and `gaps.py` take
   `--minutes N`: they stop looking after that time and say what was not tried. Nothing that was not tried is ever called proved
@@ -15,7 +15,18 @@
   rules, the changes of a story. `fllc.py` and `increments.py` read nothing themselves, so new syntax starts in `fll.grammar`, gets its
   meaning in `reader.py`, and is there for all of them. Three keep a reading of their own: `../viz/fll-parse.js` (the web page),
   `reference.py` (on purpose: a second opinion) and the part of `increments.py` that changes a line and leaves the rest as it was written.
-- `python3 fllc.py ../examples/room-booking.fll` prints proofs, errors, warnings, notes; exits 1 on errors.
+- `python3 plainly.py ../examples/room-booking.fll` (`fll check`) says first whether there is something to mend, and then of each mistake: what is wrong, the lines it is
+  about, a case in which it goes wrong, and what to do. A mistake that may only come from a rule that could not be read is told behind the others. `--all` gives every proof
+  and note, as `fllc.py` does. Its words stand in this file alone (`DO`, `WORDS`); it proves nothing itself. Tests: `python3 test_plainly.py`.
+- `python3 english.py ../examples/room-booking.fll` (`fll read`) writes the whole spec out in plain English, for the person who approves it: words, settings, what each
+  command needs, refuses and changes, what always holds. No AI writes it. Every rule stands in it with its id, and a test changes conditions in 1,000 small ways and wants
+  another sentence each time. `-o app.md` writes a file; names of commands behind the spec give only those. Tests: `python3 test_english.py`.
+  With a story behind the spec (`changes.py`) it tells what the story changes: it writes out both versions and shows every line that is not the same, as it was and as it is now.
+  What the writer assumed in `# Answers` stands at the end. `--from old.fll new.fll` compares two specs. Tests: `python3 test_changes.py`.
+- `python3 tidy.py spec.fll` (`fll tidy`) lays a spec out in one way: depth, the ids of the rules under each other, `≤` for `<=`, empty lines, spaces for tabs. It writes only
+  after it has read both texts and found that they say the same with the same remarks; `--look` changes nothing and ends with 1 when there is something to do. A story
+  names the version it was `based on`, so after tidying a spec that story is told it was written on another version. Tests: `python3 test_tidy.py`.
+- `python3 fllc.py ../examples/room-booking.fll` prints proofs, errors, warnings, notes, one on a line; exits 1 on errors. The stored `.report.txt` files are this.
 - `python3 mutations.py` seeds 11 bugs into room booking and checks each one is caught.
 - Needs `pip install z3-solver` (tested with 5.5.0).
 - Reports: next to each spec, `<spec>.report.txt`; `mutations.report.txt`.
@@ -77,7 +88,9 @@
   `python3 test_same.py` (20 seconds); `python3 test_same.py spec.fll` bends every rule of a spec and lists what goes unnoticed.
 - **What one story changes:** `python3 story.py spec.fll story.fli -o DIR` (or `--from old.fll new.fll`) says for every command and
   query whether its code is `new`, `gone`, must be `rebuild` (with the reason) or can stay: `keep`, proved. It writes the tests
-  of the story too: see "The tests of a story" below. Tests: `python3 test_story.py` (about three minutes); `python3 test_story.py
+  of the story too: see "The tests of a story" below. It prints this in plain words (`spoken.py`), and the data in
+  `DIR/story.json` keeps the names. What always holds but was not proved it names under "Good to know", and
+  does not lean on: `rebuild` can then be too much, `keep` never. Tests: `python3 test_story.py` (about three minutes); `python3 test_story.py
   spec.fll` bends every rule of a spec and looks for a command that was kept and yet answers otherwise.
 - **Is every question of an interview in the spec?** `python3 answers.py spec.fll` (or `spec.fll story.fli`) reads the comment block
   `# Answers`: one line per question, `Q1 the question | the answer | the names of what says it`. It ends with 1 when a question is
@@ -93,7 +106,8 @@
 - **What "0 errors" does not cover.** Above its last line `fllc.py` says what is not proved: how many statements are plain words, which of them lean on an old
   app ("as today"), and how many answers in the `# Answers` block are assumed or open. It is no error, and it has no line when there is nothing to say.
 - **Is a story complete?** `python3 gaps.py spec.fll story.fli` (or `--from old.fll new.fll`) shows, before anything is built, what the
-  story does in the cases that are easily overlooked: see "What a story may have forgotten" below. Tests: `python3 test_gaps.py` (a
+  story does in the cases that are easily overlooked: see "What a story may have forgotten" below. The cases read as plain English
+  (`overlooked/wording.py`; `--json` keeps a short form for tools, tests: `python3 test_wording.py`). Tests: `python3 test_gaps.py` (a
   minute); `python3 test_gaps.py spec.fll` leaves out every rule once and says whether that shows.
 - **Does an undo put everything back?** A line `undone by put_back(shelf)` under a command says so, and `fllc.py` proves it or tells the case in
   which it does not (P8, `core/undone.py`, `../language-v0.4.md` section 2). It reads the two commands one after the other, in three states:
@@ -173,6 +187,12 @@ says so, and not when a rule looks for a note of that shelf: then it asks about 
 only this command sets and that takes the right to do it again from who did it (a row handed to somebody else, who can hand it on)
 reads as a limit too: the trial is played by the same person.
 
+## One page for who approves a story
+
+`python3 storypage.py spec.fll story.fli` (`fll page`) writes `ID.html`: the plain reading of `changes.py`, every case of `gaps.py` with "right" and "not right", and every
+question of `unsaid.py` with room for an answer. Its last button puts all that was said in one text for the writer of the story. It is one file that works
+without a network. What was said stays in that browser until the story changes. A tick approves nothing by itself. Tests: `python3 test_storypage.py`.
+
 ## What a story has no place for
 
 `gaps.py` plays what a story says, so it shows where a story says something wrong and not what it does not speak of. `unsaid.py`
@@ -182,28 +202,36 @@ asks that, of the person who knows what is wanted (or, in a measurement, of the 
 python3 unsaid.py ../examples/docking.fll ../examples/docking.DOCK-7.fli     # or: --from old.fll new.fll; --json for data
 ```
 ```
-land(id, dock, ship, slot)
+Asked of more than one action. Say it for each of them.
   1. Is anything sent with it that the story does not take (a number, a text, a choice)? What does that change?
+     land and move
   2. Does it change or keep anything that the story has no place for?
-  3. In the story its rules read Dock (length), Ship (length, cargo), Stay (dock, slot, status) and settings (open_from). Does
-     the product look at anything else to decide what happens: more of one of these (another field, a kind of it or a state it
-     can be in that the story has no word for), or another thing?
-  4. slot is a period. What happens with what is no period (a start without an end)?
-  5. The story lets it take dock, ship and slot. Is each of these sent with it in the product? For one that is not: where does
-     the product get it from, or does it not have it at all?
-  6. It makes a Stay. Can that be taken back right after? If so: with which action, what is sent with it, for how long can it
-     be done, and what is then not as it was before?
+     land and move
 
-move(stay, dock)
-…
- 10. It changes a Stay. land, which makes one, refuses as explosives and closed on what it reads of Ship. That can have changed
-     since, and this command does not refuse on it under those names. For each: when it would be refused now, does the product
-     refuse here too? If not, what happens?
- 11. The story lets it take stay and dock. Is each of these sent with it in the product? …
- 12. It changes Stay (dock). Can that be taken back right after? …
+Land
+  3. In the story its rules read dock (length), ship (length, cargo), stay (dock, slot, status) and settings (open
+     from). Does the product look at anything else to decide what happens: more of one of these (another field, a kind
+     of it or a state it can be in that the story has no word for), or another thing?
+  4. slot is a period. What happens with what is no period (a start without an end)?
+  5. The story lets it take dock, ship and slot. Is each of these sent with it in the product? For one that is not:
+     where does the product get it from, or does it not have it at all?
+  6. It makes a stay. Can that be taken back right after? If so: with which action, what is sent with it, for how long
+     can it be done, and what is then not as it was before?
+
+Move
+  7. In the story its rules read dock (length), ship (length) and stay (dock, ship, slot, status). Does the product
+     look at anything else to decide what happens: more of one of these (another field, a kind of it or a state it can
+     be in that the story has no word for), or another thing?
+  8. It changes a stay. land, which makes one, refuses as “explosives” and “closed” on what it reads of ship. That can
+     have changed since, and this action does not refuse on it under those names. For each: when it would be refused
+     now, does the product refuse here too? If not, what happens?
+  9. The story lets it take stay and dock. Is each of these sent with it in the product? For one that is not: where
+     does the product get it from, or does it not have it at all?
+ 10. It changes stay (dock). Can that be taken back right after? If so: with which action, what is sent with it, for
+     how long can it be done, and what is then not as it was before?
 
 The story
- 13. Is there an action in this change that none of these commands stands for?
+ 11. Is there an action in this change that none of these stands for?
 ```
 (A question is one line; the long ones are folded here.)
 
@@ -263,6 +291,14 @@ The story
   (`Loan: l is a worry means …`). Not asked: a new word that says only who is on a list (`p in people`), and a word that is taken
   from another file, which is asked there. A word in another order, under another term or with other spacing is the same word;
   one whose variable has another name is asked again.
+- A new state of a thing that is there gets a question too, under `What a thing can be from now on`. A story lets a booking be called
+  off: `Booking.status is new (open or off). These look at every Booking, whatever its status: book (refuses as taken); I1 (no two
+  Booking a, b: …). Is it so in the product, each of them, or is there one that does not count?` Without it a booking that was called
+  off keeps its room taken, and no line of the story shows it. A state is a choice, a yes/no, or a value more in a choice. Named are the
+  refusals and effects of every command, also of those that the story leaves alone, the invariants over more than one thing, and the
+  lists. A rule that already looks at the new field is not named. A field that can be empty (a date on which it was called off) is asked
+  about in the same way. A value more in a choice (`active | cancelled | no_show`) gets a second question: which rules do look at that choice, and
+  does the new value count there? `status is active` leaves out a no-show without a word.
 - The story as a whole gets one: is there an action that none of its commands stands for? A story that only writes a sentence
   is asked that too. And a command that the story takes away is named: is that gone from the product too?
 - Under `Said in a sentence only` it lists the sentences (axioms) that the story adds or rewrites. No case plays a sentence and no
@@ -274,7 +310,7 @@ story or after it, is refused (the quick checks of `fllc.py`, no proofs): a comm
 word. The questions are open, so who answers
 them tells all there is to tell of one action. That
 brings in what a story leaves out, and it has a price: the story grows to what the product does, and a part of that FLL cannot say yet.
-`test_unsaid.py` holds it (a quarter of a minute): what it prints for one story to the letter, and 110 deliberate breaks of
+`test_unsaid.py` holds it (half a minute): what it prints for one story to the letter, and 110 deliberate breaks of
 its lines each fail a test, as do 88 of the third question's (7 more change nothing that a spec can show: the two ends of a
 period are one field, and whether a value is there is read from the field of the value) and 107 of the fourth's (2 more
 change nothing: a command is no maker for itself anyway). 78 breaks of what asks about the words, of a word that the glossary

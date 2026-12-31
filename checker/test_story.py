@@ -2,7 +2,7 @@
 """story.py: it names every command a story touches, no more than it must, and the tests it makes tell the old code from the
 new. Run: python3 test_story.py (about three minutes). `python3 test_story.py spec.fll …` bends every rule of these specs instead
 and looks for a command that was called `keep` and yet answers otherwise than before."""
-import contextlib, copy, itertools, json, multiprocessing, os, re, sys, unittest
+import contextlib, copy, itertools, json, multiprocessing, os, re, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import examples, fllc, increments, mistakes, same, scorecard, story
 from fllc import z3
@@ -1226,6 +1226,79 @@ commands
         tests = story.story(new, old)['tests']                      # only the old one says `is empty`
         for t in tests:
             self.assertEqual('nolabel' in t.get('was', {}).get('rejected', []), t['when']['inputs']['label'] == '', t)
+
+    def test_the_text_without_a_letter_is_empty(self):
+        """`x is empty` is true for the text "", also where that text stands in another rule than the one that asks it"""
+        old = """context Shelf
+uses Kernel.Templates
+
+glossary
+  Box: a box on a shelf.
+    label text, colour text
+
+commands
+  add_box(new Box id, label, colour)
+    refuses label is empty as no_label  [B1]
+    then create Box id with label, colour  [B2]
+  clear(known box)
+    refuses box.colour = "" as clear_already  [C1]
+    then box.colour becomes ""  [C2]
+"""
+        new = old + '  name(known box, label)\n    refuses label is empty as no_label  [N1]\n    then box.label becomes label; box.colour becomes ""  [N2]\n'
+        sent = [(t['when']['inputs']['label'], 'no_label' in t['then'].get('rejected', [])) for t in story.story(old, new)['tests']]
+        self.assertIn(('', True), sent)
+        self.assertEqual([s for s in sent if (s[0] == '') != s[1]], [])
+
+    def test_a_text_with_letters_is_not_empty(self):
+        """`becomes "fixed"` makes nothing that `is empty` refuses"""
+        old = """context Shelf
+uses Kernel.Templates
+
+glossary
+  Box: a box.
+    label text
+
+commands
+  add_box(new Box id, label)
+    refuses label is empty as no_label  [B1]
+    then create Box id with label  [B2]
+"""
+        self.assertEqual(story.story(old, old + '  fix(known box)\n    then box.label becomes "fixed"  [F1]\n', tests=False)['ask'], [])
+        self.assertEqual(len(story.story(old, old + '  fix(known box)\n    then box.label becomes ""  [F1]\n', tests=False)['ask']), 1)
+
+    def test_what_is_not_proved_is_told(self):
+        """an invariant that is not proved is not leaned on, and the story says so: a `rebuild` can then be too much"""
+        old = """context Yard
+uses Kernel.Templates
+
+glossary
+  Box: a box.
+    a count, b count
+    far(n number) gives count
+
+commands
+  add_box(new Box id)
+    then create Box id with a = 0, b = 0  [A1]
+  turn(known box)
+    then box.b becomes far(box.a)  [T1]
+
+invariants
+  I1 integrity  every Box b: b.b ≤ 10
+"""
+        more = '\n  up(known box)\n    then box.a becomes box.a + 1  [U1]\n\ninvariants\n'
+        told = story.story(old, old.replace('\ninvariants\n', more), tests=False)['doubts']
+        self.assertEqual([t.split('. ')[0] for t in told], ['not proved before and after the story: I1 (every Box b: b.b ≤ 10)'])
+        proved = old.replace('becomes far(box.a)', 'becomes 3')
+        self.assertEqual(story.story(proved, proved.replace('\ninvariants\n', more), tests=False)['doubts'], [])
+        told = story.story(proved, old, tests=False)['doubts']
+        self.assertEqual([t.split('. ')[0] for t in told], ['not proved after the story: I1 (every Box b: b.b ≤ 10)'])
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (('a', old), ('b', old.replace('\ninvariants\n', more))):
+                with open(os.path.join(d, name + '.fll'), 'w', encoding='utf-8') as f:
+                    f.write(text)
+            said = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(story.__file__)), 'story.py'), '--from', os.path.join(d, 'a.fll'), os.path.join(d, 'b.fll')],
+                                  capture_output=True, text=True).stdout
+            self.assertIn('  - not proved before and after the story: “For every box: that box’s b is at most 10” (I1). `fll check` says why. Nothing here leans on it', ' '.join(said.split('Good to know\n')[1].split()).join(['  ', '']))
 
     def test_another_text(self):
         old = change(SPEC, [('size count, open', 'name text, size count, open'), ('requires shelf.open else closed', 'requires shelf.name ≠ "attic" else closed')])

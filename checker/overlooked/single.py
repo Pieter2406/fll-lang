@@ -26,7 +26,7 @@ class OneCommand:
     """samples of one command of a story, played, and what they show. g: see cases.py. A case is (cost, situation, (reasons, state
     after), what it did before the story, the things to name)"""
     def __init__(self, g, cmd):
-        self.g, self.cmd, self.w, self.ins = g, cmd, g.world(cmd), g.types[cmd]
+        self.g, self.cmd, self.w, self.ins, self.word = g, cmd, g.world(cmd), g.types[cmd], g.say.word
         self.best, self.let, self.refused = {}, {}, {}         # what it changes -> a case; what it lets through -> a case; a new refusal -> a case
         self.stopped, self.unread, self.moved = collections.Counter(), 0, set()      # refusals counted; samples that cannot be played; (kind, field, value) that it changes
         self.seen_in, self.sizes = collections.defaultdict(dict), {}     # (input, field) -> {value: a case}, and how many values it can have
@@ -46,7 +46,8 @@ class OneCommand:
             self.lets_everywhere(clearest(self.best))
         does, left = self.examples()
         rules = [r for r in g.b.rules if r['cmd'] == cmd and r['kind'] == 'reject']
-        return {'command': cmd, 'does': does, 'refused': {r: self.words(c) for r, c in sorted(self.refused.items())},
+        otherwise = {'the_same': True} if cmd in g.was and not self.refused and not any(before for _, before in self.best) else {}
+        return {'command': cmd, **otherwise, 'does': does, 'refused': {r: self.words(c) for r, c in sorted(self.refused.items())},
                 'unshown': sorted(self.added - set(self.refused)), 'refuses': [] if cmd in g.was else sorted({r['reason'] for r in rules} - g.asked),
                 'also': [{'what': k, 'example': self.words(c), **({'show': True} if k in self.shown else {})} for k, c in sorted(self.let.items())],
                 'also_changes': sorted('.'.join(x).strip('.') for x in left),
@@ -79,7 +80,7 @@ class OneCommand:
                 self.accepted(P, got, old)
                 continue
             self.stopped.update(got[0])
-            if len(got[0]) == 1 and got[0][0] in self.added:
+            if len(got[0]) == 1 and (got[0][0] in self.added or old and not old[0] and got[0][0] not in g.asked):   # or it was let through before
                 least(self.refused, got[0][0], (g.cost(P, [], got) + (0 if old else 1000), P, got, old))
 
     def accepted(self, P, got, old):
@@ -101,7 +102,7 @@ class OneCommand:
             self.one_more(T, P, got, did, case, again)
         if again and not again[0]:                             # what the second time really makes, which may be nothing
             new = sorted({T for T, i, f in changed(got[1], again[1]) if f == 'exists' and again[1][T][i]['exists']})
-            made = says(new) if new else ''
+            made = says(map(self.word, new)) if new else ''
             least(self.let, f'the same once more, which makes another {made}' if made else 'a second time, just the same', case)
 
     def one_more(self, T, P, got, did, case, again):
@@ -178,28 +179,28 @@ class OneCommand:
     # ---------------------------------------------------------------- what is remarkable about a case
     def odd(self, P):
         """what is remarkable about a case: words, or ((input, field), value) of the things it is about"""
-        now, times = P['now'], lambda ft, v: v if ft['k'] == 'period' else [v * 1440, v * 1440 + 1440] if ft.get('word') == 'date' else [v, v]
+        word, now, times = self.word, P['now'], lambda ft, v: v if ft['k'] == 'period' else [v * 1440, v * 1440 + 1440] if ft.get('word') == 'date' else [v, v]
         for n, (ft, _) in self.ins.items():
             v = P['inputs'][n]
             if ft.get('opt') and not P['inputs'].get(n + '?'):
-                yield f'without {n}'
+                yield f'without {word(n)}'
             elif ft['k'] == 'text' and v['i'] == EMPTY:
-                yield f'with an empty {n}'
+                yield f'with an empty {word(n)}'
             elif ft['k'] == 'int' and ft.get('word') not in ('date', 'moment') and v in (0, MANY):
-                yield f'with {n} {v}'
+                yield f'with {word(n)} {v}'
             elif ft['k'] == 'period' and v[1] - v[0] == LONG:
-                yield f'with a {n} of {LONG // 1440} days'
+                yield f'with a {word(n)} of {LONG // 1440} days'
             elif ft['k'] == 'period' or ft.get('word') in ('date', 'moment'):
                 a, b = times(ft, v)
                 if b < now:
-                    yield f'with {n} in the past'
+                    yield f'with {self.word(n)} in the past'
                 elif a > now and ft.get('word') == 'moment':
-                    yield f'with {n} in the future'
+                    yield f'with {self.word(n)} in the future'
             elif ft['k'] == 'ref' and ft['T'] in self.g.b.records and P['state'][ft['T']][v['i']]['exists']:
                 yield from self.odd_thing(P, n, '', ft['T'], v['i'])
 
     def odd_thing(self, P, n, path, T, i, root=None):
-        now, rec = P['now'], P['state'][T][i]
+        word, now, rec = self.word, P['now'], P['state'][T][i]
         for f, gt in self.g.b.records[T]['fields'].items():
             x, g = seen(rec, f), path + f
             if x is None:
@@ -214,12 +215,12 @@ class OneCommand:
             elif gt['k'] == 'ref' and x[0] == 'Person' and self.g.b.commands[self.cmd]['roles'] and not path:
                 yield (n, g), 'self' if x[1] == P['actor']['i'] else tuple(n for n, who in P['lists'].items() if who[P['actor']['i']] and n not in self.g.plainly)
             elif gt.get('word') == 'date' and x < now // 1440:
-                yield f'when the {g} of the {n} is past'
+                yield f'when the {word(g)} of the {word(n)} is past'
             elif gt['k'] == 'period':
                 if x[1] <= now:
-                    yield f'when the {g} of the {n} is over'
+                    yield f'when the {word(g)} of the {word(n)} is over'
                 elif x[0] <= now:
-                    yield f'when the {g} of the {n} has begun'
+                    yield f'when the {word(g)} of the {word(n)} has begun'
 
     # ---------------------------------------------------------------- what it lets through, over all samples
     def lets_more_of_a_kind(self):
@@ -228,15 +229,15 @@ class OneCommand:
             if T in pointing(spec, set(self.more), U) or spec.records[U]['fields'][f]['k'] == 'int' and not pointing(spec, set(self.more), U):
                 gone.add(T)
         for T, by in [(T, by) for T, by in self.more.items() if T not in gone]:      # "with the same shelf" only when that was let through
-            also = says([f for f in self.belongs(T) if f in self.shared[T]] or [''], 'or')
-            self.let[f'however many {T} there are already' + (f', also with the same {also}' if also else '') + ': no rule counts them'] = by.get(True) or by[False]
+            also = says([self.word(f) for f in self.belongs(T) if f in self.shared[T]] or [''], 'or')
+            self.let[f'however many {self.g.say.plural(T)} there are already' + (f', also with the same {also}' if also else '') + ': no rule counts them'] = by.get(True) or by[False]
         for n in self.ins:
-            if f'with {n} in the past' not in self.let:        # then it has to be: nothing to let through
-                self.let.pop(f'with {n} in the future', None)
+            if f'with {self.word(n)} in the past' not in self.let:        # then it has to be: nothing to let through
+                self.let.pop(f'with {self.word(n)} in the future', None)
 
     def lets_whatever_it_is(self):
         """every value of a field of a thing that it is about, or more than one"""
-        any_, other = collections.defaultdict(dict), collections.defaultdict(dict)
+        word, any_, other = self.word, collections.defaultdict(dict), collections.defaultdict(dict)
         for (n, f), vals in self.seen_in.items():
             if any(isinstance(v, tuple) or v == 'self' for v in vals):
                 if ranks := [set(v) for v in vals if v != 'self']:
@@ -245,12 +246,13 @@ class OneCommand:
             elif len(vals) == self.sizes[n, f]:
                 any_[n][f] = clearest(vals)
             elif len(vals) > 1:
-                self.let[f'with a {n} whose {f} is {says(sorted(vals), "or")}'] = clearest(vals)
+                self.let[f'with a {word(n)} whose {word(f)} is {says(map(word, sorted(vals)), "or")}'] = clearest(vals)
         for (n, rank), fs in other.items():
-            self.let[f'by someone{" in " * bool(rank)}{rank} who is not the {says(sorted(fs), "or")} of the {n}'] = clearest(fs)
+            self.let[f'by someone{" in " * bool(rank)}{word(rank)} who is not the {says(map(word, sorted(fs)), "or")} of the {word(n)}'] = clearest(fs)
         for n, fs in any_.items():
             names = sorted(fs, key=lambda f: (f.count('.'), f))
-            self.let[f'with any {says(names[:MANY_WORDS] + ([f"{len(names) - MANY_WORDS} more"] if len(names) > MANY_WORDS else []))} of the {n}'] = clearest(fs)
+            some = list(map(word, names[:MANY_WORDS])) + ([f'{len(names) - MANY_WORDS} more'] if len(names) > MANY_WORDS else [])
+            self.let[self.g.say.whatever(some, word(n))] = clearest(fs)
 
     def lets_things_stay(self):
         """self.shown: the lines that need their case beside them. In other cases the command does change that field, so a case has to show
@@ -259,7 +261,7 @@ class OneCommand:
         for (n, U, f), vals in self.behind.items():
             for turns in (False, True):
                 if some := {v: c for v, c in vals.items() if ((U, f, v) in self.moved) == turns}:
-                    what = f'with a {U} of the {n} whose {f} is {says(sorted(some), "or")}, which stays as it was'
+                    what = f'with a {self.word(U)} of the {self.word(n)} whose {self.word(f)} is {says(map(self.word, sorted(some)), "or")}, which stays as it was'
                     self.let[what] = clearest(some)
                     self.shown |= {what} if turns else set()
 
@@ -273,7 +275,7 @@ class OneCommand:
             for m, (mt, _) in self.ins.items():
                 if n != m and mt['k'] == 'ref' and mt['T'] in spec.records and mt['T'] not in g.makers[cmd] \
                         and n in spec.records[mt['T']]['fields'] and (mt['T'], n) not in g.now[cmd][0] | g.now[cmd][1]:
-                    self.let[f'while the {n} of the {m} stays as it was'] = some
+                    self.let[f'while the {self.word(n)} of the {self.word(m)} stays as it was'] = some
         if not any(d for d, _ in self.best):
             self.let['although it changes nothing'] = some
 

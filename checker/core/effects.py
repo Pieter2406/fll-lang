@@ -2,7 +2,10 @@
 import itertools, re
 import z3
 import reader
+from core.hints import TRUTH, meant
+from core.texts import many
 from reader import SpecError
+from core.expr import KINDS
 from core.values import V
 from core.commands import Commands
 
@@ -22,7 +25,10 @@ class Effects(Commands):
         self.news, self.events = [], []   # things made with `new`: (T, rule id, one per which kind, guard, bound); events
         for r in self.cmd_rules[cmd]:
             if r['kind'] == 'does':
-                self.rule_effects(cmd, r)
+                try:
+                    self.rule_effects(cmd, r)
+                except SpecError as e:                    # which of the rules it is about
+                    raise e if str(e).startswith(f'{r["id"]}: ') else SpecError(f'{r["id"]}: {e}')
         self.can_change(cmd)
         self.facts += self.all_different(self.assigns)
         for (T, _), lst in self.assigns.items():
@@ -55,11 +61,11 @@ class Effects(Commands):
 
     def record(self, T, rid):
         if T not in self.s.records:
-            raise SpecError(f'{rid}: "{T}" is not a glossary record')
+            raise SpecError(f'{rid}: "{T}" is not a glossary record' + meant(T, self.s.records))
 
     def field(self, T, f, rid):
         if f not in self.s.records[T]['fields']:
-            raise SpecError(f'{rid}: "{T}" has no field "{f}"')
+            raise SpecError(f'{rid}: "{T}" has no field "{f}"' + meant(f, self.s.records[T]['fields']))
         return self.s.records[T]['fields'][f]
 
     def for_every(self, cmd, rid, nid, guard, eff):
@@ -141,7 +147,9 @@ class Effects(Commands):
             sort, cons = self.w.enums[(T, f)]
             return V('enum', dict(zip(ft['vals'], cons))[word], sort=sort)
         if how == 'word':
-            raise SpecError(f'{rid}: "{word}" is not a value of {T}.{f}')
+            if ft['k'] != 'enum':
+                raise SpecError(f'{rid}: only a value of a choice stands behind its field like that: write `{f} = {TRUTH.get(word.lower(), word)}`')
+            raise SpecError(f'{rid}: "{word}" is not a value of {T}.{f}' + meant(word, ft['vals']))
         self.set_values.add((T, f, 'ANY'))
         if word == 'none':
             return 'NONE'
@@ -177,7 +185,7 @@ class Effects(Commands):
                 made = self.assigns[(T, '__exists')]
                 if any(bound is not None for *_, bound in made):
                     rid = next(rid for rid, *_, bound in made if bound is not None)
-                    raise SpecError(f'{rid}: say where the new {T}s stand: {f} = none, or one {T} they all stand in')
+                    raise SpecError(f'{rid}: say where the new {many(T)} stand: {f} = none, or one {T} they all stand in')
                 out[T] = [(rid, g, key) for rid, g, key, _, _ in made]
         return out
 
@@ -185,7 +193,7 @@ class Effects(Commands):
         want = {'ref': self.w.rsort(ft['T']) if ft['k'] == 'ref' else None, 'int': z3.IntSort(), 'bool': z3.BoolSort(),
                 'text': self.w.sorts['Text']}.get(ft['k'])
         if val != 'NONE' and want is not None and (not z3.is_expr(val.z) or val.z.sort() != want):
-            raise SpecError(f'{rid}: {T}.{f} cannot be set to a {val.T or val.k}')
+            raise SpecError(f'{rid}: {T}.{f} cannot be set to {val.T or KINDS.get(val.k, val.k)}')
         if val != 'NONE' and ft['k'] == 'enum' and (val.k != 'enum' or val.sort != self.w.enums[(T, f)][0]):
             raise SpecError(f'{rid}: {T}.{f} is a choice of its own ({" | ".join(ft["vals"])}): give the input the type of the field, '
                             f'write only its name')

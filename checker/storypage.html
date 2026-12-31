@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%TITLE%</title>
+<style>
+:root { color-scheme: light dark; --bg: #fff; --ink: #1c2128; --soft: #57606a; --card: #f4f6f8; --line: #c9d1d9; --good: #116329; --bad: #a40e26; --go: #0a56b0; --on: #fff }
+@media (prefers-color-scheme: dark) { :root { --bg: #12161b; --ink: #e6eaef; --soft: #a5afba; --card: #1c222a; --line: #3d4651; --good: #63d583; --bad: #ff8f8f; --go: #7cb7ff; --on: #0b1016 } }
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 48rem; padding: 1rem 1rem 6rem; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; overflow-wrap: anywhere }
+h1 { font-size: 1.6rem; line-height: 1.25 } h2 { margin-top: 2.5rem; font-size: 1.3rem } h3 { margin: 1.6rem 0 .5rem; font-size: 1.08rem } h4 { margin: 1.2rem 0 .3rem; font-size: 1rem }
+.soft { color: var(--soft) }
+ul { padding-left: 1.2rem } li { margin: .3rem 0 } ul ul { margin: .2rem 0 }
+fieldset { margin: .8rem 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); min-width: 0 }
+legend { padding: 0 .4rem; font-weight: 600; background: var(--bg); border-radius: .3rem }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .9rem; margin: 0 } dt { color: var(--soft) } dd { margin: 0 }
+p { margin: .4rem 0 }
+.say { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem }
+.say label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); cursor: pointer }
+.say label:has(:checked) { border-color: currentColor; font-weight: 600 } .yes:has(:checked) { color: var(--good) } .no:has(:checked) { color: var(--bad) }
+textarea { display: block; width: 100%; min-height: 4.2rem; margin-top: .25rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); color: var(--ink); font: inherit }
+.case .why { display: none; margin-top: .6rem } .case:has(.no :checked) .why { display: block }
+footer { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: center; padding: .6rem 1rem; background: var(--bg); border-top: 1px solid var(--line) }
+button { min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: .5rem; background: var(--go); color: var(--on); font: inherit; font-weight: 600; cursor: pointer }
+#text { max-width: 48rem; margin: 0 auto } #text[hidden] { display: none }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 2px }
+</style>
+<body %BODY_DATA%>
+<main>
+%BODY%
+<h2>Give it back</h2>
+<p>This puts everything that you said on this page in one text. Send that to who writes the story. Nothing leaves this page by itself, and a tick changes nothing in the story.</p>
+<div id="text" hidden><label for="all">What you said</label><textarea id="all" rows="12" readonly></textarea></div>
+</main>
+<footer><span id="count" role="status"></span><button type="button" id="copy">Copy what I said</button></footer>
+<script>
+function back(name, asks) {
+  const line = (a, empty) => `- ${a.what}\n` + (a.text.trim() ? `  ${a.text.trim().replace(/\s+/g, ' ')}\n` : empty)
+  const part = (title, those, empty = '') => those.length ? `${title}:\n${those.map(a => line(a, empty)).join('')}\n` : ''
+  const answered = a => !a.said && a.text.trim(), not = asks.filter(a => a.said === 'not')
+  return (`${name}\n\n` + part('Not right', not, '  (nothing was written)\n') + part('Answers', asks.filter(answered)) +
+    part('Right', asks.filter(a => a.said === 'right').map(a => ({ ...a, text: '' }))) + part('Nothing said yet', asks.filter(a => !a.said && !a.text.trim()))).trimEnd()
+}
+// --- the page itself
+const all = [...document.querySelectorAll('[data-what]')], key = 'fll ' + document.body.dataset.key, by = id => document.getElementById(id)
+const read = f => ({ what: f.dataset.what, said: f.querySelector('input:checked')?.value || '', text: f.querySelector('textarea').value })
+const keep = () => { try { localStorage.setItem(key, JSON.stringify(all.map(read))) } catch { } }
+const count = () => { const n = all.map(read).filter(a => a.said || a.text.trim()).length; by('count').textContent = `${n} of ${all.length} said` }
+try {
+  const kept = new Map((JSON.parse(localStorage.getItem(key)) || []).map(a => [a.what, a]))        // by what it is about, not by its place
+  all.forEach(f => {
+    const a = kept.get(f.dataset.what)
+    if (!a) return
+    const box = a.said && f.querySelector(`input[value="${a.said}"]`)
+    if (box) box.checked = true
+    f.querySelector('textarea').value = a.text
+  })
+} catch { }
+count()
+document.addEventListener('input', () => { keep(); count() })
+by('copy').addEventListener('click', async () => {
+  by('all').value = back(document.body.dataset.name, all.map(read))
+  by('text').hidden = false
+  try { await navigator.clipboard.writeText(by('all').value); by('count').textContent = 'Copied' } catch { by('all').focus(); by('all').select() }
+  by('text').scrollIntoView({ block: 'nearest' })
+})
+</script>
+</html>

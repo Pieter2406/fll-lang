@@ -1,5 +1,5 @@
 """The spec before and after a story, as a command line names them (story.py, gaps.py, unsaid.py, slice.py, answers.py)."""
-import os
+import os, re, sys
 import fllc, increments
 from fllc import SpecError
 from core import contexts
@@ -23,9 +23,14 @@ def versions(args):
     path = args[0]
     with open(path) as f:
         old = new = f.read()
+    versions = [increments.spec_hash(old)]                      # as it is, and after each of the stories: they may be written side by side
     for p in args[1:] or [args[1]]:
         inc = increments.load(p, new)
+        if inc.base not in versions:
+            print(f'! {inc.name} was not written on this version of {os.path.basename(path)}: it says "based on {inc.base}", and this one is {versions[0]}. It is read on the spec as it '
+                  f'is. See whether it still says what you want, then write {versions[0]} there', file=sys.stderr)
         old, (new, _) = new, increments.apply(new, inc)
+        versions.append(increments.spec_hash(new))
 
     def linked(text, folder):
         with contexts.beside(folder):
@@ -41,3 +46,15 @@ def versions(args):
             raise
         before = linked(old, others)
     return before, after, path, f'{inc.name} ({getattr(inc, "story", None) or "no title"})'
+
+
+def broken(errors, args):
+    """what to tell of a story after which the spec is wrong: what, in short, and how to see it in plain words"""
+    said = str(errors)
+    got = re.match(r'the new version has (\d+ errors?), so nothing can be proved about it: (?:\[\w+\] )?(.*)', said, re.S)
+    if not got:
+        return said
+    after = args[args.index('--from') + 2] if '--from' in args else 'next.fll'
+    make = '' if '--from' in args else f'fll increments apply {" ".join(args)} -o next.fll && '
+    first = 'the first is: ' if not got[1].startswith('1 ') else ''
+    return f'With this story the spec has {got[1]}: {first}{re.split(r": counterexample|; before:", got[2])[0]}\nTo see it in plain words, with a case: {make}fll check {after}'

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """unsaid.py: what a story has no place for is asked of every command the story writes, and of nothing else.
 Run: python3 test_unsaid.py"""
-import json, os, subprocess, sys, tempfile, unittest
+import json, os, re, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fllc, unsaid
@@ -107,58 +107,54 @@ def BACK(what):
 
 PRINTED = f"""What has the story no place for? Say of each what the product does.
 
-tick(note)
+Asked of more than one action. Say it for each of them.
   1. {SENT}
+     tick, retitle, pad, grow and plan
   2. {KEPT}
-  3. {LOOKS('Note (none of its fields), settings (people) and who does it')}
-  4. {TAKES_ONE('note')}
-  5. {BACK('changes Note (done)')}
+     tick, retitle, pad, grow and plan
+  3. {LOOKS('note (only that it is there), settings (people) and who does it')}
+     tick and plan
+  4. {LOOKS('note (pages), settings (people) and who does it')}
+     pad and grow
+  5. {BACK('changes note (pages)')}
+     pad and grow
 
-retitle(note, title)
-  6. {SENT}
-  7. {KEPT}
-  8. {LOOKS('Note (none of its fields), settings (keepers) and who does it')}
+Tick
+  6. {TAKES_ONE('note')}
+  7. {BACK('changes note (done)')}
+
+Retitle
+  8. {LOOKS('note (only that it is there), settings (keepers) and who does it')}
   9. {TYPED('title is')}
  10. {TAKES('note and title')}
- 11. {BACK('changes Note (title)')}
+ 11. {BACK('changes note (title)')}
 
-pad(note, extra)
- 12. {SENT}
- 13. {KEPT}
- 14. {LOOKS('Note (pages), settings (people) and who does it')}
- 15. extra is a percentage. What happens with a number below 0, or one that is not whole?
- 16. {TAKES('note and extra')}
- 17. {BACK('changes Note (pages)')}
+Pad
+ 12. extra is a percentage. What happens with a number below 0, or one that is not whole?
+ 13. {TAKES('note and extra')}
 
-grow(note, then_more, first)
- 18. {SENT}
- 19. {KEPT}
- 20. {LOOKS('Note (pages), settings (people) and who does it')}
- 21. then_more and first are each a count. What happens with a number below 0, or one that is not whole?
- 22. {TAKES('note, then_more and first')}
- 23. {BACK('changes Note (pages)')}
+Grow
+ 14. then more and first are each a count. What happens with a number below 0, or one that is not whole?
+ 15. {TAKES('note, then more and first')}
 
-plan(note, due, on, at, free, cost, shift, share, kind, other, sure, why, extra, mood)
- 24. {SENT}
- 25. {KEPT}
- 26. {LOOKS('Note (none of its fields), settings (people) and who does it')}
- 27. due and on are each a date. What happens with what is no date (a word, 31 February)?
- 28. at is a moment. What happens with what is no moment (a word, a day without a time)?
- 29. free is a period. What happens with what is no period (a start without an end)?
- 30. cost is an amount. What happens with what is no amount (a word, a third decimal)?
- 31. shift is a whole number. What happens with a number that is not whole?
- 32. share is a percentage. What happens with a number below 0, or one that is not whole?
- 33. kind is one of plain or urgent. What happens with a word that is none of these?
- 34. other is one of plain, odd or none. What happens with a word that is none of these?
- 35. extra is a count. What happens with a number below 0, or one that is not whole?
- 36. mood is one of calm or wild. What happens with a word that is none of these?
- 37. {TYPED('why is')}
- 38. {TAKES('note, due, on, at, free, cost, shift, share, kind, other, sure, why, extra and mood')}
- 39. {BACK('changes Note (due)')}
+Plan
+ 16. due and on are each a date. What happens with what is no date (a word, 31 February)?
+ 17. at is a moment. What happens with what is no moment (a word, a day without a time)?
+ 18. free is a period. What happens with what is no period (a start without an end)?
+ 19. cost is an amount. What happens with what is no amount (a word, a third decimal)?
+ 20. shift is a whole number. What happens with a number that is not whole?
+ 21. share is a percentage. What happens with a number below 0, or one that is not whole?
+ 22. kind is one of plain or urgent. What happens with a word that is none of these?
+ 23. other is one of plain, odd or none. What happens with a word that is none of these?
+ 24. extra is a count. What happens with a number below 0, or one that is not whole?
+ 25. mood is one of calm or wild. What happens with a word that is none of these?
+ 26. {TYPED('why is')}
+ 27. {TAKES('note, due, on, at, free, cost, shift, share, kind, other, sure, why, extra and mood')}
+ 28. {BACK('changes note (due)')}
 
 The story
- 40. The story takes burn away. Is that gone from the product too?
- 41. Is there an action in this change that none of these commands stands for?
+ 29. The story takes burn away. Is that gone from the product too?
+ 30. Is there an action in this change that none of these stands for?
 
 Said in a sentence only (3). No case plays a sentence and no test holds a build to it: what the product refuses, changes
 or keeps in an order is better said in a rule.
@@ -273,7 +269,7 @@ commands
 
     def test_a_story_that_writes_nothing_asks_nothing(self):
         for same in (OLD, OLD.replace('most 9', 'most 5'), OLD.replace('  A2 technical  The shelf is one page.\n', '')):
-            self.assertEqual(unsaid.unsaid(OLD, same), {'commands': [], 'words': [], 'story': [], 'sentences': [], 'gone': []})
+            self.assertEqual(unsaid.unsaid(OLD, same), {'commands': [], 'words': [], 'states': [], 'fields': [], 'story': [], 'sentences': [], 'gone': []})
 
     def test_a_spec_with_errors(self):
         """it is refused, before the story or after it: a command that cannot be read would be left out without a word, and after one
@@ -313,24 +309,25 @@ commands
                     f.write(text)
             run = lambda new, *more: self.run_it('--from', os.path.join(d, 'old.fll'), os.path.join(d, new + '.fll'), *more)
             r = run('new')
-            self.assertEqual((r.returncode, r.stdout, r.stderr), (0, PRINTED, ''))
+            self.assertEqual((r.returncode, ' '.join(r.stdout.split()), r.stderr), (0, ' '.join(PRINTED.split()), ''))
             self.assertEqual(json.loads(run('new', '--json').stdout), self.got)
             r = run('same')
-            self.assertEqual((r.returncode, r.stdout), (0, 'The story adds no command, takes none away, changes no line of one, gives no word a '
+            self.assertEqual((r.returncode, r.stdout), (0, 'The story adds no action, takes none away, changes no line of one, gives no word a '
                                                            'meaning (but who is on a list) and writes no sentence: nothing to ask here.\n'))
-            self.assertEqual(json.loads(run('same', '--json').stdout), {'commands': [], 'words': [], 'story': [], 'sentences': [], 'gone': []})
+            self.assertEqual(json.loads(run('same', '--json').stdout), {'commands': [], 'words': [], 'states': [], 'fields': [], 'story': [], 'sentences': [], 'gone': []})
             lines = run('one').stdout.splitlines()                          # one command: the same frame around it
-            self.assertEqual((lines[0], lines[2], lines[-2], lines[-1][:4], len(lines)), (PRINTED.splitlines()[0], 'tick(note)', 'The story', '  6.', 11))
+            self.assertEqual((lines[0], lines[2], lines[-2], lines[-1][:4], len(lines)), (PRINTED.splitlines()[0], 'Tick', 'The story', '  6.', 15))
+            self.assertNotIn('more than one action', run('one').stdout)
             self.assertEqual(run('gone').stdout.splitlines()[1:], ['', 'The story', '  1. The story takes burn away. Is that gone from the product too?',
-                                                                    '  2. Is there an action in this change? The story has no command for one.'])
+                                                                    '  2. Is there an action in this change? The story has no action for one.'])
             two = run('two').stdout.splitlines()                            # two sentences and no command
-            self.assertEqual((two[3], two[5][:31], len(two)), ('  1. Is there an action in this change? The story has no command for one.',
+            self.assertEqual((two[3], two[5][:31], len(two)), ('  1. Is there an action in this change? The story has no action for one.',
                                                                'Said in a sentence only (2). No', 9))
             r = run('link')                                                 # it names a context that is nowhere near
             self.assertEqual((r.returncode, r.stdout, r.stderr[:67]), (1, '', '✗ the spec has 1 error after the story, put that right first: [L1] '))
             out = run('long').stdout                                        # no command is written: only the sentence
             self.assertEqual(out.splitlines()[:4], [PRINTED.splitlines()[0], '', 'The story', '  1. Is there an action in this change? The story has '
-                                                    'no command for one.'])
+                                                    'no action for one.'])
             self.assertIn('\nSaid in a sentence only (1). No case plays a sentence', out)
             shown = out.splitlines()[-1]
             self.assertEqual(shown, '   A2 (changed): The shelf is one page, and then one more page, and then one more page, and then one more page, and then one …')
@@ -353,21 +350,23 @@ commands
         ex = lambda *names: [os.path.join(HERE, '..', 'examples', n) for n in names]
         r = self.run_it(*ex('docking.fll', 'docking.DOCK-7.fli'))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual([l for l in r.stdout.splitlines() if l and l[0] != ' '], [PRINTED.splitlines()[0], 'land(id, dock, ship, slot)', 'move(stay, dock)', 'The story'])
-        self.assertIn(f'  3. {LOOKS("Dock (length), Ship (length, cargo), Stay (dock, slot, status) and settings (open_from)")}\n'
-                      '  4. slot is a period. What happens with what is no period (a start without an end)?', r.stdout)
-        self.assertIn(f'  5. {TAKES("dock, ship and slot")}\n', r.stdout)                # not the id of the Stay that it makes
-        self.assertIn(f'  6. {BACK("makes a Stay")}\n', r.stdout)
-        self.assertIn(f'  9. {LOOKS("Dock (length), Ship (length) and Stay (dock, ship, slot, status)")}\n', r.stdout)
-        self.assertIn(' 10. It changes a Stay. land, which makes one, refuses as explosives and closed on what it reads of Ship.' + THEN +
-                      f'\n 11. {TAKES("stay and dock")}\n 12. {BACK("changes Stay (dock)")}\n\nThe story\n 13. ', r.stdout)
+        self.assertEqual([l for l in r.stdout.splitlines() if l and l[0] != ' '], [PRINTED.splitlines()[0], PRINTED.splitlines()[2], 'Land', 'Move', 'The story', 'An answer goes into the story: as a rule, a field or a word, and as a line under `# Answers`. Then see its cases again:'])
+        said, folded = ' '.join(r.stdout.split()), lambda text: ' '.join(text.split())
+        self.assertIn(folded(f'  1. {SENT}\n     land and move\n  2. {KEPT}\n     land and move\n\nLand'), said)
+        self.assertIn(folded(f'  3. {LOOKS("dock (length), ship (length, cargo), stay (dock, slot, status) and settings (open from)")}\n'
+                      '  4. slot is a period. What happens with what is no period (a start without an end)?'), said)
+        self.assertIn(folded(f'  5. {TAKES("dock, ship and slot")}\n'), said)                # not the id of the Stay that it makes
+        self.assertIn(folded(f'  6. {BACK("makes a stay")}\n'), said)
+        self.assertIn(folded(f'  7. {LOOKS("dock (length), ship (length) and stay (dock, ship, slot, status)")}\n'), said)
+        self.assertIn(folded('  8. It changes a stay. land, which makes one, refuses as “explosives” and “closed” on what it reads of ship.' + THEN.replace('command', 'action') +
+                      f'\n  9. {TAKES("stay and dock")}\n 10. {BACK("changes stay (dock)")}\n\nThe story\n 11. '), said)
         self.assertNotIn('sentence', r.stdout)                             # this story writes none
         data = json.loads(self.run_it(*ex('docking.fll', 'docking.DOCK-7.fli'), '--json').stdout)
         self.assertEqual([c['command'] for c in data['commands']], ['land(id, dock, ship, slot)', 'move(stay, dock)'])
         # a story that only gives a rule another rank asks nothing; the one after it is written against the spec before that story,
         # so it applies when the earlier one is left out, and is refused after it: the earlier increments are applied
         r = self.run_it(*ex('room-booking.fll', 'increments/ROOM-14.fli'))
-        self.assertEqual((r.returncode, r.stdout[:26]), (0, 'The story adds no command,'))
+        self.assertEqual((r.returncode, r.stdout[:25]), (0, 'The story adds no action,'))
         self.assertEqual(self.run_it(*ex('room-booking.fll', 'increments/ROOM-15.fli')).returncode, 0)
         r = self.run_it(*ex('room-booking.fll', 'increments/ROOM-14.fli', 'increments/ROOM-15.fli'))
         self.assertEqual((r.returncode, r.stdout, r.stderr[:16]), (1, '', '✗ set R7.rank: i'))
@@ -1065,19 +1064,19 @@ class Again(unittest.TestCase):
             r = subprocess.run([sys.executable, os.path.join(HERE, 'unsaid.py'), '--from', os.path.join(d, 'old.fll'), os.path.join(d, 'new.fll')],
                                capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stderr), (0, ''))
-        self.assertEqual(r.stdout, f"""What has the story no place for? Say of each what the product does.
+        self.assertEqual(' '.join(r.stdout.split()), ' '.join( f"""What has the story no place for? Say of each what the product does.
 
-take_key(key)
+Take key
   1. {SENT}
   2. {KEPT}
-  3. {LOOKS('Key (none of its fields)')}
-  4. It changes a Key. give_key, which makes one, refuses as not_fixed and shut on what it reads of Room and Booking.{THEN}
+  3. {LOOKS('key (only that it is there)')}
+  4. It changes a key. give key, which makes one, refuses as “not fixed” and “shut” on what it reads of room and booking.{THEN.replace('command', 'action')}
   5. {TAKES_ONE('key')}
-  6. {BACK('changes Key (out)')}
+  6. {BACK('changes key (out)')}
 
 The story
-  7. Is there an action in this change that none of these commands stands for?
-""")
+  7. Is there an action in this change that none of these stands for?
+""".split()))
 
 
 LOANS = """context Test.Loans
@@ -1120,6 +1119,130 @@ WORDS = """
     late(l Loan) means l.back is given and overdue(l)
     l is a worry means late(l) and l.fee > most and not l.book.title = "overdue(x)  y"
 """
+
+
+DESK = """context Test.Desk
+uses Kernel.Person
+
+glossary
+  Desk: a desk.
+    name text, seats count
+  Stay: a desk for a day.
+    desk Desk, day date, seats count, kind short | long
+    s is today means s.day = today
+
+settings
+  most 3
+
+commands
+  add_desk(new Desk id, name, seats)
+    then create Desk id with name, seats                                      [D1]
+
+  take(new Stay id, known desk, day, seats, kind)
+    refuses some Stay s: s.desk = desk and s.day = day as taken               [T1]
+    refuses count of (Stay s: s is today) ≥ most as full                      [T2]
+    refuses seats > desk.seats as too_many                                    [T3]
+    then create Stay id with desk, day, seats, kind                           [T4]
+
+  clear(known desk)
+    then for every Stay s with s.desk = desk: s.seats becomes 0               [C1]
+
+  move(known stay, day)
+    then stay.day becomes day                                                 [M1]
+
+invariants
+  I1 integrity  no two Stay a, b: a.desk = b.desk and a.day = b.day and a.day > today and b.day > today and a.seats > 90
+  I2 functional every Stay s: s.seats ≥ 0
+
+queries
+  of_desk(desk) gives every Stay s with s.desk = desk
+"""
+OFF = DESK.replace('kind short | long\n', 'kind short | long, status open | off\n').replace('seats, kind   ', 'seats, kind, status open   ').replace(
+    '\ninvariants\n', '\n  call_off(known stay)\n    refuses stay.status is off as off_already  [O1]\n    then stay.status becomes off  [O2]\n\ninvariants\n')
+
+
+class States(unittest.TestCase):
+    """a new state of a thing that is there: what goes through all of them and does not look at it?"""
+    def asked(self, new, old=DESK):
+        return {q['field']: q['text'] for q in reversed(unsaid.unsaid(old, new)['states'])}          # (the first of a field: what goes past it)
+
+    def test_another_kind_has_a_field_of_that_name(self):
+        """the state of the desk is not the state of the stay"""
+        old = DESK.replace('name text, seats count', 'name text, seats count, status free | full').replace('with name, seats ', 'with name, seats, status free ').replace(
+            '\ninvariants\n', '''
+  sweep(known desk)
+    then for every Stay s with s.desk = desk and desk.status is full: s.seats becomes 1  [S1]
+  close(known desk)
+    then when some Stay s: s.desk = desk, desk.status becomes full            [S2]
+  tidy(known desk)
+    then for every Stay s with s.desk = desk and s.status is open: s.seats becomes 1          [S3]
+
+invariants
+''').replace('\nqueries\n', '\nqueries\n  busy(desk) gives every Stay s with s.desk = desk and desk.status is full\n')
+        new = old.replace('kind short | long\n', 'kind short | long, status open | off\n').replace('seats, kind   ', 'seats, kind, status open   ')
+        self.assertEqual([f for f in fllc.check_text(new, light=True).findings if f[0] == 'error'], [])
+        got = self.asked(new, old.replace(' and s.status is open', ''))['Stay.status']
+        for name in ('sweep (what S1 does)', 'close (what S2 does)', 'the list busy', 'clear (what C1 does)'):
+            self.assertIn(name, got)
+        self.assertNotIn('tidy', got)
+
+    def test_on_which_side_a_new_value_falls(self):
+        """every rule looks at `open`, so one that did not show up stops counting without a word"""
+        old = OFF.replace('s.day = day as', 's.day = day and s.status is open as')
+        both = [q['text'] for q in unsaid.unsaid(old, old.replace('open | off', 'open | off | no_show'))['states']]
+        self.assertEqual(len(both), 2)
+        self.assertTrue(both[1].startswith('Stay.status can now be no_show too. This looks at the status: take (refuses as taken). Does a Stay that is no_show count there or not?'), both)
+
+    def test_a_field_that_can_be_empty(self):
+        new = DESK.replace('kind short | long\n', 'kind short | long, off_on optional date\n')
+        self.assertTrue(self.asked(new)['Stay.off_on'].startswith('Stay.off_on is new and can be empty. These look at every Stay, whatever its off_on: take ('), self.asked(new))
+        got = self.asked(new.replace('s.day = day as', 's.day = day and s.off_on is none as').replace('s.day = today', 's.day = today and s.off_on is none'))['Stay.off_on']
+        self.assertNotIn('take', got)
+
+    def test_a_new_choice(self):
+        got = self.asked(OFF)
+        self.assertEqual(list(got), ['Stay.status'])
+        self.assertTrue(got['Stay.status'].startswith('Stay.status is new (open or off). These look at every Stay, whatever its status: '
+                                                      'take (refuses as taken and as full); clear (what C1 does); I1 (no two Stay a, b: '), got)
+        self.assertIn('; the list of_desk. Is it so in the product, each of them, or is there one that does not count?', got['Stay.status'])
+        self.assertNotIn('I2', got['Stay.status'])               # a limit on each by itself
+        self.assertNotIn('move', got['Stay.status'])             # one thing, that was named
+
+    def test_what_looks_at_it_is_not_named(self):
+        some = OFF.replace('s.desk = desk and s.day = day as', 's.desk = desk and s.day = day and s.status is open as').replace(
+            's.desk = desk: s.seats', 's.desk = desk and s is live: s.seats').replace('    s is today means', '    s is live means s.status is open\n    s is today means').replace(
+            'with s.desk = desk\n', 'with s.desk = desk and s is live\n').replace('a.seats > 90', 'a.seats > 90 and a.status is open')
+        self.assertEqual([f for f in fllc.check_text(some, light=True).findings if f[0] == 'error'], [])
+        self.assertEqual(self.asked(some), {'Stay.status': 'Stay.status is new (open or off). This looks at every Stay, whatever its status: take (refuses as full). '
+                                                          'Is it so in the product, or is there one that does not count?'})
+        self.assertEqual(self.asked(some.replace('s is today) ≥', 's is today and s is live) ≥')), {})
+
+    def test_a_value_more_and_yes_or_no(self):
+        self.assertTrue(self.asked(DESK.replace('short | long', 'short | long | night'))['Stay.kind'].startswith('Stay.kind can now be night too. These look'))
+        gone = DESK.replace('kind short | long\n', 'kind short | long, gone yes/no\n').replace('seats, kind   ', 'seats, kind, gone = no   ')
+        self.assertTrue(self.asked(gone)['Stay.gone'].startswith('Stay.gone is new (yes or no). '))
+
+    def test_not_asked(self):
+        self.assertEqual(self.asked(DESK), {})
+        self.assertEqual(self.asked(DESK.replace('seats count, kind', 'seats count, note text, kind').replace('day, seats, kind   ', 'day, seats, kind, note = ""   ')), {})
+        more = '  Lamp: a lamp.\n    desk Desk, on yes/no\n\nsettings\n'       # a new kind of thing: all that is said of it is new
+        self.assertEqual(self.asked(DESK.replace('\nsettings\n', more)), {})
+        self.assertEqual(self.asked(DESK, OFF), {})                            # a state that goes
+
+    def test_what_it_prints(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (('old', DESK), ('new', OFF), ('field', DESK.replace('short | long', 'short | long | night'))):
+                with open(os.path.join(d, name + '.fll'), 'w', encoding='utf-8') as f:
+                    f.write(text)
+            out = lambda new: subprocess.run([sys.executable, os.path.join(HERE, 'unsaid.py'), '--from', os.path.join(d, 'old.fll'), os.path.join(d, new)],
+                                             capture_output=True, text=True).stdout
+            self.assertIn('\nWhat a thing can be from now on\n', out('new.fll'))
+            self.assertIn('. “status” of a stay is new (open or off). ', out('new.fll'))
+            self.assertIn('. “kind” of a stay can now be night too. ', out('field.fll'))
+            with open(os.path.join(d, 'plain.fll'), 'w', encoding='utf-8') as f:
+                f.write(DESK.replace('name text, seats count', 'name text, seats count, floor count'))
+            said = out('plain.fll')
+            self.assertIn('It does give a thing something new: “floor” of a desk. No rule of the story looks at it.', said)
 
 
 class Words(unittest.TestCase):
@@ -1295,11 +1418,11 @@ commands
                 with open(os.path.join(d, name + '.fll'), 'w', encoding='utf-8') as f:
                     f.write(text)
             out = lambda new: subprocess.run([sys.executable, os.path.join(HERE, 'unsaid.py'), '--from', os.path.join(d, 'old.fll'), os.path.join(d, new)], capture_output=True, text=True).stdout
-            late = 'late(l Loan) means l.back is none and overdue(l). Is it the same in the product? What more does it look at, or when does something else come out?'
-            self.assertEqual(out('new.fll'), f'What has the story no place for? Say of each what the product does.\n\nThe words of the glossary\n  1. {late}\n')
-            lines = out('more.fll').splitlines()
+            late = '“The late of the loan is yes when the loan’s back is left open and the “overdue” of the loan is yes, and no otherwise.” Is it the same in the product? What more does it look at, or when does something else come out?'
+            self.assertEqual(' '.join(out('new.fll').split()), f'What has the story no place for? Say of each what the product does. The words of the glossary 1. {late}')
+            lines = re.sub(r'\n {5}', ' ', out('more.fll')).splitlines()
         n = next(k for k, line in enumerate(lines) if line == 'The words of the glossary')
-        self.assertEqual((lines[n - 1], lines[n + 1].split('. ', 1)[1], lines[n + 2:]), ('', late, ['', 'The story', f'{int(lines[n + 1].split(".")[0]) + 1:3}. ' + 'Is there an action in this change that none of these commands stands for?']))
+        self.assertEqual((lines[n - 1], lines[n + 1].split('. ', 1)[1], lines[n + 2:]), ('', late, ['', 'The story', f'{int(lines[n + 1].split(".")[0]) + 1:3}. ' + 'Is there an action in this change that none of these stands for?']))
 
 
 if __name__ == '__main__':

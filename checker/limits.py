@@ -43,7 +43,7 @@ def lowered(w, settings, formulas, size):
     a command is about is one of the three and often does not count itself. Every other setting has its own number"""
     limits = {n for n in compared(formulas) if n in settings and settings[n]['default'] > 1}
     own = {n: w.settings[n] == d['default'] for n, d in settings.items()}
-    low = {n: z3.And(1 <= w.settings[n], w.settings[n] <= min(size, settings[n]['default'])) for n in limits}
+    low = {n: z3.And(1 <= w.settings[n], w.settings[n] <= min(size, settings[n]['default'])) for n in settings if n in limits}
     return [z3.Or(own[n], low[n]) if n in low else own[n] for n in own], [own[n] for n in own if n in low]
 
 

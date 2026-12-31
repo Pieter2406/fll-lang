@@ -311,7 +311,7 @@ def outcome(ch, P, plain=False, ghosts=True):
     d = ch.cmd_data[cmd]
     pins, els = pin_constraints(ch, P, ghosts)
     ground = grounder_of(ch, els)
-    base = [b if closed(b) else ground(b) for b in ch.base() + pins + d['sides']]
+    base = [b if closed(b) else ground(b) for b in ch.base('texts' in P) + pins + d['sides']]          # (an old example does not say which text is which)
     rejects = [(r, ground(c)) for r, c, _ in d['rejects']]
     sol = z3.Solver(); sol.set(timeout=10000); sol.add(base)
     first = sol.check()

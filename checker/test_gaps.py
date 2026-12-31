@@ -644,6 +644,40 @@ for name, more in (('is shown', ''), ('is shown beside one that is made under a 
     each, _, g = look(CLUB + more + ENROL, CLUB + more)
     check(f'a person that is made without a name {name}', each['enrol']['does'] == ['Before: nothing. enrol(name ""): Member A is made (name "").'] and not g.unseen, (each['enrol'], g.unseen))
 
+# ---- a text between quotes
+NAMES = '''context Names
+
+glossary
+  Box: a box.
+    label text, colour text
+
+commands
+  add_box(new Box id, label, colour)
+    refuses label = "" as blank  [B1]
+    then create Box id with label, colour  [B2]
+'''
+PAINT = '''
+  paint(known box, colour)
+    refuses box.label is "heavy glass" as is_heavy  [B3]
+    refuses colour is empty as no_colour  [B4]
+    then box.colour becomes colour  [B5]
+'''
+each, _, g = look(NAMES + PAINT, NAMES)
+check('a command of a spec with a text between quotes is played', len(each['paint']['does']) == 1 and '.colour "' in each['paint']['does'][0], each['paint'])
+check('... and a text that a rule names comes up', 'is_heavy' in each['paint']['refuses'], each['paint'])
+each = look_each(NAMES + PAINT.replace('is empty', 'is "heavy glass"').replace('as no_colour', 'as too_dull'), NAMES)
+check('... as an input too', 'too_dull' in each['paint']['refuses'], each['paint'])
+told = ''
+w = g.world('paint')
+for _ in range(4000):
+    state = w.some_state({'Box'})
+    P = state and w.situation(state, 'paint', w.inputs('paint', state), 1)
+    got = P and w.play(P)
+    if got and got[0] == ['is_heavy']:
+        told = telling.tell(g, P, [], got, True)
+        break
+check('... and is told by its words', '(label "heavy glass"' in told and 'refused' in told, told)
+
 # ---- the same every time; nothing to say; the command line
 each, cases, _ = look(OLD.replace('spec shelf v1', 'spec shelf v2'))
 check('a story that changes nothing: nothing to show', not each and not cases, (each, cases))
@@ -652,7 +686,7 @@ with tempfile.TemporaryDirectory() as d:
     open(a, 'w', encoding='utf-8').write(OLD); open(b, 'w', encoding='utf-8').write(rules(CLOSE))
     run = lambda *x: subprocess.run([sys.executable, os.path.join(HERE, 'gaps.py'), *x], capture_output=True, text=True)
     out = run('--from', a, b)
-    check('command line, in words', out.returncode == 0 and 'Lets through, in some case: ' in out.stdout, out.stdout + out.stderr[-300:])
+    check('command line, in words', out.returncode == 0 and 'It also lets through, in at least one case:' in out.stdout, out.stdout + out.stderr[-300:])
     code = 'import sys; sys.argv = sys.argv[1:]; sys.path.insert(0, %r); import gaps; gaps.main()' % HERE
     two = [subprocess.run([sys.executable, '-c', code, 'gaps.py', '--from', a, b, '--all'], capture_output=True, text=True, env={**os.environ, 'PYTHONHASHSEED': n}).stdout
            for n in '15']

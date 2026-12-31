@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOCK-7: Ships may stick out up to 10 metres</title>
+<style>
+:root { color-scheme: light dark; --bg: #fff; --ink: #1c2128; --soft: #57606a; --card: #f4f6f8; --line: #c9d1d9; --good: #116329; --bad: #a40e26; --go: #0a56b0; --on: #fff }
+@media (prefers-color-scheme: dark) { :root { --bg: #12161b; --ink: #e6eaef; --soft: #a5afba; --card: #1c222a; --line: #3d4651; --good: #63d583; --bad: #ff8f8f; --go: #7cb7ff; --on: #0b1016 } }
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 48rem; padding: 1rem 1rem 6rem; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; overflow-wrap: anywhere }
+h1 { font-size: 1.6rem; line-height: 1.25 } h2 { margin-top: 2.5rem; font-size: 1.3rem } h3 { margin: 1.6rem 0 .5rem; font-size: 1.08rem } h4 { margin: 1.2rem 0 .3rem; font-size: 1rem }
+.soft { color: var(--soft) }
+ul { padding-left: 1.2rem } li { margin: .3rem 0 } ul ul { margin: .2rem 0 }
+fieldset { margin: .8rem 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); min-width: 0 }
+legend { padding: 0 .4rem; font-weight: 600; background: var(--bg); border-radius: .3rem }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .9rem; margin: 0 } dt { color: var(--soft) } dd { margin: 0 }
+p { margin: .4rem 0 }
+.say { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem }
+.say label { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); cursor: pointer }
+.say label:has(:checked) { border-color: currentColor; font-weight: 600 } .yes:has(:checked) { color: var(--good) } .no:has(:checked) { color: var(--bad) }
+textarea { display: block; width: 100%; min-height: 4.2rem; margin-top: .25rem; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); color: var(--ink); font: inherit }
+.case .why { display: none; margin-top: .6rem } .case:has(.no :checked) .why { display: block }
+footer { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: center; padding: .6rem 1rem; background: var(--bg); border-top: 1px solid var(--line) }
+button { min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: .5rem; background: var(--go); color: var(--on); font: inherit; font-weight: 600; cursor: pointer }
+#text { max-width: 48rem; margin: 0 auto } #text[hidden] { display: none }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 2px }
+</style>
+<body data-name="DOCK-7: Ships may stick out up to 10 metres" data-key="DOCK-7 05a070e3f1a4">
+<main>
+<h1>Ships may stick out up to 10 metres</h1>
+<p>Read what changes, say of each case whether it is right, and answer the questions that you can.</p>
+<h2>What changes</h2>
+
+<p>Story DOCK-7, on Docking.</p>
+<h3>Changed: what can be done</h3>
+<h4>Land</h4>
+<ul>
+<li>Was: only when: the given ship’s length is at most the given dock’s length. Otherwise: “too long” (R1)<br>Now: only when: the given ship’s length is at most the given dock’s length plus 10. Otherwise: “too long” (R1)</li>
+</ul>
+<h4>Move</h4>
+<ul>
+<li>Was: only when: the length of the given stay’s ship is at most the given dock’s length. Otherwise: “too long” (V1)<br>Now: only when: the length of the given stay’s ship is at most the given dock’s length plus 10. Otherwise: “too long” (V1)</li>
+</ul>
+<h3>What always holds</h3>
+<ul>
+<li>Was: For every docked stay: the length of that stay’s ship is at most the length of that stay’s dock (I2)<br>Now: For every docked stay: the length of that stay’s ship is at most the length of that stay’s dock plus 10 (I2)</li>
+</ul>
+<p>A line of the spec that is not named here stays as it was.</p>
+<fieldset data-what="What changes"><legend>Your remark</legend><label for="t1">Is something in this text not right, or is something missing?</label><textarea id="t1"></textarea></fieldset>
+<h2>Is this what you want?</h2>
+<p>Say of each: right, or not right. The things and people in them are made up.</p>
+<h3>Land <span class="soft">(changed)</span></h3>
+<fieldset class="case" data-what="Land, case 1: before: Dock A (length: 1); Ship B (length: 8, cargo: medicine) / asked: land, with the new Stay C, Dock A, Ship B, slot: from now to 90 minutes from now / then: Stay C is made (dock: Dock A, ship: Ship B, slot: from now to 90 minutes from now, status: docked), others are told “medics called” / until now: refused: “too long”"><legend>Case 1</legend><dl><dt>before</dt><dd>Dock A (length: 1); Ship B (length: 8, cargo: medicine)</dd><dt>asked</dt><dd>land, with the new Stay C, Dock A, Ship B, slot: from now to 90 minutes from now</dd><dt>then</dt><dd>Stay C is made (dock: Dock A, ship: Ship B, slot: from now to 90 minutes from now, status: docked), others are told “medics called”</dd><dt>until now</dt><dd>refused: “too long”</dd></dl><div class="say"><label class="yes" for="r2"><input type="radio" id="r2" name="c2" value="right"> Right</label><label class="no" for="w2"><input type="radio" id="w2" name="c2" value="not"> Not right</label></div><div class="why"><label for="t2">What should happen?</label><textarea id="t2"></textarea></div></fieldset>
+<fieldset class="case" data-what="Land, case 2: before: Dock A (length: 4); Ship B (length: 361, cargo: food) / asked: land, with the new Stay A, Dock A, Ship B, slot: from 30 minutes ago to now / then: refused: “too long”"><legend>Case 2</legend><dl><dt>before</dt><dd>Dock A (length: 4); Ship B (length: 361, cargo: food)</dd><dt>asked</dt><dd>land, with the new Stay A, Dock A, Ship B, slot: from 30 minutes ago to now</dd><dt>then</dt><dd>refused: “too long”</dd></dl><div class="say"><label class="yes" for="r3"><input type="radio" id="r3" name="c3" value="right"> Right</label><label class="no" for="w3"><input type="radio" id="w3" name="c3" value="not"> Not right</label></div><div class="why"><label for="t3">What should happen?</label><textarea id="t3"></textarea></div></fieldset>
+<h4>It also lets through, in at least one case</h4>
+<fieldset class="case" data-what="Land lets through: however many stays there are already, also with the same dock or ship: no rule counts them"><legend>However many stays there are already, also with the same dock or ship: no rule counts them</legend><div class="say"><label class="yes" for="r4"><input type="radio" id="r4" name="c4" value="right"> Right</label><label class="no" for="w4"><input type="radio" id="w4" name="c4" value="not"> Not right</label></div><div class="why"><label for="t4">What should happen?</label><textarea id="t4"></textarea></div></fieldset>
+<fieldset class="case" data-what="Land lets through: with a ship whose cargo is food, medicine or passengers"><legend>With a ship whose cargo is food, medicine or passengers</legend><div class="say"><label class="yes" for="r5"><input type="radio" id="r5" name="c5" value="right"> Right</label><label class="no" for="w5"><input type="radio" id="w5" name="c5" value="not"> Not right</label></div><div class="why"><label for="t5">What should happen?</label><textarea id="t5"></textarea></div></fieldset>
+<fieldset class="case" data-what="Land lets through: with a slot of 7 days"><legend>With a slot of 7 days</legend><div class="say"><label class="yes" for="r6"><input type="radio" id="r6" name="c6" value="right"> Right</label><label class="no" for="w6"><input type="radio" id="w6" name="c6" value="not"> Not right</label></div><div class="why"><label for="t6">What should happen?</label><textarea id="t6"></textarea></div></fieldset>
+<fieldset class="case" data-what="Land lets through: with slot in the past"><legend>With slot in the past</legend><div class="say"><label class="yes" for="r7"><input type="radio" id="r7" name="c7" value="right"> Right</label><label class="no" for="w7"><input type="radio" id="w7" name="c7" value="not"> Not right</label></div><div class="why"><label for="t7">What should happen?</label><textarea id="t7"></textarea></div></fieldset>
+<h3>Move <span class="soft">(changed)</span></h3>
+<fieldset class="case" data-what="Move, case 1: before: Dock A (length: 361); Dock B (length: 3); Ship B (length: 5); Stay A (dock: Dock A, ship: Ship B, slot: from now to 60 minutes from now, status: docked) / asked: move, with Stay A, Dock B / then: Stay A gets dock: Dock B (was: Dock A) / until now: refused: “too long”"><legend>Case 1</legend><dl><dt>before</dt><dd>Dock A (length: 361); Dock B (length: 3); Ship B (length: 5); Stay A (dock: Dock A, ship: Ship B, slot: from now to 60 minutes from now, status: docked)</dd><dt>asked</dt><dd>move, with Stay A, Dock B</dd><dt>then</dt><dd>Stay A gets dock: Dock B (was: Dock A)</dd><dt>until now</dt><dd>refused: “too long”</dd></dl><div class="say"><label class="yes" for="r8"><input type="radio" id="r8" name="c8" value="right"> Right</label><label class="no" for="w8"><input type="radio" id="w8" name="c8" value="not"> Not right</label></div><div class="why"><label for="t8">What should happen?</label><textarea id="t8"></textarea></div></fieldset>
+<fieldset class="case" data-what="Move, case 2: before: Dock A (length: 1); Dock B (length: 360); Ship A (length: 361); Stay A (dock: Dock B, ship: Ship A, slot: from 60 minutes from now to 90 minutes from now, status: docked) / asked: move, with Stay A, Dock A / then: refused: “too long”"><legend>Case 2</legend><dl><dt>before</dt><dd>Dock A (length: 1); Dock B (length: 360); Ship A (length: 361); Stay A (dock: Dock B, ship: Ship A, slot: from 60 minutes from now to 90 minutes from now, status: docked)</dd><dt>asked</dt><dd>move, with Stay A, Dock A</dd><dt>then</dt><dd>refused: “too long”</dd></dl><div class="say"><label class="yes" for="r9"><input type="radio" id="r9" name="c9" value="right"> Right</label><label class="no" for="w9"><input type="radio" id="w9" name="c9" value="not"> Not right</label></div><div class="why"><label for="t9">What should happen?</label><textarea id="t9"></textarea></div></fieldset>
+<h4>It also lets through, in at least one case</h4>
+<fieldset class="case" data-what="Move lets through: a second time, just the same"><legend>A second time, just the same</legend><div class="say"><label class="yes" for="r10"><input type="radio" id="r10" name="c10" value="right"> Right</label><label class="no" for="w10"><input type="radio" id="w10" name="c10" value="not"> Not right</label></div><div class="why"><label for="t10">What should happen?</label><textarea id="t10"></textarea></div></fieldset>
+<fieldset class="case" data-what="Move lets through: when the slot of the stay has begun"><legend>When the slot of the stay has begun</legend><div class="say"><label class="yes" for="r11"><input type="radio" id="r11" name="c11" value="right"> Right</label><label class="no" for="w11"><input type="radio" id="w11" name="c11" value="not"> Not right</label></div><div class="why"><label for="t11">What should happen?</label><textarea id="t11"></textarea></div></fieldset>
+<fieldset class="case" data-what="Move lets through: when the slot of the stay is over"><legend>When the slot of the stay is over</legend><div class="say"><label class="yes" for="r12"><input type="radio" id="r12" name="c12" value="right"> Right</label><label class="no" for="w12"><input type="radio" id="w12" name="c12" value="not"> Not right</label></div><div class="why"><label for="t12">What should happen?</label><textarea id="t12"></textarea></div></fieldset>
+<fieldset class="case" data-what="Move lets through: with a stay whose cargo of its ship is food, medicine or passengers"><legend>With a stay whose cargo of its ship is food, medicine or passengers</legend><div class="say"><label class="yes" for="r13"><input type="radio" id="r13" name="c13" value="right"> Right</label><label class="no" for="w13"><input type="radio" id="w13" name="c13" value="not"> Not right</label></div><div class="why"><label for="t13">What should happen?</label><textarea id="t13"></textarea></div></fieldset>
+<h2>What the story does not say</h2>
+<h3>Asked of more than one action. Say it for each of them.</h3>
+<fieldset data-what="Is anything sent with it that the story does not take (a number, a text, a choice)? What does that change? (land and move)"><legend>Question 1</legend><p>Is anything sent with it that the story does not take (a number, a text, a choice)? What does that change?</p><p class="soft">land and move</p><label for="t14">Your answer</label><textarea id="t14"></textarea></fieldset>
+<fieldset data-what="Does it change or keep anything that the story has no place for? (land and move)"><legend>Question 2</legend><p>Does it change or keep anything that the story has no place for?</p><p class="soft">land and move</p><label for="t15">Your answer</label><textarea id="t15"></textarea></fieldset>
+<h3>Land</h3>
+<fieldset data-what="In the story its rules read dock (length), ship (length, cargo), stay (dock, slot, status) and settings (open from). Does the product look at anything else to decide what happens: more of one of these (another field, a kind of it or a state it can be in that the story has no word for), or another thing?"><legend>Question 3</legend><p>In the story its rules read dock (length), ship (length, cargo), stay (dock, slot, status) and settings (open from). Does the product look at anything else to decide what happens: more of one of these (another field, a kind of it or a state it can be in that the story has no word for), or another thing?</p><label for="t16">Your answer</label><textarea id="t16"></textarea></fieldset>
+<fieldset data-what="slot is a period. What happens with what is no period (a start without an end)?"><legend>Question 4</legend><p>slot is a period. What happens with what is no period (a start without an end)?</p><label for="t17">Your answer</label><textarea id="t17"></textarea></fieldset>
+<fieldset data-what="The story lets it take dock, ship and slot. Is each of these sent with it in the product? For one that is not: where does the product get it from, or does it not have it at all?"><legend>Question 5</legend><p>The story lets it take dock, ship and slot. Is each of these sent with it in the product? For one that is not: where does the product get it from, or does it not have it at all?</p><label for="t18">Your answer</label><textarea id="t18"></textarea></fieldset>
+<fieldset data-what="It makes a stay. Can that be taken back right after? If so: with which action, what is sent with it, for how long can it be done, and what is then not as it was before?"><legend>Question 6</legend><p>It makes a stay. Can that be taken back right after? If so: with which action, what is sent with it, for how long can it be done, and what is then not as it was before?</p><label for="t19">Your answer</label><textarea id="t19"></textarea></fieldset>
+<h3>Move</h3>
+<fieldset data-what="In the story its rules read dock (length), ship (length) and stay (dock, ship, slot, status). Does the product look at anything else to decide what happens: more of one of these (another field, a kind of it or a state it can be in that the story has no word for), or another thing?"><legend>Question 7</legend><p>In the story its rules read dock (length), ship (length) and stay (dock, ship, slot, status). Does the product look at anything else to decide what happens: more of one of these (another field, a kind of it or a state it can be in that the story has no word for), or another thing?</p><label for="t20">Your answer</label><textarea id="t20"></textarea></fieldset>
+<fieldset data-what="It changes a stay. land, which makes one, refuses as “explosives” and “closed” on what it reads of ship. That can have changed since, and this action does not refuse on it under those names. For each: when it would be refused now, does the product refuse here too? If not, what happens?"><legend>Question 8</legend><p>It changes a stay. land, which makes one, refuses as “explosives” and “closed” on what it reads of ship. That can have changed since, and this action does not refuse on it under those names. For each: when it would be refused now, does the product refuse here too? If not, what happens?</p><label for="t21">Your answer</label><textarea id="t21"></textarea></fieldset>
+<fieldset data-what="The story lets it take stay and dock. Is each of these sent with it in the product? For one that is not: where does the product get it from, or does it not have it at all?"><legend>Question 9</legend><p>The story lets it take stay and dock. Is each of these sent with it in the product? For one that is not: where does the product get it from, or does it not have it at all?</p><label for="t22">Your answer</label><textarea id="t22"></textarea></fieldset>
+<fieldset data-what="It changes stay (dock). Can that be taken back right after? If so: with which action, what is sent with it, for how long can it be done, and what is then not as it was before?"><legend>Question 10</legend><p>It changes stay (dock). Can that be taken back right after? If so: with which action, what is sent with it, for how long can it be done, and what is then not as it was before?</p><label for="t23">Your answer</label><textarea id="t23"></textarea></fieldset>
+<h3>The story</h3>
+<fieldset data-what="Is there an action in this change that none of these stands for?"><legend>Question 11</legend><p>Is there an action in this change that none of these stands for?</p><label for="t24">Your answer</label><textarea id="t24"></textarea></fieldset>
+<h2>Give it back</h2>
+<p>This puts everything that you said on this page in one text. Send that to who writes the story. Nothing leaves this page by itself, and a tick changes nothing in the story.</p>
+<div id="text" hidden><label for="all">What you said</label><textarea id="all" rows="12" readonly></textarea></div>
+</main>
+<footer><span id="count" role="status"></span><button type="button" id="copy">Copy what I said</button></footer>
+<script>
+function back(name, asks) {
+  const line = (a, empty) => `- ${a.what}\n` + (a.text.trim() ? `  ${a.text.trim().replace(/\s+/g, ' ')}\n` : empty)
+  const part = (title, those, empty = '') => those.length ? `${title}:\n${those.map(a => line(a, empty)).join('')}\n` : ''
+  const answered = a => !a.said && a.text.trim(), not = asks.filter(a => a.said === 'not')
+  return (`${name}\n\n` + part('Not right', not, '  (nothing was written)\n') + part('Answers', asks.filter(answered)) +
+    part('Right', asks.filter(a => a.said === 'right').map(a => ({ ...a, text: '' }))) + part('Nothing said yet', asks.filter(a => !a.said && !a.text.trim()))).trimEnd()
+}
+// --- the page itself
+const all = [...document.querySelectorAll('[data-what]')], key = 'fll ' + document.body.dataset.key, by = id => document.getElementById(id)
+const read = f => ({ what: f.dataset.what, said: f.querySelector('input:checked')?.value || '', text: f.querySelector('textarea').value })
+const keep = () => { try { localStorage.setItem(key, JSON.stringify(all.map(read))) } catch { } }
+const count = () => { const n = all.map(read).filter(a => a.said || a.text.trim()).length; by('count').textContent = `${n} of ${all.length} said` }
+try {
+  const kept = new Map((JSON.parse(localStorage.getItem(key)) || []).map(a => [a.what, a]))        // by what it is about, not by its place
+  all.forEach(f => {
+    const a = kept.get(f.dataset.what)
+    if (!a) return
+    const box = a.said && f.querySelector(`input[value="${a.said}"]`)
+    if (box) box.checked = true
+    f.querySelector('textarea').value = a.text
+  })
+} catch { }
+count()
+document.addEventListener('input', () => { keep(); count() })
+by('copy').addEventListener('click', async () => {
+  by('all').value = back(document.body.dataset.name, all.map(read))
+  by('text').hidden = false
+  try { await navigator.clipboard.writeText(by('all').value); by('count').textContent = 'Copied' } catch { by('all').focus(); by('all').select() }
+  by('text').scrollIntoView({ block: 'nearest' })
+})
+</script>
+</html>

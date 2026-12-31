@@ -71,6 +71,24 @@ def p3(text):
 
 
 class Totals(unittest.TestCase):
+    def test_counts_are_tried_after_no_answer(self):
+        """the first question has no counts in it. When the solver gives no answer to that one, the one with the counts is asked all the same"""
+        proofs = sys.modules[fllc.Checker.induction.__module__]
+        real = proofs.solver
+
+        def tired(facts, limit, core=False):
+            sol = real(facts, limit, core)
+            if core:
+                sol.set('rlimit', 1)                              # (what is asked with the counts gets its own limit)
+            return sol
+        proofs.solver = tired
+        try:
+            got = p3(SPEC.format(add=ADD, move=MOVE))
+        finally:
+            proofs.solver = real
+        self.assertEqual({k: level for k, (level, _) in got.items() if k[1] in ('add_button', 'move')},
+                         {(i, c): 'ok' for i in ('I1', 'I3') for c in ('add_button', 'move')}, got)
+
     def test_guarded_limits_are_proved(self):
         """a limit on a count and on a sum, guarded where a thing comes in: proved for every command, also the one that
         takes many things out at once and the one that makes the thing the count is about"""

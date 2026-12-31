@@ -65,7 +65,7 @@ def forgotten(ch, only=None):
                         kept[val.decl().name()] = (fk, val, pre['f'][(T, fk)](x))
             for r, c, _ in data['rejects']:
                 names = ch.reads(c)
-                used = {n: kept[n] for n in names if n in kept}
+                used = {n: kept[n] for n in kept if n in names}
                 if r.get('tmpl') or not used or 'actor' in names or any(
                         n.startswith((f'!{maker}!', 'abstract_')) and n not in kept or '!inside!' in n for n in names):
                     continue                                   # it is about more than what is kept in the thing

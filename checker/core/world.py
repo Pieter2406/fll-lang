@@ -1,5 +1,6 @@
 """The world of a spec in Z3: its kinds of things, the state before and after a command, the settings, and the counts and sums."""
 import z3
+from core.hints import meant
 from reader import SpecError
 from core.expr import Expr
 from core.values import V, holds
@@ -33,6 +34,7 @@ class World:
         self.clock = self.now, self.actor     # core/undone.py reads a second command: at another moment, given by another person
         self.states = {}
         self.fresh = 0
+        self.read = 10**6       # expressions read so far (seven digits: same.py knows such a number in a name)
         self.totals, self.total_of = {}, {}   # counts and sums in proofs: see total()
         self.notes = set()
         self.opaque, self.nonneg_fn = {}, []
@@ -137,7 +139,7 @@ class World:
     def field(self, tag, T, f, x):
         d = self.spec.records.get(T)
         if not d or f not in d['fields']:
-            raise SpecError(f'"{T}" has no field "{f}"')
+            raise SpecError(f'"{T}" has no field "{f}"' + meant(f, d['fields'] if d else ()))
         ft = d['fields'][f]
         st = self.state(tag)
         there = st['f'][(T, f + '?')](x) if ft.get('opt') else None

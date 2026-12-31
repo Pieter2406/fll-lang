@@ -84,7 +84,7 @@ footer{color:var(--mute);font-size:15px}
 <body>
 <div class="band" style="padding-block:0">
  <div class="in"><nav aria-label="Site"><b><span class="logo" aria-hidden="true"></span>FLL</b>
-  <a class="x" href="#what">What it is</a><a class="x" href="#does">What it does</a><a class="x" href="#loop">Story loop</a><a class="x" href="#templates">Templates</a><a class="x" href="#why">Why</a><a href="game/">Play</a><a href="grammar/">Grammar</a><a href="explore/">Explorer</a><a href="viz/">Visualizer</a><a href="increments/">Increments</a></nav></div>
+  <a class="x" href="#what">What it is</a><a class="x" href="#does">What it does</a><a class="x" href="#loop">Story loop</a><a class="x" href="#templates">Templates</a><a class="x" href="#why">Why</a><a href="game/">Play</a><a href="read/">Read</a><a href="grammar/">Grammar</a><a href="explore/">Explorer</a><a href="viz/">Visualizer</a><a href="increments/">Increments</a></nav></div>
 </div>
 
 <header class="band" style="padding-top:clamp(16px,3vw,40px)">
@@ -224,6 +224,9 @@ footer{color:var(--mute);font-size:15px}
   <h2>Learn FLL by playing</h2>
   <p class="lead">Run the docking desk of a space station. In seven short levels you judge ships by the rules, find the hole in a spec and fix it, with the real checker’s verdicts.</p>
   <a class="btn" href="game/">Play Docking desk</a>
+  <h2 style="margin-top:48px">Read a spec in plain English</h2>
+  <p class="lead">Who approves a spec never has to learn FLL. <code>fll read</code> writes every rule out in plain English, without AI and without leaving anything out. See it next to the FLL it comes from, for whole specs and for one story.</p>
+  <a class="btn" href="read/">Read an example</a><a class="btn o" href="read/story/">The page for who approves a story</a>
   <h2 style="margin-top:48px">Write FLL yourself</h2>
   <p class="lead">The grammar in nine steps, from the shape of a file to a whole story. Every example can be changed, and the page says at once whether it is still FLL and what is wrong if not.</p>
   <a class="btn" href="grammar/">Learn the grammar</a>
@@ -237,7 +240,7 @@ footer{color:var(--mute);font-size:15px}
   <p class="lead">A user story carries an increment: a small, checked change to the spec. An increment can add, change or retire a rule, a command, a field, a value or a setting. The checker tells you whether two stories are really independent, and a spec toggle switches a set of increments on or off.</p>
   <a class="btn o" href="increments/">See the timeline, toggles and rebuilds</a>
   <h3 style="margin-top:32px">Status</h3>
-  <p style="color:var(--mute)">A research prototype: tools version 0.6, notation version 0.4. The checker (Python and Z3) proves, writes the examples and tests, and compares versions of a spec; promises about what must happen in time are checked with Quint, by simulation and bounded search. Still open: a check that a story says what people want, queries and screens in the story loop, and faster example generation (up to three minutes per spec).</p>
+  <p style="color:var(--mute)">A research prototype: tools version 0.7, notation version 0.4. The checker (Python and Z3) proves, writes the examples and tests, and compares versions of a spec; promises about what must happen in time are checked with Quint, by simulation and bounded search. Still open: a check that a story says what people want, queries and screens in the story loop, and faster example generation (up to three minutes per spec).</p>
  </div>
 </section>
 

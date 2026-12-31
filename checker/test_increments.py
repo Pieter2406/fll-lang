@@ -755,7 +755,7 @@ commands
         for f in glob.glob(os.path.join(HERE, '..', 'examples', '**', '*.fll'), recursive=True):
             t = open(f).read()
             doc, spec = I.Doc(t), fllc.Spec(t)
-            for it in [x for x in doc.section('glossary')[2] if x['key']][::6]:       # (all of them: 90 s, and they pass)
+            for it in [x for x in (doc.section('glossary') or (0, 0, []))[2] if x['key']][::6]:       # (all of them: 90 s, and they pass)
                 word = ''.join(w[0].upper() + w[1:] for w in it['key'].split())
                 more = fllc.Spec(self.there_and_back(f'add field to {it["key"]}: zz_new count', t))
                 self.assertEqual(more.terms[word]['fields'].pop('zz_new')['k'], 'int', (f, word))
@@ -952,7 +952,7 @@ class WordsBetweenFiles(unittest.TestCase):
         self.refused(given, '  remove published Contact(name, code)\n', 'it is "Contact(name)"', 'another spec')
         self.refused(given, '  remove published Contact\n', 'it is "Contact(name)"')
         self.assertEqual(self._says(HOUSE, '  add published Contact(name, name)\n'), 'add published Contact(name, name): name stands twice')
-        self.assertEqual(self._says(HOUSE, '  add published Contact(Name)\n'), 'add published Contact(Name): Contact has no field Name')
+        self.assertEqual(self._says(HOUSE, '  add published Contact(Name)\n'), 'add published Contact(Name): Contact has no field Name. Did you mean "name"?')
         for bad, at, why in (('add published contact', 17, '"contact" cannot stand here: expected "field" or a word of the glossary, with a capital'),
                              ('add published', 16, 'the line stops too early: expected "field" or a word of the glossary, with a capital'),
                              ('add published field to Contact: name, code', 39, '"," cannot stand here: expected the end of the line'),
@@ -1379,6 +1379,39 @@ class TheRoomStories(unittest.TestCase):
             t, undo = I.apply(old, a)
             self.assertEqual(I.canonical_hash(I.Doc(t)), I.canonical_hash(I.Doc(new)), a.name)
             self.assertEqual(I.revert(t, a, history(undo, a.name))[0], old, a.name)
+
+
+class LongDefinition(unittest.TestCase):
+    """a definition that goes on over more lines is one text"""
+    SPEC = """context Shop
+uses Kernel.Templates
+
+glossary
+  Capture: something that was read.
+    label text
+  Amount: an amount of something,
+    kept for a while.
+    n count
+
+commands
+  add_amount(new Amount id, n)
+    then create Amount id with n  [A2]
+"""
+
+    def set(self, was, to):
+        return I.apply(self.SPEC, make(f'  set Amount.definition to "{to}", was "{was}"\n'))
+
+    def test_it_can_be_changed(self):
+        for to in ('an amount of something, kept for a year.', 'an amount.'):
+            text, _ = self.set('an amount of something, kept for a while.', to)
+            self.assertEqual(fllc.Spec(text).terms['Amount']['def'], to)
+            self.assertNotIn('for a while', text)
+            self.assertIn('    n count\n', text)
+            self.assertEqual(I.findings(text)[1] and [f for f in I.findings(text)[1] if f[0] == 'error'], [])
+
+    def test_half_of_it_is_not_what_it_was(self):
+        with self.assertRaises(I.IncError):
+            self.set('an amount of something,', 'an amount.')
 
 
 if __name__ == '__main__':

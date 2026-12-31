@@ -196,6 +196,21 @@ axioms
   F3 business   Just enough: a statement is formal when the checker can prove it, and an axiom only when it cannot.
   F4 business   Readable by the business: every statement reads as controlled English a domain expert can approve.
 
+  F5 business Nothing forgotten in silence: before a story is built, the tools ask what it does not speak of. That is what an action is sent
+    and looks at, how it is taken back, and which rules and lists still count every thing of a kind that got a new state.
+  F6 business A first step without help: the tools write a spec and a story to start from, and both work as they are. When a story was
+    written on another version of the spec, the tools say so.
+  F7 business Told in plain words: a tool says the outcome first, then each mistake once: what is wrong, on which line, a case that shows it, and
+    how to mend it. What only follows from another mistake is told behind it. What a report leaves out can be asked for, and the report says how.
+  F8 business A plain reading: a tool writes a whole spec out in plain English, without signs or words of a programmer. Every rule, statement, word,
+    setting and query is in it, and two specs that say something else never read the same.
+  F9 business One look: a tool lays a spec out in one way, with the ids under each other. What the spec says and every remark in it stay the same;
+    where the tool cannot be sure of that, it changes nothing and says so.
+  F10 business A plain reading of a story: a tool writes out in plain English what a story makes new, changes and takes away. A changed line stands there
+    twice, before and after. Every line of the spec that the story changes is in it, and what the writer assumed without an answer is named.
+  F11 business A page for who approves a story: a tool puts the plain reading of a story, the cases that it plays and the questions that it leaves open on one
+    page in a file, which works without a network. Each case can be marked right or not right, each question can be answered, and the page gives everything that was
+    marked and answered back as one text for the writer of the story.
 queries
   report(context) gives every Statement of context with its rank, status and Evidence, errors first
   glossary(context) gives the approved Terms of context and of the shared kernel, by name

@@ -2,6 +2,7 @@
 import itertools, re
 import same
 from core.patience import tell
+from core.texts import many
 from fllc import SpecError, z3
 from core.world import World
 
@@ -150,13 +151,13 @@ class Story(same.Pair):
             if T in a.records and T in b.records and f in b.records[T]['fields'] and not b.terms.get(T, {}).get('from'):
                 now, was = b.records[T]['fields'][f], a.records[T]['fields'].get(f)   # (what another context keeps is its own to answer)
                 if was is None and not now.get('opt'):
-                    self.asks.append(f'{T}.{f} is new and every {T} must have one: what do the {T}s that are there already get?')
+                    self.asks.append(f'{T}.{f} is new and every {T} must have one: what do the {many(T)} that are there already get?')
                 elif was is not None and (was.get('word') != now.get('word') or was['k'] != now['k'] or was.get('T') != now.get('T')):
                     self.asks.append(f'{T}.{f} has another type: what becomes of the values that are there already?')
                 elif was is not None and was.get('opt') and not now.get('opt'):
-                    self.asks.append(f'{T}.{f} may no longer be empty: what do the {T}s get that have none?')
+                    self.asks.append(f'{T}.{f} may no longer be empty: what do the {many(T)} get that have none?')
                 elif was is not None and set(was.get('vals') or []) - set(now.get('vals') or []):
-                    self.asks.append(f'{T}.{f} loses {", ".join(sorted(set(was["vals"]) - set(now["vals"])))}: what do the {T}s get that have it?')
+                    self.asks.append(f'{T}.{f} loses {", ".join(sorted(set(was["vals"]) - set(now["vals"])))}: what do the {many(T)} get that have it?')
         settings = lambda s: s.values
         x, y = settings(a), settings(b)
         for n in sorted(set(x) | set(y)):

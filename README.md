@@ -3,12 +3,8 @@
 FLL (Formal LLM-based Language) describes what an app must do in controlled English. A checker proves the rules,
 an AI writes the code from them, and every user story is a small change to the spec.
 
-**[Learn it in a 10-minute game](https://pieter2406.github.io/fll-lang/game/)** ·
-[Explore a spec as a map](https://pieter2406.github.io/fll-lang/explore/) ·
-[Read a spec in the visualizer](https://pieter2406.github.io/fll-lang/viz/) ·
-[What is FLL?](https://pieter2406.github.io/fll-lang/) ·
-[The grammar](https://pieter2406.github.io/fll-lang/grammar/) ·
-[The language](language-v0.4.md)
+**[Learn it in a 10-minute game](https://pieter2406.github.io/fll-lang/game/)** · [Read a spec in plain English](https://pieter2406.github.io/fll-lang/read/) · [Explore a spec as a map](https://pieter2406.github.io/fll-lang/explore/) ·
+[Read a spec in the visualizer](https://pieter2406.github.io/fll-lang/viz/) · [What is FLL?](https://pieter2406.github.io/fll-lang/) · [The grammar](https://pieter2406.github.io/fll-lang/grammar/) · [The language](language-v0.4.md)
 
 ## What a spec looks like
 
@@ -26,43 +22,47 @@ One command from [examples/docking.fll](examples/docking.fll), the docking desk 
     then when ship.cargo is medicine, emits medics.called(id)                [M1 mandatory]
 ```
 
-The same spec says what must always be true, for example that a docked ship fits its dock (`I2`). `move` needs a rule for that too.
-Forget that rule (`V1`), and the checker does not just say "wrong", it shows a case:
+The same spec says what must always be true, for example that a docked ship fits its dock (`I2`). `move` needs a rule for that too. Forget it (`V1`), and the checker shows a case:
 
 ```text
 I2 can be broken by move
-  before: Stay 1 (dock Dock 2, ship Ship 1), Dock 1 (length 0), Dock 2 (length 1), Ship 1 (length 1)
-  then:   Stay 1.dock becomes Dock 1
+     line 45: I2 functional every docked Stay s: s.ship.length ≤ s.dock.length
+     line 33: move(known stay, known dock)
+   For example
+     before:   Stay 1 (dock Dock 2, ship Ship 1), Dock 1 (length 0), Dock 2 (length 1), Ship 1 (length 1)
+     asked:    stay Stay 1, dock Dock 1
+     then:     Stay 1.dock becomes Dock 1
+   What to do: let move refuse this case (`requires … else …`), or change I2 when it asks too much
 ```
 
 ![The rules of the docking desk in the visualizer](viz/visualizer.png)
 
 ## Try it
 
-You need Python 3.12 or newer. This gives you the command `fll` (version 0.6):
+You need Python 3.12 or newer. This gives you the command `fll` (version 0.7). Alone, it lists everything it can do:
 
 ```sh
 pip install git+https://github.com/Pieter2406/fll-lang
-fll new my-app.fll && fll check my-app.fll       # a small spec to start from, and what is proved about it
-fll play my-app.fll -- node my-adapter.mjs       # does the app keep the rules? For an app in any language. `fll` alone lists the rest
+fll new my-app.fll && fll check my-app.fll                 # a small spec to start from, and what is right or wrong in it
+fll read my-app.fll                                        # in plain English, for who approves it; ONE.fli behind it: only what the story changes
+fll new ONE.fli my-app.fll && fll page my-app.fll ONE.fli  # a first story on it, and one page for who approves it: what changes, cases, questions
+fll play my-app.fll -- node my-adapter.mjs                 # does the app keep the rules? For an app in any language
 ```
 
 Or try the example in a copy of this repository, with only the solver installed (`pip install -r requirements.txt`):
 
 ```sh
-python3 checker/grammar.py examples/docking.fll                                   # is it well-formed FLL?
 python3 checker/fllc.py examples/docking.fll                                      # 38 proved, 0 errors
-python3 checker/story.py examples/docking.fll examples/docking.DOCK-7.fli -o out  # rebuild 3, keep 3
+python3 checker/story.py examples/docking.fll examples/docking.DOCK-7.fli -o out  # 3 to build again, 3 can stay
 python3 checker/gaps.py examples/docking.fll examples/docking.DOCK-7.fli          # is this story what you want?
 python3 checker/unsaid.py examples/docking.fll examples/docking.DOCK-7.fli        # and what does it not speak of?
-python3 checker/same.py old.fll new.fll                                           # do two versions behave the same?
 ```
 
 `examples/docking.DOCK-7.fli` is the story "Ships may stick out up to 10 metres", written as a change to the spec.
 
 ## How it works
 
-1. **Write.** People say what they want, an AI drafts the FLL, a person approves examples in plain words.
+1. **Write.** People say what they want, an AI drafts the FLL, a person approves it in plain English (`fll read`) and by examples.
    Every question that was asked stands in the spec with its answer ([`answers.py`](checker/README.md)). `missing.py` lists what it leaves out of an old app.
 2. **Check.** The [grammar](grammar/fll.grammar) says whether every line is FLL, and where not. Then the checker (built on
    the Z3 solver) proves that every command can be accepted, no rule is dead and nothing that must always hold can be broken.

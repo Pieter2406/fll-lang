@@ -1,5 +1,6 @@
 """A story (.fli) as the operations it asks for. The grammar reads it (reader.Story)."""
 import grammar, reader
+from core.hints import told
 from .lines import IncError, norm, strip_comment
 from .doc import KINDS, item_key
 
@@ -18,7 +19,7 @@ class Increment:
         story = reader.Story(text, tuple(names))
         if story.wrong:
             raise IncError('not well-formed FLL\n' + '\n'.join(f'  {name or "increment"}:{n}:{c}: {m}\n      {text.split(chr(10))[n - 1].strip()}'
-                                                             for n, c, m in story.wrong))
+                                                             for n, c, m in told(story.wrong, text)))
         self.name, self.story, self.base = story.id, story.title, story.base
         self.depends = [d for c in story.changes if c['do'] == 'depends' for d in c['on']]
         self.toggle = next((c['target'] for c in story.changes if c['do'] == 'toggle'), None)
