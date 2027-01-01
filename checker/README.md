@@ -4,17 +4,22 @@
 
 - **The `fll` command** (`pip install .` in the folder above) finds each of these: `fll check` is `plainly.py`, `fll view`, `fll map` and `fll board` are in `../viz/`, `fll play` and
   `fll pack` in `../apptest/`, and the others have the name of their file. `fll` lists them, `fll <command> --help` says more. Tests: `python3 test_cli.py`.
+- **All there is to read, where FLL is installed**: `fll guide` shows the language, stories, building, testing an app and a whole example, and no tool sends anybody to a file
+  that only the repository has. What it shows stands in `../fll/guide.py`; a file that is added there also goes in `../pyproject.toml`. Tests: `python3 test_guide.py`.
 - **How a tool ends.** 0: it did its work and nothing is wrong. 1: there is something to mend or to decide in what it read. 2: it could not do its work, because of a file that it cannot
   read or write, a wrong command, or a fault of its own (then a line says where what is needed to mend that stands). So a pipeline may trust the number. Tests: `python3 test_ends.py`.
 - **A whole repository in one command**: `python3 ci.py [folder]`, or `fll ci`. Every spec as `fll check` does it, with its approved examples and its Answers block. Every story that is not in its
   spec yet is tried in memory on the spec as it is now: does it fit next to what came since, with the stories it depends on and its parts in other spec files, and is the spec right after it?
   Which spec a story is about follows from its `based on`. It ends with the worst of them all, and with 2 when there is no spec. `--skip PATH` leaves something out, and that is said;
-  `--strict` ends with 1 for what is not proved or not known, such as a judgment from before a change; `--json` is for another program. In a pipeline, `pip install` this repository and then run `fll ci`. To hold the app itself
+  `--strict` ends with 1 for what is not proved or not known, such as a judgment from before a change; `--json` is for another program. `fll setup` writes the check for a pipeline on GitHub or GitLab, held to one version,
+  and a piece in `AGENTS.md` that tells an AI how to work with the specs; what others wrote there stays. Tests: `python3 test_setup.py`. To hold the app itself
   to its spec is another step: [`../apptest`](../apptest/README.md). Tests: `python3 test_ci.py`, `python3 test_seen.py`.
 - **A file is written whole or not at all** (`core/whole.py`), also when the disk is full or the tool is stopped. Nor over what somebody made: a page has no
   place where a spec or story stands, and two changes at once wait for each other. Tests: `python3 test_kept.py`, `python3 test_over.py`.
 - **The same answer everywhere.** The solver gives up on a question after so much work, not after so many seconds (`core/effort.py`). Only on a computer that is some ten times too slow a clock
   stops it, and then that is said. Tests: `python3 test_steady.py`.
+  From 40 actions on, the proofs are made in four processes side by side (`core/proofs.py`, `side_by_side`): always four, and always the same split, whatever the computer has. Windows cannot do
+  that, so there it takes as long as before; the same is found, but the case it shows for a mistake can be another one. Tests: `python3 test_apart.py`.
 - **Tools that take long say so.** After 10 seconds, and then every 20, one line on the error output tells how far it is. `story.py` and `gaps.py` take
   `--minutes N`: they stop looking after that time and say what was not tried. Nothing that was not tried is ever called proved
   or tested. Tests: `python3 test_patience.py`.
@@ -36,8 +41,8 @@
   real specs that others lean on, each taken out in turn: for 15 it gave a line, and with that line each of these specs was right again. For the others it says that it does not know whether the
   case can come about. Tests: `python3 test_missing_line.py`.
 - **The steps that lead to a mistake.** Can a guarantee that is not proved really go wrong? `lives.py` plays up to 1,500 lives of the app by plain calculation, each from the first day on and at most nine
-  steps long, and shows the steps of the first one that breaks it, without those that do not matter. What no action makes (people, things of another spec) is there already, and it says how. So does what no rule fills in. The settings are as they stand in the spec. The same spec gives the same steps. Of 29 guarantees
-  that failed when a rule was taken out of one of six specs it found the steps for 19; for the others nobody looked whether there are any. No steps is no proof, and it says so. Tests: `python3 test_lives.py`.
+  steps long (what is refused is no step), and shows the steps of the first one that breaks it, without those that do not matter. What no action makes (people, things of another spec) is there already, and it says how. So does what no rule fills in. The settings are as they stand in the spec. The same spec gives the same steps. Of 25 guarantees
+  that failed when a rule was taken out of one of five specs it found the steps for 21; for the others nobody looked whether there are any. No steps is no proof, and it says so. Tests: `python3 test_lives.py`.
 - **A rule in the words of another language.** `core/written.py` knows about sixty ways in which somebody writes what FLL says otherwise (`then delete loan`, `then loan.count += 1`,
   `if …, …`, `count(Loan l: …)`, `x between 1 and 5`), and the message then gives the rule, or the part that is wrong, as FLL writes it. Where that could mean something else than what was written it gives no advice. What it gives is read with the grammar first: what is no FLL itself is
   never told. Tests: `python3 test_hints.py`.
@@ -57,8 +62,9 @@
 - What it proves: `../language-v0.4.md` §5; what is still open: §6.
 
 - `python3 examples.py gen spec.fll` makes examples from the rules, for a person to approve; `check` plays the approved ones on the spec as it is now (`approved.py`).
-- `python3 judge.py prompt spec.fll DIR` writes the question for the AI that judges the axioms; `record` checks its answers and stores them
-  as `<spec>.verdicts.json`. The judge may not be the model that wrote the spec, and it must quote rules that exist.
+- `python3 judge.py app.fll`, or `fll judge app.fll`, writes the question for the AI that judges the axioms, only about what nobody judged yet or what changed since;
+  `judge.py app.fll answer.json --judge MODEL --author MODEL` checks its answer and keeps it in `app.verdicts.json`. The judge may not be the model that wrote the spec, its answer is about the
+  spec as it is now, and it must name a rule as its ground. `--decide X1 yes "why" --by NAME` keeps what a person decides, and an AI does not go over that. Tests: `python3 test_judge.py`.
 - `python3 scorecard.py` measures the example specs (size, proofs, planted bugs caught) and adds the table to `scorecard.md`.
 - `python3 test_page.py` checks that the GitHub page is clean and up to date, the mandatory rule in `../self/repo.fll`.
 

@@ -95,6 +95,7 @@ def results():
         os.makedirs(os.path.join(d, 'examples')); os.symlink(os.path.join(ROOT, 'kernel'), os.path.join(d, 'kernel'))
         with open(os.path.join(d, 'examples', 'docking.fll'), 'w', encoding='utf-8') as f:
             f.write(cut)
+        out['steps'] = [' '.join(x.split()) for x in re.findall(r'(?m)^     (\d+\. .*(?:\n      +[^\s(].*)*)', tool('plainly.py', os.path.join(d, 'examples', 'docking.fll')))]
         out['broken'] = sorted(set(re.findall(r'✗.*?(I\d can be broken by \w+)', tool('fllc.py', os.path.join(d, 'examples', 'docking.fll')))))
     return out
 
@@ -104,6 +105,9 @@ def current(page, now):
     blocks = re.findall(r'^```text\n(.*?)^```', page, re.S | re.M)
     if not any(b in spec for b in blocks):
         yield 'the piece of spec on the page is not in examples/docking.fll as it is now'
+    steps = [' '.join(x.split()) for x in re.findall(r'(?m)^     (\d+\. .*(?:\n      +[^\s(].*)*)', page)]
+    if steps != now['steps']:
+        yield f'the page shows the steps {steps} without V1, fll check says {now["steps"]}'
     shown = re.findall(r'I\d can be broken by \w+', page)
     if shown != now['broken']:
         yield f'the page shows {shown} without V1, the checker says {now["broken"]}'
@@ -145,6 +149,7 @@ if __name__ == '__main__':
     # a page that is stale or unclean on purpose: each must be found
     first = next(f for f in newest(files)[0])
     bad = {
+        'old steps': [*current(page.replace('Move: stay 1, dock 2', 'Move: stay 2, dock 2'), now)],
         'a broken link': [*clean(page.replace('(VISION.md)', '(VISIE.md)'), files)],
         'a broken part of a link': [*clean(page.replace('#next-milestone', '#next-mile'), files)],
         'a folder nobody explains': [*clean(page, files + ['tools/x.py'])],

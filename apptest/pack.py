@@ -16,11 +16,12 @@ It writes nothing and ends with 1 when
 What stands in known.json says why, in words that a person can judge. What is no longer so is taken out here.
 The tests it made are kept for the next run (in the folder for temporary files), so what stopped it is mended and tried again in a minute.
 """
-import gzip, hashlib, json, os, re, shutil, sys, tempfile
+import gzip, hashlib, io, json, os, re, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'checker')]
 import cause, fuller, gate, places, play, shown
 import fllc
+from core.whole import put
 from diffs.doc import spec_hash
 from stories.making import tests_for
 from stories.turns import alone
@@ -82,9 +83,7 @@ def tests_now(text, kept, command, commands, every):
     made += fuller.of(text, made, command) if made else []
     made += places.kept(text, made, command) if made else []
     for c in missing:
-        with open(files[c] + f'.{os.getpid()}', 'w', encoding='utf-8') as f:
-            json.dump([t for t in made if t['when']['command'] == c], f)
-        os.replace(f.name, files[c])
+        put({files[c]: json.dumps([t for t in made if t['when']['command'] == c])})
     made = []
     for c in fresh:
         with open(files[c], encoding='utf-8') as f:
@@ -188,16 +187,18 @@ def main():
 
 def write(folder, kept, known):
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, 'kept.json.gz'), 'wb') as f, gzip.GzipFile(fileobj=f, mode='wb', filename='', mtime=0) as z:    # the same tests, the same file
+    small = io.BytesIO()
+    with gzip.GzipFile(fileobj=small, mode='wb', filename='', mtime=0) as z:       # the same tests, the same file
         z.write(json.dumps(kept, ensure_ascii=False, separators=(',', ':')).encode())
+    files = {'kept.json.gz': small.getvalue()}
     for name, what in (('rules.json', {k: v for k, v in kept.items() if k in ('spec', 'stories', 'rules')}), ('known.json', known)):
-        with open(os.path.join(folder, name), 'w', encoding='utf-8') as f:
-            f.write(json.dumps(what, ensure_ascii=False, indent=1) + '\n')
+        files[name] = json.dumps(what, ensure_ascii=False, indent=1) + '\n'
     for name in ('gate.py', 'play.py'):
-        shutil.copyfile(os.path.join(HERE, name), os.path.join(folder, name))
-    if not os.path.exists(path := os.path.join(folder, 'README.md')):
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(README)
+        with open(os.path.join(HERE, name), 'rb') as f:
+            files[name] = f.read()
+    if not os.path.exists(os.path.join(folder, 'README.md')):
+        files['README.md'] = README
+    put({os.path.join(folder, name): what for name, what in files.items()})            # all of them or none: these files belong together
     print(f'written in {folder}')
 
 

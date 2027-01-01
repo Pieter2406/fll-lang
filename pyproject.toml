@@ -25,11 +25,19 @@ path = "fll/__init__.py"
 exclude = ["test_*.py", "scorecard.*", "mutations.*", "check_all.py", "*.png", "fll-visualizer.html"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz", "/README.md", "/LICENSE"]
+include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz", "/README.md", "/LICENSE", "/language-v0.4.md", "/increments-v0.2.md", "/loop/CONTRACT.md", "/examples/docking.fll", "/examples/docking.DOCK-7.fli"]
 
 # the tools find each other by where they stand, so inside the package they keep the places they have in the repository
 [tool.hatch.build.targets.wheel]
 include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz"]
+
+# what `fll guide` shows, and what an AI gets that builds (checker/rulebook/briefs.py)
+[tool.hatch.build.targets.wheel.force-include]
+"language-v0.4.md" = "fll/language-v0.4.md"
+"increments-v0.2.md" = "fll/increments-v0.2.md"
+"loop/CONTRACT.md" = "fll/loop/CONTRACT.md"
+"examples/docking.fll" = "fll/examples/docking.fll"
+"examples/docking.DOCK-7.fli" = "fll/examples/docking.DOCK-7.fli"
 
 [tool.hatch.build.targets.wheel.sources]
 "checker" = "fll/checker"

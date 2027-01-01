@@ -318,7 +318,7 @@ def read_or_make(ours, adapter, command):
 def told_of_doors(hello, knows):
     """what the app can do next to what the spec speaks of"""
     if 'doors' not in hello:
-        return ['What this app can do beside this is not known: the adapter does not tell its `doors` (README.md)']
+        return ['What this app can do beside this is not known: the adapter does not tell its `doors` (fll guide app)']
     doors, extra = hello['doors'], unspoken(hello['doors'], knows)
     reached = {x for d in doors.values() if not isinstance(d, dict) and d for x in ([d] if isinstance(d, str) else d)}
     apart = [f'{door}: {d["apart"]}' for door, d in sorted(doors.items()) if isinstance(d, dict)]

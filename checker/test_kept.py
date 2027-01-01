@@ -37,6 +37,27 @@ class Kept(unittest.TestCase):
         self.assertNotIn('Traceback', r.stderr)
         return r.returncode, r.stdout + r.stderr
 
+    def test_what_a_tool_makes_is_not_left_half(self):
+        """the tests of a story, the spec with its toggles and the check in an app: on a full disk the old ones are still there, every one of them"""
+        self.story('ONE', '  toggle beta\n  add rule to book: requires people ≥ 1 else nobody [B5]')
+        write = f"import sys; sys.path.insert(0, {os.path.join(ROOT, 'apptest')!r}); import pack; pack.write('out', dict(spec='', stories=[], rules=dict(), tests=list(range(9999))), dict())"
+        for what, tool, names in (('story', lambda most: self.fll('story', 'app.fll', 'ONE.fli', '-o', 'out', most=most)[0], ('story.json', 'tests.json')),
+                                  ('toggles', lambda most: self.fll('toggles', 'app.fll', 'ONE.fli', '-o', 'out/both.fll', most=most)[0], ('both.fll',)),
+                                  ('pack', lambda most: self.python(write, most), ('kept.json.gz', 'rules.json', 'known.json', 'gate.py', 'play.py', 'README.md'))):
+            with self.subTest(what):
+                os.makedirs(os.path.join(self.dir, 'out'), exist_ok=True)
+                for n in names:
+                    self.write(f'out/{n}', 'old')
+                self.assertNotEqual(tool(300), 0)
+                self.assertEqual({n: self.read(f'out/{n}') for n in names}, dict.fromkeys(names, 'old'))
+                self.assertEqual(glob.glob(os.path.join(self.dir, 'out', '*.new')), [])
+                self.assertEqual(tool(None), 0)
+                self.assertNotIn('old', [self.read(f'out/{n}') for n in names if n not in ('README.md', 'kept.json.gz')])
+
+    def python(self, code, most):
+        full = (lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (most, most))) if most else None
+        return subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, cwd=self.dir, env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'}, preexec_fn=full).returncode
+
     def test_a_disk_that_is_full(self):
         untidy = APP.replace('    requires people', '    requires  people').replace('glossary', 'glossary  ')
         self.story('ONE', '  add field to Room: floor count')

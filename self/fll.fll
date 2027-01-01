@@ -253,6 +253,13 @@ axioms
   F28 business Never over your own work: a tool does not write over a file that the same command reads, and puts no page, text or data in the place of a spec, a
     story, or the history, examples and judgments that stand beside a spec. Only a command that is meant to change a spec does that. It writes nothing when a word was typed
     that it does not know, and a change that somebody else makes at the same time is never lost.
+  F29 business All of it is in the box: whoever installed the tools can read there, without a network or the repository, the whole language, how a story, an app
+    and its tests are made, and a whole example, all of the version that they have. Where a tool says to read on, it names a command that shows it.
+  F30 business Set up in one command: a tool writes in the repository of a team a check for its pipeline, held to one version, and what an AI that works there
+    has to know to keep to the specs. What others wrote in these files stays as it is, and what is already there is said. A second time it changes only what it wrote itself.
+  F31 business Judged in one command: for the rules in plain words, which nothing can prove, a tool writes the question for an AI and takes its answer, or that of a person.
+    It asks only for those that nobody judged yet or that changed since. It takes no answer that was given on another text of the spec, none of the AI that wrote the spec, and none without a
+    rule of the spec as its ground. What a person decided stays until the text changes, and for a rule of the highest ranks that person is an owner.
 queries
   report(context) gives every Statement of context with its rank, status and Evidence, errors first
   glossary(context) gives the approved Terms of context and of the shared kernel, by name

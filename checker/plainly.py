@@ -45,7 +45,7 @@ WORDS = [
      r'may be left out, because the field of that name is optional: \1. Must one be there? Write its kind behind it, like `due date`'),
 ]
 # notes that only say what is left to somebody else, and how they are told together
-LEFT = {'J1': 'for a person or an AI to judge', 'Q1': 'about later moments, tried by `quint/`', 'O3': 'for the builder to show in the code'}
+LEFT = {'J1': 'for a person or an AI to judge: fll judge', 'Q1': 'about later moments, tried by `quint/`', 'O3': 'for the builder to show in the code'}
 
 
 def fold(text, first, rest):
@@ -339,7 +339,7 @@ def syntax(path, text, wrong):
         yield '     ' + raw.strip()
         yield ' ' * (5 + max(column - 1 - deep, 0)) + '^'
     yield ''
-    yield 'How every line is written: grammar/fll.grammar; the language with examples: language-v0.4.md'
+    yield 'How every line is written: fll guide language 2; one whole spec: fll guide example'
 
 
 def tell(path, strict=False):

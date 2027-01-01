@@ -1,11 +1,15 @@
 """The `fll` command: it finds the tool and hands it what follows. Every tool can also be run as it is: python3 checker/fllc.py app.fll"""
 import ast, difflib, os, re, subprocess, sys
 from . import __version__
+from .guide import guide
 from .help import told
+from .setting_up import setup
 
 TOOLS = {
     'Write': {
+        'guide': ('', 'the language, stories, building and testing an app, and a whole example: to read, for you or for your AI'),
         'new': ('', 'a small spec to start from: fll new app.fll; a story on it: fll new ONE.fli app.fll'),
+        'setup': ('', 'FLL in your repository: a check for your pipeline, and what your AI has to know'),
         'grammar': ('checker/grammar.py', 'is every line well-formed FLL?'),
         'check': ('checker/plainly.py', 'is the spec right? What is wrong, where, a case that shows it, and what to do'),
         'ci': ('checker/ci.py', 'the same for a whole repository, with its stories and approved examples: one command for a pipeline'),
@@ -13,6 +17,7 @@ TOOLS = {
         'read': ('checker/english.py', 'a spec or a story in plain English, for the person who approves it'),
         'examples': ('checker/examples.py', 'examples of the rules, for a person to approve'),
         'answers': ('checker/answers.py', 'does every answer of an interview stand in the spec?'),
+        'judge': ('checker/judge.py', 'the rules in plain words, which nothing can prove: ask an AI, or write down what a person decides'),
         'missing': ('checker/missing.py', 'what does a new spec leave out of the app it replaces?'),
         'optimize': ('checker/optimize.py', 'rules that the spec can do without'),
     },
@@ -72,7 +77,7 @@ def home():
 
 
 def usage():
-    out = [f'fll {__version__}: specs that a checker can prove and an AI can build from', '', '  fll <command> …            fll <command> --help says what to type', '', '  First time? fll new my-app.fll, and then fll check my-app.fll']
+    out = [f'fll {__version__}: specs that a checker can prove and an AI can build from', '', '  fll <command> …            fll <command> --help says what to type', '', '  First time? fll new my-app.fll, and then fll check my-app.fll', '  An AI writes for you? Give it what fll guide language and fll guide stories print']
     for group, tools in TOOLS.items():
         out += ['', group] + [f'  {name:11} {what}' for name, (_, what) in tools.items()]
     return '\n'.join(out)
@@ -172,11 +177,21 @@ def main():
         if wrong:
             print(wrong, file=sys.stderr)
         return 2 if wrong else 0
+    if name == 'guide' and not {'-h', '--help'} & set(rest):
+        text, wrong = guide(rest, home(), {n: p for tools in TOOLS.values() for n, (p, _) in tools.items() if p})
+        print(text or wrong, file=sys.stderr if wrong else sys.stdout)
+        return 2 if wrong else 0
+    if name == 'setup' and not {'-h', '--help'} & set(rest):
+        sys.path.insert(0, os.path.join(home(), 'checker'))
+        from core import whole
+        text, wrong = setup(rest, whole.put)
+        print(text or wrong, file=sys.stderr if wrong else sys.stdout)
+        return 2 if wrong else 0
     path = os.path.join(home(), *tool[0].split('/'))
     ours = rest[:rest.index('--')] if '--' in rest else rest      # what stands behind `--` is for the adapter
     if not ours and name != 'ci' or {'-h', '--help'} & set(ours):        # `fll ci` alone: this folder
         if '--all' in ours:
-            print(tell(name, path) if tool[0] else tool[1])
+            print(tell(name, path) if tool[0] else told(name))
         else:
             print(told(name) + (f'\nMore about how it works: fll {name} --help --all' if tool[0] else ''))
         return 0 if ours else 2

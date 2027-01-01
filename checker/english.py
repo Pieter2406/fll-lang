@@ -95,7 +95,7 @@ class English:
             return self.expr(what[1])
         first, more = ' '.join(what[1]), what[2]
         own = first in self.type(left).get('vals', ()) and (first in ('none', 'known', 'empty') or first in self.names)      # a value that is called so
-        word = f'“{first}”' if own else {'none': 'left open', 'known': 'there', 'empty': 'empty', 'given': 'sent along'}.get(first) or (self.expr(('path', what[1])) if first in self.names else low(first))
+        word = f'“{first}”' if own else {'none': 'left open', 'known': 'there', 'empty': 'empty', 'given': 'filled in' if left[0] == 'path' and len(left[1]) > 1 else 'sent along'}.get(first) or (self.expr(('path', what[1])) if first in self.names else low(first))
         return row([word, *map(low, more)], 'or')
 
     def truth(self, e, no):

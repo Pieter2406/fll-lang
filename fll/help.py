@@ -1,9 +1,15 @@
 """What `fll <command> --help` says: what it is for, what to type, and what comes next. How a tool works stands at the top of its own file; `--all` shows that."""
 
 HELP = {
+    'guide': ('The language, stories, how an app is built and tested, and a whole example. All of this version, and without a network.',
+              ('fll guide', 'what there is'), ('fll guide language', 'the whole language: give this to an AI that writes specs'), ('fll guide language 4', 'one part of it'),
+              'fll new app.fll'),
     'new': ('Writes a small spec that works, or a small story on a spec, to start from.',
             ('fll new app.fll', 'a spec'), ('fll new ONE.fli app.fll "What somebody can do"', 'a story: a change to that spec'),
             'fll check app.fll'),
+    'setup': ('Writes in your repository what it needs to work with FLL: a check for your pipeline (GitHub or GitLab) and a piece in AGENTS.md for the AI that works there. What you wrote yourself stays.',
+              ('fll setup', 'in this repository'), ('fll setup --look', 'only shows what it would write'),
+              'fll ci'),
     'grammar': ('Is every line written as FLL? It proves nothing, so it is quick.',
                 ('fll grammar app.fll', 'every line that is not, with its place'), ('fll grammar --rule Condition "b.due < today"', 'try one piece'),
                 'fll check app.fll'),
@@ -29,6 +35,11 @@ HELP = {
     'answers': ('Does every question that was asked in an interview stand in the spec, with its answer and the rule that says it?',
                 ('fll answers app.fll', 'what is open, assumed, or said nowhere'), ('fll answers app.fll ONE.fli', 'the same for a story'),
                 'fll check app.fll'),
+    'judge': ('Does the spec keep to its rules in plain words (axioms)? Nothing can prove those, so an AI that did not write the spec says it, or a person.',
+              ('fll judge app.fll -o question.txt', 'what to ask the AI: only what is new or changed'),
+              ('fll judge app.fll answer.json --judge MODEL --author MODEL', 'checks its answer and keeps it'),
+              ('fll judge app.fll --decide X1 yes "why" --by ann', 'what a person decides'),
+              'fll check app.fll'),
     'missing': ('What does a new spec leave out of the app that it replaces?',
                 ('fll missing new.fll old.fll', 'how much is open, per subject'), ('fll missing new.fll old.fll --list', 'every open point'),
                 'fll read new.fll'),

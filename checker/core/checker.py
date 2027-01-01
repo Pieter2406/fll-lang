@@ -8,6 +8,8 @@ from core.expr import Expr
 from core.reached import Reached
 from core.values import V
 
+KINDS = ('text', 'count', 'number', 'money', 'percent', 'date', 'moment', 'period')
+
 
 class Checker(Reached):
     """everything that is checked about one spec. The layers it stands on, each only using the ones before it: Commands, Effects,
@@ -27,6 +29,7 @@ class Checker(Reached):
                 self.prepare(cmd)
             except SpecError as e:
                 s.f('error', 'T1', f'{cmd}: {e}')
+        self.kind_or_none()
         self.may_be_left_out()
         self.check_unless()
         self.check_others()
@@ -63,6 +66,15 @@ class Checker(Reached):
             except (SpecError, z3.Z3Exception) as e:
                 s.relations.remove(r)
                 s.f('error', 'S9', f'where {r}: {e}')
+
+    def kind_or_none(self):
+        """`moment | none` is a choice of two words. Whoever writes it wants a moment that may be left out"""
+        for T, d in self.s.terms.items():
+            for f, ft in d['fields'].items():
+                vals = ft['vals'] if ft['k'] == 'enum' else []
+                kind = [v for v in vals if v != 'none']
+                if len(vals) == 2 and len(kind) == 1 and (kind[0] in KINDS or kind[0] in self.s.terms):
+                    self.s.f('warn', 'G5', f'{T}.{f} is the word “{kind[0]}” or the word “none”, and never a {kind[0]} itself. Write `{f} optional {kind[0]}`')
 
     def may_be_left_out(self):
         """an input without a kind of its own takes that of the field with its name: when that is optional, so is the input"""

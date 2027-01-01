@@ -1,6 +1,6 @@
 """The way to mend a mistake: the word that was probably meant, or how a line is written that is no FLL."""
 import difflib, re
-from core.written import rule
+from core.written import reads, rule
 
 
 TRUTH = {'true': 'yes', 'false': 'no'}
@@ -21,9 +21,11 @@ def like(word, words):
     return f'. Write `{TRUTH[word.lower()]}`' if word.lower() in TRUTH else meant(word, words, many=0)
 
 
+RANKS = ('technical', 'functional', 'business', 'integrity', 'mandatory')
 TYPES = {**dict.fromkeys(('integer', 'int', 'long', 'whole'), 'count'), **dict.fromkeys(('float', 'double', 'decimal', 'numeric'), 'number'),
          **dict.fromkeys(('string', 'str', 'varchar', 'char'), 'text'), **dict.fromkeys(('boolean', 'bool', 'flag'), 'yes/no'),
-         **dict.fromkeys(('datetime', 'timestamp', 'time'), 'moment'), 'day': 'date', 'interval': 'period'}
+         **dict.fromkeys(('datetime', 'timestamp', 'time'), 'moment'), 'day': 'date', 'interval': 'period',
+         **dict.fromkeys(('amount', 'euro', 'euros', 'eur', 'dollar', 'dollars', 'currency'), 'money'), 'percentage': 'percent'}
 SIGNS = (('&', '`and`'), ('|', '`or`'), ('!', '`not (…)`'))
 STARTS = {**dict.fromkeys(('require', 'must', 'needs', 'need', 'ensure', 'check', 'assert'), 'requires'),
           **dict.fromkeys(('refuse', 'reject', 'rejects', 'deny', 'forbid', 'forbids'), 'refuses')}
@@ -69,7 +71,66 @@ def advice(line, column, message):
     word = re.search(r'\b(?:every|some|no|two|open)\s+([a-z]\w*)\s+$', before)
     if word and 'with a capital' in expected:
         return f'a thing is written with a capital: write `{word.group(1).capitalize()}`'
-    return asked(at, here, before, last, expected) or ending(line, at, here, before, last, expected)
+    return fact(at, before, last, expected) or condition(line, at, here, before, expected) or asked(at, here, before, last, expected) or ending(line, at, here, before, last, expected)
+
+
+def fact(at, before, last, expected):
+    """the same, for a field that may be empty or holds one of a few words, and for a setting"""
+    field = re.search(r'(\w+) (\w+) ?$', before)
+    if field and '"|"' in expected and re.match(r'optional\b|\?|or (none|nothing|empty|null)\b|\| *null\b', at):
+        name = re.search(r'(\w+) optional \w+ ?$', before)
+        return f'what may be left empty says so before its type: write `{name[1] if name else field[1]} optional {field[2]}`'
+    if re.search(r'\boptional *$', before) and not at.strip() and (name := re.search(r'(\w+) optional *$', before)):
+        return f'its type comes behind `optional`: write `{name[1]} optional text`, or another type'
+    if field and '"|"' in expected and re.match(r'/ *\w', at):
+        words = [field[2], *re.findall(r'\w+', re.match(r'(/ *\w+ *)+', at)[0])]
+        return f'one of a few words: write `{field[1]} {" | ".join(words)}`'
+    if field and field[2] in ('list', 'set', 'array', 'map') and '"|"' in expected:
+        return 'FLL has no lists in a field: make each of them a thing of its own in the glossary, with a field that says what it belongs to, such as `room Room fixed`'
+    if expected.startswith('a type') and (round_ := re.match(r'\(([\w |]+)\)', at)):
+        return f'without brackets: write `{last} {round_[1]}`'
+    if expected.startswith('a value: 30') and (value := re.match(r'(?:[=:]|count\b|number\b) *([\d\[][^#]*)', at)):
+        return f'a setting and its value stand behind each other: write `{last} {value[1].strip()}`'
+    unit = re.match(r'\s+(\w+) (\d+) +$', before)
+    if unit and re.match(r'[a-z]\w*\s*(#.*)?$', at) and '","' in expected:
+        word = re.match(r'\w+', at)[0]
+        return f'a value has no unit, so say that in the name: write `{unit[1] if word in unit[1] else unit[1] + "_" + word} {unit[2]}`'
+    return ''
+
+
+def condition(line, at, here, before, expected):
+    """the same, for `if … then …` inside a condition, and for a guarantee without its rank"""
+    if expected.startswith('a rank') and re.match(r'\s+[A-Z]+\d+\w* $', before):
+        if here in RANKS:
+            return f'without a colon: write `{before.strip()} {here} {" ".join(re.findall(chr(92) + "w+", at)[1:2])} …`'
+        return f'say how firm it is, before the rest: write `{before.strip()} functional {here} …`, or another rank ({", ".join(RANKS)})'
+    if '"requires"' not in expected and (here in ('if', 'implies') or re.match(r'=?[=-]?>|[⇒→]|\)', at) and THEN.search(line)) and not re.match(r'\s*(then )?(when|if)\b', line):
+        return f'`if A then B` is said with `not` and `or`: write `{turned(line) or "not (A) or (B)"}`'
+    return ''
+
+
+THEN = re.compile(r' *(?:\bimplies\b|[=-]>|[⇒→]) *')
+
+
+def turned(line):
+    """`if A then B` or `A implies B` as FLL writes it, but only when it is the whole condition and cannot be read in two ways; else nothing"""
+    text = re.sub(r'\s*\[\w+(?: \w+)?\]\s*$', '', re.sub(r'\s+#.*$', '', line))
+    got = re.match(r'\s*(?:[A-Z]+\w*\d\w* \w+ +)?(?:(?:every|some|no) [^:]*: |requires )(.*)$', text)
+    if not got:
+        return ''
+    said = re.sub(r'\s+else \w+$', '', got[1]) if 'requires ' in text[:got.start(1)] else got[1]
+    two = re.fullmatch(r'if (.+?)(?: then |, *then |, *)(.+)', said) if said.startswith('if ') else re.fullmatch(f'(.+?){THEN.pattern}(.+)', said)
+    if not two:
+        return ''
+    parts = []
+    for x in (two[1].strip(), two[2].strip()):
+        x = x[1:-1] if re.fullmatch(r'\([^()]*\)', x) else x
+        if re.search(r'\b(if|then|else|implies|unless)\b|[:,]', x) or THEN.search(x) or x.count('(') != x.count(')'):
+            return ''
+        parts.append(x)
+    first, then = parts
+    way = f'not ({first}) or ' + (f'({then})' if re.search(r' (and|or) ', then) else then)
+    return way if reads(f'`{way}`', '') else ''
 
 
 def asked(at, here, before, last, expected):

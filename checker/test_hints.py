@@ -37,6 +37,67 @@ class Words(unittest.TestCase):
         self.assertIn('write `open = no`', said('with name, seats', 'with name, seats, open no', spec))
         self.assertIn('Write `yes`', said('with name, seats', 'with name, seats, open = true', spec))
 
+    def test_what_a_newcomer_writes(self):
+        """(what is written, what the advice says, the spec with that advice): each advice is one that the checker then takes"""
+        field, limit, guard = 'seats count', 'max_people 8', 'every Booking b: b.people ≤ b.room.seats'
+        cases = [(field, f'{field}, note {a}', b, f'{field}, note {c}') for a, b, c in (
+                    ('text optional', 'write `note optional text`', 'optional text'), ('text?', 'write `note optional text`', 'optional text'),
+                    ('text or none', 'write `note optional text`', 'optional text'), ('open/paid', 'write `note open | paid`', 'open | paid'),
+                    ('(open | paid)', 'without brackets: write `note open | paid`', 'open | paid'), ('amount', 'write `money`', 'money'), ('euro', 'write `money`', 'money'),
+                    ('optional', 'write `note optional text`', 'optional text'))]
+        cases += [(limit, f'max_people{a}', 'write `max_people 8`', limit) for a in (' = 8', ': 8', ' count 8')]
+        cases += [(limit, 'max_people 8 weeks', 'write `max_people_weeks 8`', limit)]
+        cases += [(guard, f'every Booking b: {a}', 'write `not (b.people > 1) or b.room.seats > 1`', 'every Booking b: not (b.people > 1) or b.room.seats > 1') for a in (
+                    'if b.people > 1 then b.room.seats > 1', 'if b.people > 1, b.room.seats > 1', 'b.people > 1 implies b.room.seats > 1', 'b.people > 1 => b.room.seats > 1',
+                    'b.people > 1 -> b.room.seats > 1', '(b.people > 1) ⇒ b.room.seats > 1')]
+        cases += [('I2 functional every', 'I2 every', 'write `I2 functional every …`', 'I2 functional every')]
+        for old, new, advice, right in cases:
+            with self.subTest(new):
+                self.assertIn(old, SPEC)
+                text = SPEC.replace(old, new, 1)
+                self.assertIn(advice, ' | '.join(say for *_, say in mend(grammar.check(text), text)))
+                self.assertEqual(grammar.check(SPEC.replace(old, right, 1)), [])
+        text = SPEC.replace(field, 'tags list of text', 1)
+        self.assertIn('FLL has no lists', ' | '.join(say for *_, say in mend(grammar.check(text), text)))
+
+    def test_if_then_is_only_turned_around_when_that_is_sure(self):
+        """a condition with more around it gets the form and not a line, for that line could say something else"""
+        guard, a, b = 'every Booking b: b.people ≤ b.room.seats', 'b.people > 1', 'b.room.seats > 1'
+        say = lambda text: ' | '.join(s for *_, s in mend(grammar.check(text), text))
+        for cond in (f'b.people > 0 and ({a} implies {b})', f'b.people > 0 and if {a} then {b}', f'(if {a} then {b}) and b.people > 0', f'if {a} then {b} else b.people > 3',
+                     f'{a} implies {b} implies b.people > 3', f'if {a}, {b}, b.people > 2', f'some Room r: r.seats > 1 implies {b}', f'if {a} then if {b} then b.people > 2'):
+            with self.subTest(cond):
+                got = say(SPEC.replace(guard, f'every Booking b: {cond}'))
+                self.assertIn('`not (A) or (B)`', got)
+                self.assertNotIn('b.room', got)
+        for cond, want in ((f'if {a} and b.people < 9 then {b} and b.people > 2', f'`not ({a} and b.people < 9) or ({b} and b.people > 2)`'), (f'({a}) implies ({b})', f'`not ({a}) or {b}`')):
+            self.assertIn(want, say(SPEC.replace(guard, f'every Booking b: {cond}')))
+            self.assertEqual(grammar.check(SPEC.replace(guard, f'every Booking b: {want[1:-1]}')), [])
+        got = say(SPEC.replace('requires people ≤ room.seats else', 'requires if people > 1 then room.seats > 1 else'))
+        self.assertIn('`not (people > 1) or room.seats > 1`', got)
+
+    def test_other_advice_that_was_wrong(self):
+        def say(old, new):
+            text = SPEC.replace(old, new, 1)
+            return ' | '.join(s for *_, s in mend(grammar.check(text), text))
+        self.assertIn('write `note optional moment`', say('seats count', 'seats count, note optional moment or none'))
+        self.assertIn('write `max_people 8`', say('max_people 8', 'max_people 8 people'))
+        self.assertIn('write `I2 mandatory every …`', say('I2 functional every', 'I2 mandatory: every'))
+        self.assertIn('technical, functional, business, integrity, mandatory', say('I2 functional every', 'I2 every'))
+
+    def test_a_kind_or_none(self):
+        """`moment | none` is a choice of two words, so a moment can never stand in it"""
+        for kind in ('moment', 'text'):
+            found = fllc.check_text(SPEC.replace('seats count', f'seats count, seen {kind} | none'), light=True).findings
+            said = [m for level, _, m in found if level == 'warn' and 'optional' in m]
+            self.assertEqual(said, [f'Room.seen is the word “{kind}” or the word “none”, and never a {kind} itself. Write `seen optional {kind}`'])
+        found = fllc.check_text(SPEC.replace('seats count', 'seats count, seen text | image'), light=True).findings
+        self.assertFalse([m for _, _, m in found if 'optional' in m])
+
+    def test_a_thing_or_none(self):
+        found = fllc.check_text(SPEC.replace('people count fixed', 'people count fixed, next Room | none'), light=True).findings
+        self.assertIn('Booking.next is the word “Room” or the word “none”, and never a Room itself. Write `next optional Room`', [m for _, _, m in found])
+
     def test_nothing_like_it(self):
         got = said('room.seats else', 'room.colour else')
         self.assertNotIn('Did you mean', got)

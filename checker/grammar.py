@@ -353,7 +353,7 @@ class Grammar:
         start = 'Story' if s.startswith(MARKS['SECTION'] + 'increment') else 'Spec'
         if re.search(r'\n§rules(?![^\n ])', s):
             n = next(i for i, l in enumerate(text.split('\n')) if re.match(r'rules\b', l))
-            return None, s, [(n + 1, 1, 'a section "rules" is the notation v0.3: write every rule under its command (language-v0.4.md, section 2)')]
+            return None, s, [(n + 1, 1, 'a section "rules" is the notation v0.3: write every rule under its command (language-v0.4.md, section 2: fll guide language 2)')]
         tree = None
         while len(found) < most:
             tree, err = self.read(s, start)

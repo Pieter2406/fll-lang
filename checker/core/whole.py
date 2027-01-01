@@ -40,7 +40,7 @@ def alone(*paths):
 
 
 def put(files, unless=None):
-    """{path: text}: first all of them beside the old ones, then each in its place, in this order. So a full disk leaves every one as it was.
+    """{path: text, or bytes}: first all of them beside the old ones, then each in its place, in this order. So a full disk leaves every one as it was.
     unless: (path, text) that this was worked out from; when it is no longer that, somebody changed it and nothing is written"""
     ready = []
     try:
@@ -68,7 +68,7 @@ def put(files, unless=None):
             except OSError as e:
                 if new is not None and e.errno not in (errno.EBUSY, errno.EXDEV):      # (one file that is mounted on its own cannot be replaced)
                     raise OSError(e.errno, e.strerror, path) from None
-                with open(path, 'w', encoding='utf-8') as f:
+                with opened(path, text) as f:
                     f.write(text)
     finally:
         for new, *_ in ready:
@@ -76,10 +76,14 @@ def put(files, unless=None):
                 os.remove(new)
 
 
+def opened(path, text):
+    return open(path, 'wb') if isinstance(text, bytes) else open(path, 'w', encoding='utf-8')
+
+
 def _beside(real, text):
     new = f'{real}.{os.getpid()}.new'
     try:
-        with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666), 'w', encoding='utf-8') as f:
+        with opened(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666), text) as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())

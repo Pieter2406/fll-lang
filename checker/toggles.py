@@ -13,7 +13,7 @@ import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, reader
 from core import contexts, ends
-from core.whole import keeps
+from core.whole import keeps, put
 from diffs.apply import apply_all
 from diffs.increment import load
 from diffs.lines import IncError
@@ -149,13 +149,11 @@ def main(argv):
                   + '. Every mix was still tried, with that story really applied and left out')
             return 1
         try:
-            f = open(opt['-o'], 'w', encoding='utf-8')
+            put({opt['-o']: f'# Made by `fll toggles` from {os.path.basename(path)} with {", ".join(i.name for i in incs)}. Do not change it: change those, and make it again.\n'
+                            f'# A setting toggle_… is 1 when that toggle is on, and 0 when it is off.\n'
+                            f'# New fields, words and queries are in it with every toggle off too: nothing uses them then.\n' + r.text})
         except OSError as e:
             ends.stop(e, f'{opt["-o"]} was not written: {e.strerror}')
-        with f:
-            f.write(f'# Made by `fll toggles` from {os.path.basename(path)} with {", ".join(i.name for i in incs)}. Do not change it: change those, and make it again.\n'
-                    f'# A setting toggle_… is 1 when that toggle is on, and 0 when it is off.\n'
-                    f'# New fields, words and queries are in it with every toggle off too: nothing uses them then.\n' + r.text)
         print(f'\n{opt["-o"]} is there')
     return 1 if r.bad or not names_of(incs) else 0
 

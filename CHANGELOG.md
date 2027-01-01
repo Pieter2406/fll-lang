@@ -1,6 +1,27 @@
 # What changed
 
-The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 and 0.8 ask for no change in your specs; 0.6 asked for one, its first point.
+The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7, 0.8 and 0.9 ask for no change in your specs; 0.6 asked for one, its first point.
+
+## 0.9.0
+
+For a team that starts with FLL today: what is installed tells all there is to know, one command sets up the repository, and what nothing can prove gets a judge. Nothing that you run today
+works otherwise, but for `judge.py prompt` and `judge.py record`, which became `fll judge`.
+
+- **All there is to read comes with the install: `fll guide`.** The language, stories, how an app is built and tested, and a whole example, of your version and without a network. Give
+  `fll guide language` to the AI that writes your specs. Until now the tools named files that only the repository has, and `fll rules build` did not work at all after `pip install`.
+- **`fll check` finds the steps to a mistake more often**: for 21 of 25 guarantees that failed when a rule was taken out, where it was 13. It also shows them with times close together, and no
+  longer says that "no rule says" a period that a rule does fill in. The example on the front page was one that it did not find; now a test holds that page to what the tool says.
+- **A large spec is checked in a third of the time.** From 40 actions on the proofs are made in four processes side by side: 118 actions take 43 seconds instead of 117 on a computer with four
+  processors. The verdicts are the same (which rules a proof names beside its own may differ), and smaller specs are checked as they were.
+- **Set up in one command: `fll setup`.** It writes a check for your pipeline (GitHub or GitLab), held to the version that you have, and a piece in `AGENTS.md` that tells the AI that works in
+  your repository how to keep to the specs. What you wrote there stays, and a second time only its own piece is renewed. `fll setup --look` shows it first.
+- **The rules in plain words get a judge: `fll judge`.** It writes the question for an AI that did not write the spec, checks the answer and keeps it: only what is new or changed is asked, each
+  judgment names a rule as its ground, and an answer about an older text is not taken. When a rule, word or action comes or goes, each
+  judgment is asked again: a new action may break what was fine. `fll judge app.fll --decide X1 yes "why" --by ann` keeps what a person decides.
+  `judge.py prompt` and `judge.py record` are gone.
+- `fll story -o`, `fll toggles -o`, `fll play` and `fll pack` no longer leave half a file when they are stopped halfway: what was there stays until all of the new is ready.
+- **What a newcomer writes wrong gets the line as it must be**: `limit = 14`, `note text optional`, `open/paid`, `price amount`, `if … then …` in a guarantee, a guarantee without its rank.
+  `moment | none` was taken without a word, as a choice of two words; now `fll check` says to write `optional moment`.
 
 ## 0.8.0
 

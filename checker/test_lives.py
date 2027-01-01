@@ -86,6 +86,20 @@ class Steps(unittest.TestCase):
                 self.assertIn(cmd, told[1].splitlines()[-1].lower())
                 self.assertNotIn('never come about', out)
 
+    def test_the_mistake_on_the_front_page(self):
+        """a ship must be there, two docks, a stay and a move: most of what is tried at random is refused, and that may not use up a life"""
+        path = os.path.join(ROOT, 'examples', 'docking.fll')
+        spec = fllc.read_spec(path)
+        for text, id, last in ((without(spec, 'V1'), 'I2', 6), (re.sub(r'(?s)    requires no docked Stay s: s ≠ stay.*?\[V2 integrity\]\n', '', spec), 'I1', 9)):
+            with self.subTest(id):
+                self.assertNotEqual(text, spec)
+                steps = lives.Lives(text, path).steps(id, 'move')
+                self.assertTrue(steps)
+                self.assertLessEqual(len(steps), last)
+                self.assertIn('move', steps[-1][1].lower())
+                self.assertNotIn('No rule says', str(steps))                                  # `with dock, ship, slot` says it, also for a period
+                self.assertNotIn('days ago', str(steps))
+
     def test_only_the_steps_that_matter(self):
         two = lives.Lives(without(DESK, 'L1')).steps('I1', 'lend')
         self.assertEqual([re.sub(r'^\d+ days? later: ', '', s.lower()).split(':')[0].split(',')[0] for n, s in two], ['add tool', 'lend', 'lend'])

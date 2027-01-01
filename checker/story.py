@@ -27,7 +27,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json, re
 import fllc, increments
-from core import ends, patience
+from core import ends, patience, whole
 from core.texts import low
 from fllc import SpecError
 from spoken import Spoken, tell
@@ -133,9 +133,7 @@ def main():
     if dst:
         os.makedirs(dst, exist_ok=True)
         tests = got.pop('tests')
-        for f, d in (('story.json', got), ('tests.json', tests)):
-            with open(os.path.join(dst, f), 'w') as out:
-                json.dump(d, out, indent=1, ensure_ascii=False)
+        whole.put({os.path.join(dst, f): json.dumps(d, indent=1, ensure_ascii=False) for f, d in (('story.json', got), ('tests.json', tests))})
         print(f'\nWritten: {dst}/story.json (all of this) and {dst}/tests.json (the tests).')
     elif '--from' not in args:
         print(f'\nReady to build? This writes the tests and all of the above as files: fll story {" ".join(args)} -o out')

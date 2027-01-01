@@ -89,7 +89,7 @@ function mark(a) {
 }
 const OLD_FORM = 'this spec is written in the v0.3 notation (a section "rules" with "<id> <rank> <command> rejects … when …"). ' +
   'Since v0.4 every rule stands under its command (requires … else …, refuses … as …, then …). ' +
-  'How a rule is written: language-v0.4.md, section 2';
+  'How a rule is written: language-v0.4.md, section 2: fll guide language 2';
 function readSections(text) {
   const secs = {}; let cur = null;
   for (const raw of text.split('\n')) {

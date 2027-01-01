@@ -51,20 +51,24 @@ def check_text(text, keep=False, finite=None, light=False, path=None, without=()
     return (spec, ch) if keep else spec
 
 
-def judged(findings, verdicts, holds=lambda v: True):
-    """the findings with what the LLM judge said about each axiom in place of "to be judged". holds: is what was judged still the same text?"""
+def judged(findings, verdicts, holds=lambda v: True, same=lambda v: True):
+    """the findings with what the LLM judge said about each axiom in place of "to be judged". holds: is what was judged still the same text?
+    same: are there still the same statements?"""
     said, out = {v['axiom']: v for v in verdicts}, []
     for level, code, msg in findings:
         m = re.match(r'([\w.]+) \(axiom', msg) if code == 'J1' else None
         v = said.get(m.group(1)) if m else None
         if v is None:
             out.append((level, code, msg))
+        elif not same(v):
+            out.append(('warn', 'J1', f'{m.group(1)}: rules, words or actions came or went since {v["judge_model"]} judged it, and it was not judged with those: judge it again'))
         elif not holds(v):
             out.append(('warn', 'J1', f'{m.group(1)}: what it is about changed since {v["judge_model"]} judged it, so that says nothing now: judge it again'))
         elif v['answer'] == 'satisfied':
-            out.append(('ok', 'J1', f'{m.group(1)} judged satisfied by {v["judge_model"]} (cites {", ".join(v.get("citations", []))})'))
+            cites = ', '.join(v.get('citations') or [])
+            out.append(('ok', 'J1', f'{m.group(1)} judged satisfied by {v["judge_model"]}' + f' (cites {cites})' * bool(cites)))
         elif v['answer'] == 'violated':
-            out.append(('error', 'J1', f'{m.group(1)} judged VIOLATED by {v["judge_model"]}: {v.get("case") or v.get("why")}'))
+            out.append(('error', 'J1', f'{m.group(1)} ' + ('does not hold, says ' if v.get('person') else 'judged VIOLATED by ') + f'{v["judge_model"]}: {v.get("case") or v.get("why")}'))
         else:
             out.append(('warn', 'J1', f'{m.group(1)}: the judge cannot tell ({v.get("why", "")[:160]}); a person decides'))
     return out
@@ -116,14 +120,14 @@ def prove(path):
         raise Unread(str(e))
     verdicts = re.sub(r'\.fll$', '.verdicts.json', path)       # what the LLM judge said, kept next to the spec
     if os.path.exists(verdicts):
-        from diffs.judgments import Doc, fact_current          # it reads specs with this file, so not at the top
+        from diffs.judgments import Doc, fact_current, same_statements          # it reads specs with this file, so not at the top
         try:
             with open(verdicts, encoding='utf-8') as f:
                 said = json.load(f)
             if not isinstance(said, list):
                 raise TypeError('no list')
             doc = Doc(link(text, path))
-            spec.findings = judged(spec.findings, said, lambda v: fact_current(v, doc))
+            spec.findings = judged(spec.findings, said, lambda v: fact_current(v, doc), lambda v: same_statements(v, doc))
         except (ValueError, TypeError, KeyError, AttributeError) as e:
             spec.f('error', 'J1', f'{os.path.basename(verdicts)} is damaged, so nobody knows what was judged ({type(e).__name__})')
     return text, spec
@@ -143,7 +147,7 @@ def main():
         wrong = told(e.wrong, e.text)
         for n, c, m in wrong:
             print(f'  ✗ [SY] line {n}, column {c}: {m}\n         {e.text.split(chr(10))[n - 1].strip()}')
-        print(f'  = {len(wrong)} syntax error{"s" * (len(wrong) != 1)}; nothing was proved (the syntax: grammar/fll.grammar)')
+        print(f'  = {len(wrong)} syntax error{"s" * (len(wrong) != 1)}; nothing was proved (the syntax: fll guide grammar)')
         return 1
     return report(path, spec, text)
 

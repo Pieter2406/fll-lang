@@ -23,10 +23,26 @@ def pins_for(doc, ids):
 
 
 def fact_current(v, doc):
-    """a stored judgment (judged fact) holds while every statement it was pinned to is unchanged"""
+    """a stored judgment (judged fact) holds while every statement it was pinned to is unchanged, and no other came or went"""
     if doc is None or 'pins' not in v:
         return False
-    return pins_for(doc, v['pins']) == v['pins']
+    return pins_for(doc, v['pins']) == v['pins'] and same_statements(v, doc)
+
+
+def statements(doc):
+    """a short mark of which statements the spec has. A new action may break what an older judgment found in order, and no pin sees that"""
+    names = sorted(f'{section} {it["key"]}' for section, _, items in doc.sections if section != 'axioms' for it in items if it['key'])
+    return hashlib.sha256('\n'.join(names).encode()).hexdigest()[:12]
+
+
+def same_statements(v, doc):
+    """false when statements came or went since. A judgment from before this was kept does not know"""
+    return v.get('statements') in (None, statements(doc))
+
+
+def pinned(v, doc, names):
+    """this judgment, held to these statements as they are now"""
+    v.update(pins=pins_for(doc, names), statements=statements(doc))
 
 
 def pin_verdicts(path):
@@ -37,7 +53,7 @@ def pin_verdicts(path):
     doc, spec = Doc(text), fllc.Spec(text, path)
     about = {a['id']: a.get('about') or [] for a in spec.axioms}
     for v in led:
-        v['pins'] = pins_for(doc, [v['axiom']] + about.get(v['axiom'], []) + v.get('citations', []))
+        pinned(v, doc, [v['axiom']] + about.get(v['axiom'], []) + v.get('citations', []))
     put({vp: json.dumps(led, indent=1, ensure_ascii=False)})
     return led
 
@@ -48,10 +64,12 @@ def repin(old_spec, new_spec, verdicts):
     old, new = Doc(old_spec), Doc(new_spec)
     moved = 0
     for v in verdicts:
-        if 'pins' in v and pins_for(old, v['pins']) == v['pins']:
+        if fact_current(v, old):
             pins = pins_for(new, v['pins'])
             if set(pins) == set(v['pins']):
                 v['pins'], moved = pins, moved + 1
+                if 'statements' in v:
+                    v['statements'] = statements(new)
     return moved
 
 

@@ -95,6 +95,7 @@ The checker can only prove what Z3 can prove, so each pair gets a grade. A story
 **Stored judgments.** Once an AI or a person judges "X satisfies principle F", the
 verdict is stored as a **judged fact** that the checker can assume, so the AI isn't asked again on every run:
 
+- Since 0.9 it also stops counting when a statement is added or retired: a new command may break what was judged fine, and no pin sees that.
 - The fact is pinned to the exact versions of what was judged (the principle, its subject, and the citations).
 - It stays current until an increment edits or retires any of those. It is then out of date, as FLL already does
   for verdicts (R4), and must be judged again. "Temporary" therefore means "until its inputs change", not a clock.
@@ -104,7 +105,7 @@ verdict is stored as a **judged fact** that the checker can assume, so the AI is
   whether a judgment still holds. Using it *inside* proofs would need a formula for the principle, and a principle
   with a formula is really a rule. So the path for that is: the AI proposes a formal version of the principle, and a
   person approves it as a normal rule (FLL's "just enough" principle).
-- Built: `judge.py record` pins every verdict (`pins` in `<spec>.verdicts.json`: a hash of the axiom, its `about`
+- Built: `judge.py` (`fll judge`) pins every verdict (`pins` in `<spec>.verdicts.json`: a hash of the axiom, its `about`
   words and every statement it cites). `increments.py pin spec.fll` pins verdicts recorded earlier.
 - A principle counts as involved when the pair changes, or newly mentions, one of the pinned ids. It needs judging
   again only when a pinned text really changed.

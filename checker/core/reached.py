@@ -59,8 +59,8 @@ class Reached(Undone):
         """self.there: the kinds that can be there; self.values: what each field can be. Only of what some rule looks at"""
         made = sorted({T for _, created in self.gives.values() for T in created})     # sorted: the solver is asked the same thing every time
         self.there = {T: False for T in made}
-        looked = set().union(*[self.reads(c) for cs in starts.values() for c in cs],
-                             *[self.reads(g) for assigns, _ in self.gives.values() for lst in assigns.values() for _, g, *_ in lst])
+        asked = [c for cs in starts.values() for c in cs] + [g for assigns, _ in self.gives.values() for lst in assigns.values() for _, g, *_ in lst]
+        looked = set().union(*map(self.reads, {c.get_id(): c for c in asked}.values()))      # most of them stand in every start: read those once
         self.values, self.can_be = {}, {}
         for (T, f), fn in self.w.state('pre')['f'].items():
             if T not in made or not looked & {fn.name(), '*'}:

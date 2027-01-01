@@ -12,6 +12,7 @@ from core.texts import low, says, sentence
 from overlooked.worlds import KEEP, QUIET, SLOTS, World
 
 LIVES, LONG, ALL = 1500, 9, 4500                               # so many lives for one guarantee, so many steps in each, so many lives for a whole spec
+TRIES = 30                                                     # and so much is tried in one life: what is refused is no step
 DAY = 1440
 
 
@@ -43,7 +44,7 @@ class Lives:
         if not all(self.holds(i, state, now) for i in self.text):
             return None
         commands = list(self.spec.commands)
-        for _ in range(LONG):
+        for _ in range(TRIES):
             now += r.choice([0, 0, 0, 30, DAY, 3 * DAY])
             does = cmd if r.random() < .35 else r.choice(commands)
             step = {'cmd': does, 'inputs': w.inputs(does, state), 'actor': r.randrange(2), 'now': now}
@@ -55,6 +56,8 @@ class Lives:
                 return None                                    # another one breaks first
             if not self.holds(id, state, now):
                 return (start, steps) if does == cmd else None
+            if len(steps) == LONG:
+                break
         return None
 
     def done(self, state, step):
@@ -73,11 +76,21 @@ class Lives:
 
     def plainer(self, id, start, steps):
         """the same life with small numbers and no days between, wherever it then ends in the same mistake"""
-        for k, step in [*enumerate(steps)] * 2:                # twice: what one step needs can only shrink after another one did
-            numbers = [n for n, (ft, _) in self.world.types[step['cmd']].items() if ft['k'] == 'int' and ft['word'] not in ('date', 'moment')]
-            for way in [{'now': steps[k - 1]['now']}] * (k > 0) + [{n: v} for n in numbers for v in range(5, 0, -1) if v < step['inputs'][n]]:
-                other = {**steps[k], **way} if 'now' in way else {**steps[k], 'inputs': {**steps[k]['inputs'], **way}}
-                if self.breaks(id, start, less := [*steps[:k], other, *steps[k + 1:]]):
+        first = steps[0]['now']                                 # first all at once: two periods that overlap can only move together
+        soon = [{**s, 'now': first, 'inputs': {n: [first + 30, first + 120] if n in t and t[n][0]['k'] == 'period' else v for n, v in s['inputs'].items()}}
+                for s in steps for t in [self.world.types[s['cmd']]]]
+        if self.breaks(id, start, soon):
+            steps = soon
+        for k in [*range(len(steps))] * 2:                     # twice: what one step needs can only shrink after another one did
+            kinds = {n: ft for n, (ft, _) in self.world.types[steps[k]['cmd']].items()}
+            if k and self.breaks(id, start, less := [*steps[:k], {**steps[k], 'now': steps[k - 1]['now']}, *steps[k + 1:]]):
+                steps = less
+            now, given = steps[k]['now'], steps[k]['inputs']
+            ways = [(n, [now + 30, now + 120]) for n, ft in kinds.items() if ft['k'] == 'period' and abs(given[n][0] - now) > DAY // 2]     # days away only asks why
+            ways += [(n, v) for n, ft in kinds.items() if ft['k'] == 'int' and ft['word'] not in ('date', 'moment') for v in range(5, 0, -1)]
+            for n, v in ways:
+                inputs = steps[k]['inputs']
+                if (isinstance(v, list) or v < inputs[n]) and self.breaks(id, start, less := [*steps[:k], {**steps[k], 'inputs': {**inputs, n: v}}, *steps[k + 1:]]):
                     steps = less
         return steps
 
@@ -183,7 +196,7 @@ class Told:
             for i, rec in enumerate(its):
                 if rec['exists'] and not self.states[n][T][i]['exists']:
                     for f in self.spec.records[T]['fields']:
-                        if (T, f) not in self.lives.assigned[step['cmd']] and self.matters(T, f):
+                        if not {(T, f), (T, f + '.start')} & set(self.lives.assigned[step['cmd']]) and self.matters(T, f):
                             yield f'(No rule says what “{low(f)}” of the new {low(T)} is. Here: {self.field(T, f, rec, step["now"])}.)'
 
     def there(self):

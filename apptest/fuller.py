@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import play, shown
 import fllc, reference
 from core.patience import spread
+from core.whole import page
 from stories.turns import alone
 
 TRIES = 1500                                                   # situations tried for one command, at most
@@ -335,8 +336,7 @@ def main():
     with open(ours[1], encoding='utf-8') as f:
         tests = json.load(f)
     more = of(fllc.read_spec(ours[0]), tests, command)
-    with open(ours[3], 'w', encoding='utf-8') as f:
-        json.dump(tests + more, f, ensure_ascii=False)
+    page(ours[3], json.dumps(tests + more, ensure_ascii=False))
     print(f'{len(tests)} tests, and {len(more)} in fuller situations: {ours[3]}')
 
 

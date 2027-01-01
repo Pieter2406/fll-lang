@@ -8,8 +8,11 @@ import dataclasses, itertools, os
 import z3
 from reader import SpecError
 from core.counterexample import Counterexamples
-from core.effort import SECOND, Solver
-from core.patience import tell
+from core.effort import LATE, SECOND, Solver
+from core.patience import spread, tell
+
+MANY = 40                  # from so many commands on, the proofs are made in four processes side by side
+APART = None               # what these work on: (the checker, its commands, the invariants)
 
 
 def solver(facts, limit, core=False):
@@ -42,7 +45,22 @@ class Command:
         return self.base() + self.before
 
 
+def _apart(n):
+    """in a process of its own: (what it found about command n, the rules that a proof relies on, how often the clock stopped it, what it breaks)"""
+    ch, ks, invs = APART
+    was, findings, late = dict(vars(ch)), ch.s.findings, LATE[0]
+    ch.s.findings, ch.protected, ch.broke, ch.kept_for = [], set(), [], None
+    vars(ch).update(ks[n].read)
+    try:
+        ch.about(ks[n], invs)
+        return ch.s.findings, ch.protected, LATE[0] - late, ch.broke
+    finally:                                                   # where a system has no processes of this kind, the next one is done here too
+        vars(ch).update(was)
+        ch.s.findings, LATE[0] = findings, late
+
+
 class Proofs(Counterexamples):
+    broke = ()                 # in _apart: the ids of the invariants that this command can break
     kept_for = None            # lacking.py puts ({command: Command}, [(Command, invariant, its formula after it, the case)]) here before run().
                                # Only then: what is kept alive changes the order in which the solver sees things, and so the cases it gives
 
@@ -53,21 +71,58 @@ class Proofs(Counterexamples):
             self.holds_at_start(invs)
         invs = self.ref_invariants() + invs
         inv_pre = [p for _, p, _, _ in invs] + [x for *_, sd in invs for x in sd]
-        for name in s.commands:
-            if name not in self.inputs:
-                continue
+        names = [n for n in s.commands if n in self.inputs]
+        if len(names) >= MANY and not self.light and not os.environ.get('FLL_CROSS'):
+            return self.side_by_side([k for k in (self.command_apart(n, inv_pre) for n in names) if k is not None], invs)
+        for name in names:
             tell(f'proving {name}', list(s.commands).index(name) + 1, len(s.commands))
             k = self.command(name, inv_pre)
             if k is None or self.light:
                 continue
             if self.kept_for:
                 self.kept_for[0][name] = k
-            self.dead_rules(k)
-            self.never_alone(k)
-            self.some_can_apply(k)
-            self.acceptable(k)
-            self.fixed_fields(k)
-            self.kept(k, invs)
+            self.about(k, invs)
+
+    def about(self, k, invs):
+        """all proofs of one command"""
+        self.dead_rules(k)
+        self.never_alone(k)
+        self.some_can_apply(k)
+        self.acceptable(k)
+        self.fixed_fields(k)
+        self.kept(k, invs)
+
+    def command_apart(self, name, inv_pre):
+        """the Command, which also keeps all that reading it left on this checker: the next one is read over that"""
+        before = dict(vars(self))
+        k = self.command(name, inv_pre)
+        if k is not None:
+            k.read = {n: v for n, v in vars(self).items() if before.get(n) is not v}
+        return k
+
+    def side_by_side(self, ks, invs):
+        """the same for many commands, in four processes. It is the number of commands that decides it and never the computer, and which process gets
+        which command is fixed: so a spec gets the same answer everywhere (F25)"""
+        global APART
+        APART = self, ks, invs
+        try:
+            got = spread('proving the actions', _apart, range(len(ks)), how='fork')
+        finally:
+            APART = None
+        for findings, protected, late, _ in got:
+            self.s.findings += findings
+            self.protected |= protected
+            LATE[0] += late
+        if self.kept_for:                                      # a case is no plain data, so what broke is asked once more here
+            self.kept_for[0].update({k.name: k for k in ks})
+            for k, (*_, broke) in zip(ks, got):
+                vars(self).update(k.read)
+                linked = self.looks(k, invs) if broke else None
+                for inv, ipre, ipost, isd in (x for x in invs if x[0]['id'] in broke):
+                    inv.update(reads=self.reads(ipost), blob=ipost.sexpr() + ipre.sexpr())
+                    res, sol, _, real, _ = self.induction(k, inv, ipost, isd, linked)
+                    if res == z3.sat:
+                        self.kept_for[1].append((k, inv, ipost, sol.model() if real is None else real))
 
     # ---- what the proofs are about
     def invariants(self):
@@ -269,14 +324,9 @@ class Proofs(Counterexamples):
     # ---- P3 and P4
     def kept(self, k, invs):
         """P3: every invariant is kept by every accepted command (induction). P4: by rules of its own rank or higher"""
-        linked = self.link(k.eff, k.changes)
+        linked = self.looks(k, invs)
         if os.environ.get('FLL_CROSS'):
             self.cross_links(k.name, k.eff, k.changes)
-        written = [c for rid, c in k.eff if rid != 'frame']
-        self.case_reads = set().union(*[self.reads(c) for c in written], *[self.reads(c) for _, c, _ in k.rejects])
-        k.looks = self.case_reads
-        k.blob = ' '.join(c.sexpr() for c in written) + ' '.join(c.sexpr() for _, c, _ in k.rejects)
-        k.counts = any('abstract_' in p.sexpr() for _, p, _, _ in invs)              # some invariant is about a count
         for inv, ipre, ipost, isd in invs:
             if 'reads' not in inv:
                 inv['reads'] = self.reads(ipost)
@@ -296,6 +346,15 @@ class Proofs(Counterexamples):
                 self.broken(k, inv, ipost, sol, real)
             else:
                 self.s.f('warn', 'P3', f'{inv["id"]} with {k.name}: the solver could not decide (timeout)')
+
+    def looks(self, k, invs):
+        """what this command and its refusals look at, for all that is asked about it; gives what it does to counts and sums"""
+        linked, written = self.link(k.eff, k.changes), [c for rid, c in k.eff if rid != 'frame']
+        self.case_reads = set().union(*[self.reads(c) for c in written], *[self.reads(c) for _, c, _ in k.rejects])
+        k.looks = self.case_reads
+        k.blob = ' '.join(c.sexpr() for c in written) + ' '.join(c.sexpr() for _, c, _ in k.rejects)
+        k.counts = any('abstract_' in p.sexpr() for _, p, _, _ in invs)              # some invariant is about a count
+        return linked
 
     def cross(self, k, inv, ipost, isd):
         """FLL_CROSS=1: a proof is tried against small worlds in which all is added up for real"""
@@ -376,4 +435,5 @@ class Proofs(Counterexamples):
         hint, case = inv['hint'] + '; ' if inv.get('hint') else '', sol.model() if real is None else real
         if self.kept_for:
             self.kept_for[1].append((k, inv, ipost, case))
+        self.broke = [*self.broke, inv['id']]
         self.s.f('error', 'P3', f'{inv["id"]} can be broken by {k.name}: {hint}{self.cex(case, k.name, ipost)}')
