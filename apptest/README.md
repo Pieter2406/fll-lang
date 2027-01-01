@@ -7,11 +7,16 @@ report says for every rule whether these tests would notice it broken.
 fll play app.fll -- node my-adapter.mjs                                   # or: python3 apptest/play.py app.fll -- node my-adapter.mjs
 ```
 
-Everything after `--` starts the **adapter**: a small program in the language of the app, that lays a situation down as the app keeps it, runs
-the app's own code and tells what came out. All else is here, once for every app: what is right, what is compared, what is counted.
-Three to look at: [the one of the example app](../examples/docking-app/tests/spec/adapter.py) in Python, for an app with names, ids and a database of its own
-(**start there**); [the one of the rooms app](../examples/rooms-app/tests/spec/adapter.py), for an app that runs
-as a server: it only talks HTTP, so the same adapter checks that app in Go and in PHP; and `product.mjs` (30 lines), for an app in JavaScript that keeps things as its spec tells them.
+Everything after `--` starts the **adapter**: a small program that lays a situation down as the app keeps it, runs the app's own code and tells what came out. All else is here, once for
+every app: what is right, what is compared, what is counted.
+
+**Start with `fll adapter app.fll -o adapter.py`** (or `adapter.mjs`). It writes the adapter as far as the spec tells it: every thing with its fields, every action with what is sent and how it
+may refuse, and the form that each value has in a test. It runs at once. Fill in one function after the other; what is not filled in yet counts as not played, and `fll play` names it. An app in
+another language that runs as a server is reached over HTTP from either of the two.
+
+Whole ones, in the repository of FLL: [the one of the example app](../examples/docking-app/tests/spec/adapter.py) in Python, for an app with names, ids and a database of its own;
+[the one of the rooms app](../examples/rooms-app/tests/spec/adapter.py), for an app that runs as a server, so the same adapter checks that app in Go and in PHP; and `product.mjs` (30 lines), for
+an app in JavaScript that keeps things as its spec tells them.
 
 `play.py` makes the tests from the spec first. `--keep FILE` saves them, and `play.py app.fll FILE -- …` plays saved ones. Making them takes
 seconds for a small spec and minutes for a large one, and it says how far it is.

@@ -1,6 +1,26 @@
 # What changed
 
-The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7, 0.8 and 0.9 ask for no change in your specs; 0.6 asked for one, its first point.
+The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 to 0.10 ask for no change in your specs; 0.6 asked for one, its first point.
+
+## 0.10.0
+
+For a team that works on the same specs at the same time: bring two branches together, connect your own app to the tests, follow what changed, and approve examples, each with one command and in
+plain words. One number to end with changed: `fll play` ends with 1 when it could play nothing.
+
+- **Two people, one spec: `fll merge`.** When two branches each brought a story into a spec, git always stopped on its history, and nothing proved the two together. Now one command applies the
+  stories of both, and keeps the result only when their order makes no difference and the checker finds no new mistake. A spec that builds on another one is checked with that one as the merge makes it, and remarks stay. `fll merge --with main` says it before you merge.
+- **Connect your app to its tests: `fll adapter`.** The program between your app and the tests of its spec had to be written from nothing, and the guide named examples that are not in the install.
+  Now `fll adapter app.fll -o adapter.py` (or `.mjs`) writes it as far as the spec tells it, and you fill in what is yours, one function after the other.
+- `fll play` ended with 0 when not one test could be played. Now it says so and ends with 1.
+- **What changed since: `fll read --since v1.2`.** In plain English, what every spec of a repository now says otherwise than in an older version, branch or commit: for release notes, and for who was
+  away. It names the stories that brought it, and says when something was changed without a story.
+- **Examples to approve in plain words.** An example was 80 lines of data, and approving one was editing that file. `fll examples show` tells what is there, what is asked and what comes out;
+  `fll examples approve app.fll book-3` and `reject` say what you think of it. `fll examples approve` without a name no longer approves what you rejected,
+  and as long as the spec still says what you rejected, `fll ci` tells it.
+- `fll play` broke on a spec in which people have something of their own (`Employee is a Person` with fields). Now it makes its situations of them too.
+- `fll optimize` tells in plain words what could be shorter, with an example that can be read, and no longer says that a rule written once for two actions stands there twice.
+- The cases of a story (`fll gaps`, `fll page`) say "7 days" and no longer "10080 minutes", and call an input `b Booking` the booking.
+- A judgment (`fll judge`) is asked again when a rule that another spec hands down was changed there. Until now it stayed.
 
 ## 0.9.0
 

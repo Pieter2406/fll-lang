@@ -207,6 +207,8 @@ def written_out(text, uses, new, values):
 
 def read_spec(path):
     """the text of a spec with the words it uses from other contexts written out: what a tool works on"""
+    if path.endswith('.fli'):
+        raise SpecError(f'{path} is a story, not a spec. Name the spec that it is about first')
     with open(path, encoding='utf-8') as f:
         return link(f.read(), path)
 

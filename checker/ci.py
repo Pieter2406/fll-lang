@@ -87,6 +87,7 @@ def spec(path):
         out['examples'], fails = approved.check(path)
         out['waiting'] = approved.waiting(path)
         found += [finding('to mend', 'example', f'{i}: {why}' if i.endswith('.json') else f'the approved example {i}: {why}') for i, why in fails]
+        found += [finding('to mend', 'example', f'the example {i}: {why}') for i, why in approved.refused(path)]
     if odd := damaged(increments.history_path(path)):
         found.append(finding('to mend', 'history', odd))
     if answers.block(text):

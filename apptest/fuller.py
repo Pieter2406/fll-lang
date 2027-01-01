@@ -28,6 +28,11 @@ def kinds(checker):
     return {T: r['fields'] for T, r in checker.s.records.items() if not r['person']}
 
 
+def fields(checker):
+    """the same, with the people who have something of their own (`Employee is a Person`)"""
+    return {T: r['fields'] for T, r in checker.s.records.items()}
+
+
 def edges(t):
     """the counts at which a limit of the spec may bite: the small settings, and one less"""
     return sorted({n for v in t.get('settings', {}).values() if type(v) is int and 0 < v <= 9 for n in (v - 1, v)})
@@ -41,7 +46,7 @@ def short(ft, v):
 class Filler:
     """one test, filled up by chance"""
     def __init__(self, checker, t, rnd):
-        self.kinds, self.rnd, self.t = kinds(checker), rnd, copy.deepcopy(t)
+        self.kinds, self.rnd, self.t = {T: fs for T, fs in fields(checker).items() if T in kinds(checker) or fs}, rnd, copy.deepcopy(t)
         self.given, self.ch = self.t['given'], checker
         for T in self.kinds:
             self.given.setdefault(T, {})
@@ -67,7 +72,7 @@ class Filler:
             near = [v for x in (*self.given.values(), {'': self.t['when']['inputs']}) for rec in x.values() for v in rec.values() if isinstance(v, dict) and 'start' in v]
             start = max(0, rnd.choice([n for v in near for n in (v['start'], v['end'])] or [self.t['now']]) + rnd.randint(-2, 2))
             return {'start': start, 'end': start + rnd.randint(0, 3)}
-        if k == 'ref' and ft['T'] in self.kinds:
+        if k == 'ref' and ft['T'] in self.kinds:               # (a person without what its kind has is there too: a test may be about that)
             there = list(self.given[ft['T']])
             if not there and deep < 3:
                 there = [self.add(ft['T'], deep + 1)]
@@ -79,14 +84,16 @@ class Filler:
 
     def add(self, T, deep=0):
         taken = {i for things in self.given.values() for i in things} | {v['ref'] for v in self.t['when']['inputs'].values() if isinstance(v, dict) and 'ref' in v}
-        name = next(n for n in (f'{T.lower()}{k}' for k in range(1, 99)) if n not in taken)
+        if self.ch.s.records[T]['person']:                     # somebody is one person, whatever they are: person2 can be an Employee and ask for something
+            taken = set(self.given[T])
+        name = next(n for n in (f'{"person" if self.ch.s.records[T]["person"] else T.lower()}{k}' for k in range(1, 99)) if n not in taken)
         thing = {f: self.value(ft, deep) for f, ft in self.kinds[T].items()}
         self.given[T][name] = thing
         return name
 
     def change(self):
         """one step: a value of a thing or of an input is another one, or there is one thing more"""
-        rnd, things = self.rnd, [(T, i) for T in self.given for i in self.given[T]]
+        rnd, things = self.rnd, [(T, i) for T in self.given if self.kinds.get(T) for i in self.given[T]]
         what = rnd.random()
         if what < 0.45 and things:
             T, i = rnd.choice(things)
@@ -163,7 +170,7 @@ def moments(checker, t):
 
 def shows(checker, t, then):
     """what this test shows: a value that becomes another, a field of a thing that is made, and what hangs under a thing that changes"""
-    fs, out = kinds(checker), set()
+    fs, things_, out = fields(checker), kinds(checker), set()
     asked = {n: (T, t['given'][T][v['ref']]) for n, v in t['when']['inputs'].items() for T in fs if isinstance(v, dict) and v.get('ref') in t['given'][T]}
     if WEEK in checker.s.text:
         out |= {('weekday', n, (m // 1440 + 3) % 7, *then.get('rejected', ())) for n, m in moments(checker, t)}
@@ -181,7 +188,7 @@ def shows(checker, t, then):
                             for h, ht in fs[T].items() if ht['k'] in ('bool', 'enum') and o[h] != was[h]}
                     out |= {(step, *way) for way in under(fs, t['given'], T, i)}
     out |= {('asks', n, f, rec[f] == {'ref': t['actor']}, *(t['actor'] in ps for ps in t.get('lists', {}).values()))        # is it their own, and what else are they?
-            for n, (T, rec) in asked.items() for f, ft in fs[T].items() if ft['k'] == 'ref' and ft['T'] not in fs and rec[f]}
+            for n, (T, rec) in asked.items() for f, ft in fs[T].items() if ft['k'] == 'ref' and ft['T'] not in things_ and rec[f]}
     for n, v in t['when']['inputs'].items():                   # and of what is asked: which one it is about, and with what
         T, rec = asked.get(n, (None, None))
         out |= {(n, f, short(ft, rec.get(f))) for f, ft in fs[T].items()} if T else {(n, v if isinstance(v, bool) else v is None)}
@@ -190,7 +197,7 @@ def shows(checker, t, then):
 
 def on_days(checker, t, days):
     """the same situation so many days later, all of it; None when there is no moment in it"""
-    fs, inputs, found = kinds(checker), checker.input_types[t['when']['command']], []
+    fs, inputs, found = fields(checker), checker.input_types[t['when']['command']], []
 
     def moved(v, ft):
         by = days * 1440 if ft['k'] == 'period' or ft.get('word') == 'moment' else days if ft.get('word') == 'date' else 0
@@ -232,7 +239,7 @@ def by_whom(t):
 def each_choice(checker, t):
     """the same situation with each other choice that stands in it, such as every kind of condition: by chance alone some never come. Of what is asked too, and
     then also with nothing said that may be left out, and with the one who asks wherever a person may be named"""
-    fs, types = kinds(checker), checker.input_types[t['when']['command']]
+    fs, types = fields(checker), checker.input_types[t['when']['command']]
     asked = {n: types[n][0] for n in t['when']['inputs'] if n in types}
     for at, ft in [((T, i, f), ft) for T, things in t['given'].items() for i in things for f, ft in fs[T].items()] + [((n,), ft) for n, ft in asked.items()]:
         for other in ft['vals'] if ft['k'] == 'enum' else ():

@@ -6,7 +6,14 @@ from .doc import Doc, fields_of, item_text
 
 
 def spec_doc_of(spec):
-    return Doc(spec.raw) if hasattr(spec, 'raw') else None
+    return doc_of(spec.raw, spec) if hasattr(spec, 'raw') else None
+
+
+def doc_of(text, spec):
+    """the text of a spec by its statements, with what other specs ask of it (`Platform.O1`): that stands in their files, and a judgment leans on it all the same"""
+    doc = Doc(text)
+    doc.inherited = {a['id']: f'{a["rank"]} {a["text"]}' for a in spec.inherited}
+    return doc
 
 
 def pins_for(doc, ids):
@@ -15,6 +22,8 @@ def pins_for(doc, ids):
         f = doc.find(i)
         if f:
             out[i] = hashlib.sha256(item_text(f[2]).encode()).hexdigest()[:12]
+        elif i in getattr(doc, 'inherited', {}):
+            out[i] = hashlib.sha256(doc.inherited[i].encode()).hexdigest()[:12]
         else:
             s = doc.find('settings')
             if s and i in fields_of('settings', s[2]):
@@ -50,7 +59,8 @@ def pin_verdicts(path):
     vp = re.sub(r'\.fll$', '.verdicts.json', path)
     led = json.load(open(vp))
     text = fllc.read_spec(path)
-    doc, spec = Doc(text), fllc.Spec(text, path)
+    spec = fllc.Spec(text, path)
+    doc = doc_of(text, spec)
     about = {a['id']: a.get('about') or [] for a in spec.axioms}
     for v in led:
         pinned(v, doc, [v['axiom']] + about.get(v['axiom'], []) + v.get('citations', []))
@@ -61,7 +71,7 @@ def pin_verdicts(path):
 def repin(old_spec, new_spec, verdicts):
     """after a rewording that same.py calls the same: a judgment that was current for the old text is pinned to the new one;
     one that was outdated stays so. Returns how many moved"""
-    old, new = Doc(old_spec), Doc(new_spec)
+    old, new = (x if isinstance(x, Doc) else Doc(x) for x in (old_spec, new_spec))
     moved = 0
     for v in verdicts:
         if fact_current(v, old):
@@ -78,7 +88,7 @@ def repin_file(path, before):
     vp = re.sub(r'\.fll$', '.verdicts.json', path)
     with open(vp, encoding='utf-8') as f:
         led = json.load(f)
-    moved = repin(fllc.read_spec(before), fllc.read_spec(path), led)
+    moved = repin(*(doc_of(text, fllc.Spec(text, path)) for text in (fllc.read_spec(before), fllc.read_spec(path))), led)
     put({vp: json.dumps(led, indent=1, ensure_ascii=False)})
     return moved
 

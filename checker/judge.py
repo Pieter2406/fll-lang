@@ -16,8 +16,8 @@ import contextlib, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import ends
 from core.whole import alone, page, put
-from diffs.doc import Doc, spec_hash
-from diffs.judgments import fact_current, pinned
+from diffs.doc import spec_hash
+from diffs.judgments import doc_of, fact_current, pinned
 from diffs.owners import FILE, STRONG, owners_of
 from fllc import Spec, SpecError, grammar, read_spec
 
@@ -63,7 +63,8 @@ class Judged:
             if grammar.check(f.read()):
                 raise No(f'{path} is not written as FLL everywhere, so nobody can judge it yet: fll check {path}')
         self.text = read_spec(path)
-        self.spec, self.doc = Spec(self.text, path), Doc(self.text)
+        self.spec = Spec(self.text, path)
+        self.doc = doc_of(self.text, self.spec)
         self.axioms, self.old, self.was = {a['id']: a for a in self.spec.axioms}, [], None
         if os.path.exists(self.beside):
             with open(self.beside, encoding='utf-8') as f:
@@ -78,8 +79,8 @@ class Judged:
 
     def open(self, every=False):
         """the axioms that an AI is asked about. What it found not satisfied it is asked again after any change, for that may have mended it"""
-        mark = spec_hash(self.text)
-        again = lambda v: not v.get('person') and (every or v['answer'] != 'satisfied' and v.get('spec') != mark)
+        now = mark(self)
+        again = lambda v: not v.get('person') and (every or v['answer'] != 'satisfied' and v.get('spec') != now)
         return [a for a in self.axioms if a not in self.now or again(self.now[a])]
 
     def ids(self):
@@ -92,16 +93,21 @@ class Judged:
         for v in new:
             about = self.axioms[v['axiom']].get('about') or []
             pinned(v, self.doc, [v['axiom'], *about, *(v['citations'] if set(v['citations']) - {v['axiom']} else sorted(self.ids()))])
-            v['spec'] = spec_hash(self.text)
+            v['spec'] = mark(self)
         fresh = {v['axiom']: v for v in new}
         out = [fresh.pop(v['axiom'], v) for v in self.old if v['axiom'] in self.axioms] + list(fresh.values())
         put({self.beside: json.dumps(out, indent=1, ensure_ascii=False)}, unless=(self.beside, self.was) if self.was is not None else None)
 
 
+def mark(j):
+    """which text a question is about, with what other specs hand down to it"""
+    return spec_hash(j.text + ''.join(f'\n{i} {text}' for i, text in sorted(j.doc.inherited.items())))
+
+
 def question(j, every):
     inherited = ''.join(f'\n  {a["id"]} {a["rank"]} {a["text"]}' for a in j.spec.inherited if a.get('kind') != 'build')
     body = j.text + (f'\n\n# Obligations this context inherits (judge them like its own axioms):{inherited}\n' if inherited else '')
-    said = {'form': FORM, 'mark': spec_hash(j.text), 'axioms': ', '.join(j.open(every)), 'spec': body}
+    said = {'form': FORM, 'mark': mark(j), 'axioms': ', '.join(j.open(every)), 'spec': body}
     return re.sub(r'\{(form|mark|axioms|spec)\}', lambda m: said[m[1]], PROMPT)
 
 
@@ -144,7 +150,7 @@ def record(j, got, judge, author, every):
         raise No(f'{judge} wrote the spec, so it may not judge it. Ask another AI, or a person')
     if not got:
         raise No('no answer came in')
-    if got.get('spec') != spec_hash(j.text):
+    if got.get('spec') != mark(j):
         raise No(f'this answer is about another text of {j.path} than the one that is there now. Ask again: fll judge {j.path}')
     ids, wanted, new, said = j.ids(), j.open(every), {}, []
     for v in got['verdicts']:

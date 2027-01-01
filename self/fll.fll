@@ -260,6 +260,15 @@ axioms
   F31 business Judged in one command: for the rules in plain words, which nothing can prove, a tool writes the question for an AI and takes its answer, or that of a person.
     It asks only for those that nobody judged yet or that changed since. It takes no answer that was given on another text of the spec, none of the AI that wrote the spec, and none without a
     rule of the spec as its ground. What a person decided stays until the text changes, and for a rule of the highest ranks that person is an owner.
+  F32 business Two branches, one spec: when two people each bring stories into a spec on a branch of their own, a tool puts them together. It applies the stories of the other branch on this one, in
+    their order, and keeps the result only when the other order gives the same spec and it has no mistake that neither branch had. The history then tells all of them. When they clash it changes
+    nothing, and says which stories and why. It can say this before the branches are merged.
+  F33 business A start for your app: a tool writes the program that connects an app to the tests of its spec as far as the spec tells it: every thing, field, action and reason, and the form each
+    has in a test. It runs at once, and what somebody did not fill in yet counts as not played and is named. A run in which nothing was played is no good end.
+  F34 business What changed since: for any older version of a repository a tool tells in plain English what its specs now say otherwise, line by line as of a story, and names the stories that
+    brought it. What was changed without a story is told too. It never says that nothing changed when it could not look.
+  F35 business Examples to approve in plain words: a tool tells every example that a person is asked to approve as a case in plain words: what is there and makes a difference, what is asked, what
+    comes out. One command says of it that it is right, or that it is not. When an approved example comes out otherwise later, both are told.
 queries
   report(context) gives every Statement of context with its rank, status and Evidence, errors first
   glossary(context) gives the approved Terms of context and of the shared kernel, by name

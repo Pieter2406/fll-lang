@@ -19,7 +19,7 @@ It runs fllc on each file first (so the spec must check), then adds six analyses
                          forgotten: nothing is wrong with the proofs, so a person decides. The case is printed.
 
 O1, O2 and O6 are proved with Z3 over the same state model fllc uses; O3 comes from fllc's unsat cores; O4 and O5
-compare text.
+compare text. What was found is told in plain words, with these codes behind it; --json gives it as data.
 """
 import json, os, re, sys
 from collections import defaultdict
@@ -29,6 +29,9 @@ import fllc  # noqa: E402
 from core import ends
 from core.whole import page as save
 from core.effort import Solver
+from core.texts import low, says
+from english import Page, a, fold
+from plainly import case_of
 z3 = fllc.z3
 
 
@@ -143,18 +146,54 @@ def analyse(path):
             cond = re.sub(r'\b%s\b' % re.escape(name), '<%s>' % (ft.get('ref') or ft.get('k') or name), cond)
         seen[re.sub(r'\s+', ' ', cond).strip()].append((cmd, r['id']))
     for cond, hits in seen.items():
-        # a bare flag or an empty-text test is too small to be a shared rule
-        if len({c for c, _ in hits}) > 1 and ('.' in cond or 'some ' in cond or len(cond) >= 25):
+        # a bare flag or an empty-text test is too small to be a shared rule; and a rule written for two commands stands there once already
+        if len({c for c, _ in hits}) > 1 and len({i for _, i in hits}) > 1 and ('.' in cond or 'some ' in cond or len(cond) >= 25):
             out['O4'].append({'cond': cond, 'rules': [f'{i} ({c})' for c, i in hits]})
     out['O6'] = forgotten(ch)
     return out, spec
+
+
+def told(res, spec, path):
+    """what was found in one spec, in plain words"""
+    if res['errors']:
+        yield f'✗ {path} has {res["errors"]} mistake{"s" * (res["errors"] > 1)}. Mend that first: fll check {path}'
+        return
+    n = sum(len(res[k]) for k in ('O1', 'O2', 'O3', 'O4', 'O6'))
+    yield f'✓ {path}: ' + (f'{n} thing{"s" * (n > 1)} that could be shorter or that you may want to look at. Nothing of it is a mistake' if n else 'nothing that could be shorter')
+    texts = {(c, k): re.sub(r'^- |\. (Otherwise|Then): .*$', '', ' '.join(line.split()))
+             for c in spec.commands if res['O4'] for _, said in Page(spec, path).told(c)[1] for k, line in said}
+    rule = lambda o: f'“{low(o["reason"])}” ({o["id"]})'
+
+    def case(text):
+        for w, what in case_of('x: counterexample with ' + text.replace('counterexample with ', ''), spec)[1]:
+            yield fold(f'{w + ":":9} {what}', ' ' * 6).replace('\n      ', '\n' + ' ' * 16)
+
+    def part(title, found, say, show=False):
+        if found:
+            yield from ['', title]
+        for o in found:
+            yield fold(say(o), '  - ')
+            yield from case(o['case']) if show else ()
+    yield from part('Can go. It follows from the other guarantees, so it holds without being written (O1)', res['O1'], lambda o: o['id'])
+    yield from part('Refuses more than the guarantees ask for. Right when you want it so; else it can be less strict (O2)', res['O2'],
+                    lambda o: f'{low(o["cmd"])}: {rule(o)}. For example this, which would break nothing:', True)
+    yield from part('No guarantee leans on these. Each is a wish of its own, or the guarantee behind it is not written yet (O3)',
+                    [(c, [o for o in res['O3'] if o['cmd'] == c]) for c in dict.fromkeys(o['cmd'] for o in res['O3'])], lambda x: f'{low(x[0])}: {says(map(rule, x[1]))}')
+    yield from part('The same condition in several rules. A word in the glossary says it once (O4)', res['O4'],
+                    lambda o: says(f'{r.split(" ")[0]} of {low(r.split("(")[1][:-1])}' for r in o['rules']) + next(
+                        (f': {texts[k]}' for r in o['rules'] if (k := (r.split('(')[1][:-1], r.split(' ')[0])) in texts), ''))
+    yield from part('One action can bring about what another one refuses. Meant so, or forgotten? (O6)', res['O6'],
+                    lambda o: f'{low(o["cmd"])} can make of {a(low(o["thing"]))} what {low(o["maker"])} refuses: {rule(o)}. For example:', True)
 
 
 def main():
     args = sys.argv[1:]
     jpath = None
     if '--json' in args:
-        k = args.index('--json'); jpath = args[k + 1]; del args[k:k + 2]
+        k = args.index('--json')
+        if k + 1 == len(args):
+            ends.usage(__doc__)
+        jpath = args[k + 1]; del args[k:k + 2]
     if not args or any(a.startswith('-') for a in args):
         ends.usage(__doc__)
     results, reasons = [], defaultdict(set)
@@ -164,27 +203,11 @@ def main():
         for r in spec.rules:
             if r['kind'] == 'reject' and not r.get('tmpl') and not r['id'].startswith('by@'):
                 reasons[r['reason']].add(spec.context)
-        print(f'optimize: {path} (context {res["context"]})')
-        if res['errors']:
-            print(f'  ✗ {res["errors"]} fllc errors: fix them first'); continue
-        for o in res['O1']:
-            print(f'  ! [O1] {o["id"]} ({o["rank"]}) follows from the other invariants')
-        for o in res['O2']:
-            print(f'  · [O2] {o["cmd"]}: {o["id"]} ({o["reason"]}) refuses more than any invariant needs; '
-                  f'it also refuses a safe case: {o["case"].replace("counterexample with ", "")}')
-        for o in res['O3']:
-            print(f'  · [O3] {o["cmd"]}: {o["id"]} ({o["reason"]}, {o["rank"]}) is relied on by no proof')
-        for o in res['O4']:
-            print(f'  · [O4] same guard in {", ".join(o["rules"])}: {o["cond"]}')
-        for o in res['O6']:
-            print(f'  · [O6] {o["cmd"]} can make of a {o["thing"]} what {o["maker"]} refuses as {o["reason"]} ({o["id"]}): {o["case"]}')
-        n = {k: len(res[k]) for k in ('O1', 'O2', 'O3', 'O4', 'O6')}
-        print(f'  = {n["O1"]} implied invariants, {n["O2"]} wide guards, {n["O3"]} unprotected rules, '
-              f'{n["O4"]} repeated guards, {n["O6"]} limits another command can break')
+        print('\n'.join(told(res, spec, path)))
     shared = {r: sorted(c) for r, c in reasons.items() if len(c) > 1}
     if len(args) > 1:
         for r, cs in sorted(shared.items()):
-            print(f'  · [O5] reason {r} in {", ".join(cs)}')
+            print(f'\n“{low(r)}” is refused in {says(cs)}: two specs that own one rule? (O5)')
     if jpath:
         save(jpath, json.dumps({'files': results, 'O5': shared}, indent=1, ensure_ascii=False))
     sys.exit(1 if any(r['errors'] for r in results) else 0)

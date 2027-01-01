@@ -5,6 +5,7 @@
   texts            pieces of a text of FLL: split it, search it; a text that is sent with a command (`trimmed`, `cut at 80`)
   plain            what is said in plain words, which nothing proves; "as today" in a sentence
   ends             how a tool ends: what it says when it cannot go on, and with what number (0, 1 or 2)
+  repo             what a tool asks of git: the files of another version, what changed since
   effort           how long the solver may work on one question: counted in work, so that every computer gives the same answer
   whole            a file is written again whole or not at all
   patience         work that takes long: how far it is, when to stop, and four processes at once

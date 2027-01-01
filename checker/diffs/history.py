@@ -89,8 +89,11 @@ def stored(hp):
         return []
     try:
         with open(hp, encoding='utf-8') as f:
-            h = json.load(f)
+            text = f.read()
+        h = json.loads(text)
     except ValueError as e:
+        if '<<<<<<<' in text:
+            raise IncError(f'{hp} has the lines of two branches in it, for git stopped in the middle of a merge. `fll merge` puts the two together') from None
         raise IncError(f'{hp} is damaged: {e}') from None
     if isinstance(h, list) and all(isinstance(x, dict) and {'increment', 'before', 'after'} <= x.keys() for x in h):
         return h

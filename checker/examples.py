@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """FLL examples (Q8): generated from the rules, approved by a person, re-checked by the checker on every change.
 
-  python3 examples.py gen   spec.fll     -> writes spec.examples.json (status "proposed"; a person sets "approved")
+  python3 examples.py gen   spec.fll     -> writes spec.examples.json, in which each is "proposed"
   python3 examples.py gen   spec.fll approve_increment:owner_only retire_in
                                          -> adds only those examples (command[:goal], default goal "accepted")
+  python3 examples.py show spec.fll [book-3 …]      -> tells those that wait for somebody, or these, in plain words (showing.py)
+  python3 examples.py approve spec.fll [book-3 …]   -> a person says that these are right; without a name: all that wait
+  python3 examples.py reject spec.fll book-3 …      -> a person says that these are not what is wanted
   python3 examples.py check spec.fll     -> checks every approved example against the current spec
 
 An example is one concrete situation: a finite state (every record, field and opaque function value pinned), the
@@ -415,9 +418,11 @@ def generate(path, want=None):
     """writes the examples of a spec next to it: see `propose`. What a person said of an example that was there stays"""
     dst = re.sub(r'\.fll$', '.examples.json', path)
     was = open(dst, encoding='utf-8').read() if os.path.exists(dst) else ''
-    from approved import there                                 # it plays them with this file, so not at the top
-    kept = [e for e in (there(dst) if was else []) if want is not None or e['status'] != 'proposed']
-    out = propose(read_spec(path), want, start=max([int(n) for e in kept if (n := str(e['id']).rpartition('-')[2]).isdecimal()], default=0))
+    from approved import fault, there                                 # it plays them with this file, so not at the top
+    text, old = read_spec(path), there(dst) if was else []
+    # a no that the spec does not say any more has done its work: a new one comes in its place
+    kept = [e for e in old if want is not None or e['status'] == 'approved' or e['status'] == 'rejected' and not fault(text, e)]
+    out = propose(text, want, start=max([int(n) for e in old if want is not None or e['status'] != 'proposed' if (n := str(e['id']).rpartition('-')[2]).isdecimal()], default=0))
     had = {(k['about'], k['situation']['cmd']) for k in kept} if want is None else ()
     out = [e for e in out if (e['about'], e['situation']['cmd']) not in had]
     put({dst: json.dumps(kept + out, indent=1)}, unless=was and (dst, was))
@@ -549,22 +554,31 @@ def check(path, text=None, approved_only=True, first_only=False):
     return it(path, text, approved_only, first_only)
 
 
-if __name__ == '__main__':
-    if len(sys.argv) < 3 or sys.argv[1] not in ('gen', 'check', 'approve'):
+def main(argv):
+    if len(argv) < 2 or argv[0] not in ('gen', 'show', 'approve', 'reject', 'check') or any(a.startswith('-') for a in argv) or argv[0] == 'reject' and len(argv) < 3:
         ends.usage(__doc__)
-    mode, path = sys.argv[1], sys.argv[2]
+    from approved import refused
+    mode, path, *names = argv
+    if mode == 'check':
+        print('{} approved examples checked, {} fail'.format((got := check(path))[0], len(got[1])))
+        return ends.done([f'  ✗ {i}: {f}' for i, f in got[1] + refused(path)])
+    from approved import decide, said                          # (they play examples with this file, so not at the top)
     if mode == 'gen':
         if grammar.check(read_spec(path)):
             ends.stop(SpecError(f'{path} is not all written as FLL. `fll check {path}` says more'))
-        want = [tuple(a.split(':', 1)) if ':' in a else (a, 'accepted') for a in sys.argv[3:]] or None
+        want = [tuple(a.split(':', 1)) if ':' in a else (a, 'accepted') for a in names] or None
         dst, out = generate(path, want)
-        print('\n'.join([f'{len(out)} examples proposed -> {dst}'] + [f'  {e["id"]:22s} {e["about"]:45s} expect {e["expect"].get("reasons") or "accepted"}' for e in out]))
-    elif mode == 'approve':          # a person reviewed them: mark all approved
-        src = re.sub(r'\.fll$', '.examples.json', path)
-        from approved import there
-        exs = [{**e, 'status': 'approved'} for e in there(src)]
-        put({src: json.dumps(exs, indent=1)})
-        print(f'{len(exs)} approved')
+        print('\n'.join([f'{dst} has {len(out)} new example{"s" * (len(out) != 1)} for a person to look at', *[f'  {e["id"]:16s} {said(e)}' for e in out],
+                         f'\nEach in plain words, with its case: fll examples show {path}']))
+    elif mode == 'show':
+        import showing
+        text, exs = read_spec(path), decide(path, names, None)
+        print('\n\n'.join('\n'.join(showing.show(text, e)) for e in exs) or 'No example waits for somebody.')
+        if exs:
+            print(f'\nIs that right? fll examples approve {path} {exs[0]["id"]} …, or fll examples reject {path} {exs[0]["id"]} …')
     else:
-        print('{} approved examples checked, {} fail'.format((got := check(path))[0], len(got[1])))
-        ends.done([f'  ✗ {i}: {f}' for i, f in got[1]])
+        print(f'{len(decide(path, names, mode))} {"approved" if mode == "approve" else f"rejected. Change the spec until it says what you want, and then: fll examples gen {path}"}')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

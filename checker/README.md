@@ -50,7 +50,7 @@
   command needs, refuses and changes, what always holds. No AI writes it. Every rule stands in it with its id, and a test changes conditions in 1,000 small ways and wants
   another sentence each time. `-o app.md` writes a file; names of commands behind the spec give only those. Tests: `python3 test_english.py`.
   With a story behind the spec (`changes.py`) it tells what the story changes: it writes out both versions and shows every line that is not the same, as it was and as it is now.
-  What the writer assumed in `# Answers` stands at the end. When the quick checks find the spec wrong, alone or with the story, that stands first. `--from old.fll new.fll` compares two specs. Tests: `python3 test_changes.py`.
+  What the writer assumed in `# Answers` stands at the end. When the quick checks find the spec wrong, alone or with the story, that stands first. `--from old.fll new.fll` compares two specs. `fll read --since v1.2` (`since.py`) tells what every spec from this folder down says otherwise since a version, a branch or a commit, by which stories, and what was changed without one. Tests: `python3 test_since.py`. Tests: `python3 test_changes.py`.
 - `python3 tidy.py spec.fll` (`fll tidy`) lays a spec out in one way: depth, the ids of the rules under each other, `≤` for `<=`, empty lines, spaces for tabs. It writes only
   after it has read both texts and found that they say the same with the same remarks; `--look` changes nothing and ends with 1 when there is something to do. A story
   names the version it was `based on`, so after tidying a spec that story is told it was written on another version. Tests: `python3 test_tidy.py`.
@@ -61,13 +61,16 @@
 - Reports: next to each spec, `<spec>.report.txt`; `mutations.report.txt`.
 - What it proves: `../language-v0.4.md` §5; what is still open: §6.
 
-- `python3 examples.py gen spec.fll` makes examples from the rules, for a person to approve; `check` plays the approved ones on the spec as it is now (`approved.py`).
+- `python3 examples.py gen spec.fll` makes examples from the rules, for a person to approve; `show` tells them in plain words (`showing.py`), `approve` and `reject` write down what that person says of each; `check` plays the approved ones on the spec as it is now (`approved.py`).
 - `python3 judge.py app.fll`, or `fll judge app.fll`, writes the question for the AI that judges the axioms, only about what nobody judged yet or what changed since;
   `judge.py app.fll answer.json --judge MODEL --author MODEL` checks its answer and keeps it in `app.verdicts.json`. The judge may not be the model that wrote the spec, its answer is about the
   spec as it is now, and it must name a rule as its ground. `--decide X1 yes "why" --by NAME` keeps what a person decides, and an AI does not go over that. Tests: `python3 test_judge.py`.
 - `python3 scorecard.py` measures the example specs (size, proofs, planted bugs caught) and adds the table to `scorecard.md`.
 - `python3 test_page.py` checks that the GitHub page is clean and up to date, the mandatory rule in `../self/repo.fll`.
 
+- **Two branches that each changed a spec**: `python3 merging.py`, or `fll merge`, when git stopped in a merge, a rebase or a cherry-pick. It does not look at the lines that git put
+  together: it applies the stories of the other branch on this one, and keeps that only when the other order gives the same and the checker finds no new mistake. `--with BRANCH` says beforehand
+  whether two branches get along, and writes nothing. A spec that was changed without a story it leaves alone, and says so. Tests: `python3 test_merging.py`.
 - `python3 increments.py backlog ../examples/room-booking.fll ../examples/increments/*.fli` checks story increments
   (spec diffs) for independence; see `../increments-v0.2.md`. Tests: `python3 test_increments.py`.
 - **A story over two spec files** is one increment per file: the owner of a thing gives the word (`add published Member(name, blocked)`),
@@ -367,7 +370,7 @@ says twice (`fllc.py`) and of the name for a thing that a step makes (`../loop/c
 
 ## The tests of a story
 
-To play them on an app in any language: [`apptest/`](../apptest/README.md).
+To play them on an app in any language: [`apptest/`](../apptest/README.md); `fll adapter app.fll -o adapter.py` starts the program that connects that app.
 
 `story.py … -o DIR` writes `DIR/story.json` (what to build again, and why) and `DIR/tests.json`: situations as plain data, so
 a test in any programming language can play them. One test:

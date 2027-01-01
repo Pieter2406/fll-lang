@@ -39,15 +39,15 @@ I2 can be broken by move
 
 ## Try it
 
-You need Python 3.12 or newer. This gives you the command `fll` (version 0.9). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
+You need Python 3.12 or newer. This gives you the command `fll` (version 0.10). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
 
 ```sh
 pip install git+https://github.com/Pieter2406/fll-lang
 fll new my-app.fll && fll check my-app.fll                 # a small spec to start from, and what is right or wrong in it
-fll read my-app.fll                                        # in plain English, for who approves it; ONE.fli behind it: only what the story changes
+fll read my-app.fll                                        # in plain English, for who approves it; ONE.fli behind it: only what that story changes; --since v1: what changed since
 fll new ONE.fli my-app.fll && fll page my-app.fll ONE.fli  # a first story on it, and one page for who approves it: what changes, cases, questions
-fll play my-app.fll -- node my-adapter.mjs                 # does the app keep the rules? For an app in any language
-fll setup && fll ci                                        # in your repository: a check for your pipeline, and your AI knows how to work with it
+fll play my-app.fll -- node adapter.mjs                    # does the app keep the rules? (fll adapter my-app.fll -o adapter.mjs starts that one)
+fll setup && fll ci                                        # in your repository: a check for your pipeline, and your AI knows the way; fll merge: two people, one spec
 ```
 
 Or try the example in a copy of this repository, with only the solver installed (`pip install -r requirements.txt`). Its story is "Ships may stick out up to 10 metres":

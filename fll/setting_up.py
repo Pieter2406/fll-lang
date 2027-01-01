@@ -69,8 +69,9 @@ The `.fll` files are the specs: what this product does, in rules that a checker 
   chose yourself stands there as `assumed:`. Never leave a guess unsaid.
 - **A person approves the story**: `fll page app.fll ID.fli` makes one page for that, without FLL on it.
 - **Build what the story changes, and no more**: `fll story app.fll ID.fli -o out` names it and writes the tests; `fll play app.fll out/tests.json -- <the adapter>` plays them on the app
-  (`fll guide app`). A test that fails is mended in the code, never in the test.
+  (`fll adapter app.fll -o adapter.py` starts that one, `fll guide app`). A test that fails is mended in the code, never in the test.
 - **The code is in: put the story in the spec**: `fll increments apply app.fll ID.fli -o app.fll`.
+- **Two branches changed the same spec?** `fll merge --with <branch>` says beforehand whether they get along, and `fll merge` puts them together when git stops. Don't mend a `.fll` or its history by hand.
 - **Before you commit**: `fll ci` ends with 0.
 - **Axioms**, the rules in plain words that nothing can prove: `fll judge app.fll` writes the question for an AI other than you and keeps its answer. What stands behind `--by` is what a
   person really said.

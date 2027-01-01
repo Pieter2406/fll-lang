@@ -45,6 +45,8 @@ def advice(line, column, message):
     expected = message.partition('expected ')[2]
     if message.startswith('a tab'):
         return '`fll tidy` does it for you'
+    if re.match(r'<{7}|={7}|>{7}|\|{7}', line):
+        return 'git stopped here in the middle of a merge. `fll merge` puts the stories of both branches in the spec'
     if at[:1] == '\ufeff':
         return 'an invisible mark (a BOM) stands before the first word. `fll tidy` takes it away from a spec; save a story as UTF-8 without BOM'
     if last.lower() in TYPES and '"|"' in expected:

@@ -62,6 +62,38 @@ class Judge(unittest.TestCase):
     def check(self):
         return self.judge(self.path, tool='fllc')[1]
 
+    def test_a_rule_of_another_spec_that_changes(self):
+        """what another spec asks of this one stands in its file; a judgment leans on it all the same"""
+        other = os.path.join(os.path.dirname(self.path), 'platform.fll')
+        asks = 'context Platform\n\nobligations\n  O1 mandatory behaviour: a letter is {} by somebody.\n'
+        self.write(asks.format('read'), other)
+        self.write(SPEC.replace('\nglossary', '\nuses Platform\n\nglossary'))
+        self.assertEqual(self.asked(), ['X1', 'X2', 'Platform.O1'])
+        self.answer(('X1', 'satisfied', ['W1']), ('X2', 'satisfied', ['W1', 'Platform.O1']), ('Platform.O1', 'satisfied', ['S1']))
+        self.assertEqual(self.asked(), [])
+        self.write(asks.format('signed'), other)
+        self.assertEqual(self.asked(), ['X2', 'Platform.O1'])
+        self.assertNotRegex(self.check(), r'O1 judged satisfied')
+        self.write(asks.format('read'), other)
+        self.assertEqual(self.asked(), [])
+        old = os.path.join(os.path.dirname(self.path), 'old.txt')                            # a rewording that changes nothing keeps them (increments.py repin)
+        self.write(SPEC.replace('\nglossary', '\nuses Platform\n\nglossary'), old)
+        self.write(SPEC.replace('\nglossary', '\nuses Platform\n\nglossary').replace('not l.sent', 'l.sent = no'))
+        self.assertEqual(self.asked(), ['Platform.O1'])
+        code, said = self.judge('repin', self.path, old, tool='increments')
+        self.assertEqual((code, self.asked()), (0, []), said)
+
+    def test_an_answer_about_an_older_rule_of_another_spec(self):
+        other = os.path.join(os.path.dirname(self.path), 'platform.fll')
+        asks = 'context Platform\n\nobligations\n  O1 mandatory behaviour: a letter is {} by somebody.\n'
+        self.write(asks.format('read'), other)
+        self.write(SPEC.replace('\nglossary', '\nuses Platform\n\nglossary'))
+        mark = re.search(r'"spec": "(\w+)"', self.judge(self.path, '--all')[1])[1]
+        self.write(asks.format('read and signed'), other)
+        code, said = self.answer(('Platform.O1', 'satisfied', ['S1']), mark=mark)
+        self.assertEqual((code, self.kept()), (2, {}), said)
+        self.assertIn('Ask again', said)
+
     def test_ask_answer_and_keep(self):
         self.assertEqual(self.asked(), ['X1', 'X2'])
         code, said = self.answer(('X1', 'satisfied', ['W1']), ('X2', 'cannot_tell', ['letters']), around='Here it is:\n```json\n{}\n```\nDone {x}.')

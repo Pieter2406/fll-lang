@@ -29,9 +29,11 @@ TOOLS = {
         'same': ('checker/same.py', 'do two versions of a spec behave the same?'),
         'toggles': ('checker/toggles.py', 'stories that can be switched on and off: does every mix hold, and what to do before a switch?'),
         'increments': ('checker/increments.py', 'apply a story, take it back, or see which stories get in each other\'s way'),
+        'merge': ('checker/merging.py', 'two branches that each changed a spec: put them together, or say why that cannot be'),
         'rules': ('checker/rules.py', 'what an AI needs to read to build a story; look a rule up in many specs'),
     },
     'An app': {
+        'adapter': ('apptest/starter.py', 'the start of the program that connects your app to the tests of its spec'),
         'play': ('apptest/play.py', 'play the tests of a spec on a real app: which rules does it keep?'),
         'pack': ('apptest/pack.py', 'put those tests in the app, as a check that stops a release'),
         'bug': ('apptest/bug.py', 'something went wrong: is the app wrong, is the spec wrong, or did nobody ever say it?'),
@@ -189,7 +191,7 @@ def main():
         return 2 if wrong else 0
     path = os.path.join(home(), *tool[0].split('/'))
     ours = rest[:rest.index('--')] if '--' in rest else rest      # what stands behind `--` is for the adapter
-    if not ours and name != 'ci' or {'-h', '--help'} & set(ours):        # `fll ci` alone: this folder
+    if not ours and name not in ('ci', 'merge') or {'-h', '--help'} & set(ours):        # these two alone: this folder
         if '--all' in ours:
             print(tell(name, path) if tool[0] else told(name))
         else:

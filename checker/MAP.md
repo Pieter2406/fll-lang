@@ -11,6 +11,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what `fll check` says of all that, in plain words | `plainly.py` | `test_plainly.py` |
 | the check of a whole repository (`fll ci`) | `ci.py` | `test_ci.py`, `test_seen.py` |
 | the plain English of a spec (`fll read`) | `english.py` | `test_english.py` |
+| what changed in the specs since a version (`fll read --since`) | `since.py` | `test_since.py` |
 | the plain English of a story (`fll read app.fll ONE.fli`) | `changes.py` | `test_changes.py` |
 | the statement that a guarantee needs before it can be proved | `core/lacking.py` (`lacks` in `plainly.py` tells it) | `test_missing_line.py` |
 | the steps from an empty start to a broken guarantee | `lives.py` (`steps` in `plainly.py` tells them) | `test_lives.py` |
@@ -23,6 +24,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what a spec says outright: who is a person, how settings relate, what may be left out | `core/spec.py`, `check_relations` and `may_be_left_out` in `core/checker.py` | `test_outright.py` |
 | words from another spec file, rule templates | `core/contexts.py`, `core/spec.py` | `test_words.py`, `test_templates.py` |
 | how a story changes a spec: applying, undoing, independence | `diffs/`, `increments.py` (the command) | `test_increments.py` |
+| two branches put together (`fll merge`) | `merging.py`, `core/repo.py` (git) | `test_merging.py` |
 | toggles: every mix of stories that are on or off (`fll toggles`) | `toggles.py`, `diffs/toggles.py`, `diffs/guarding.py`, `diffs/mixes.py`, `diffs/switching.py` | `test_toggles.py`, `test_toggle_life.py` (lives of an app at random) |
 | whether two versions behave the same | `same.py` | `test_same.py` |
 | what a story rebuilds | `stories/compare.py`, `story.py` | `test_story.py` |
@@ -33,6 +35,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | which questions about a story come first | `overlooked/first.py`, `unsaid.py` | `test_unsaid.py` |
 | the plain words of a report on a story | `overlooked/wording.py`, `spoken.py` (the names of a spec in a line) | `test_wording.py` |
 | the questions about what a story does not say | `unsaid.py` | `test_unsaid.py` |
+| an example in plain words, and what a person says of it (`fll examples`) | `showing.py`, `approved.py` | `test_examples.py` |
 | hints for a shorter or safer spec | `optimize.py` | `test_optimize.py` |
 | what a builder gets to read, the rules of many specs | `rulebook/`, `rules.py`; one command only: `slice.py` | `test_rules.py`, `test_slice.py` |
 | limits and words that several apps share | `drift.py` | `test_drift.py` |
@@ -43,6 +46,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | judging the axioms | `judge.py` | `test_judge.py`, `test_increments.py` (stored judgments) |
 | playing tests on built code, planted code mistakes (`../loop/`) | `../loop/loop.py`, `../loop/cases.py`, `../loop/breaks.py` | `test_loop.py`, `test_loop_cases.py`, `test_breaks.py` |
 | playing tests on an app in any language, which rules that shows (`../apptest/`) | `../apptest/play.py`, `../apptest/shown.py`, `../apptest/fuller.py`, `../apptest/places.py`, `../apptest/pack.py`, `../apptest/gate.py` | `test_apptest.py`, `test_doors.py` (what an app can do and no spec speaks of), `test_switches.py` (an app with toggles) |
+| the start of an adapter, made from a spec (`fll adapter`) | `../apptest/starter.py` | `test_starter.py` |
 | what is behind a bug: the app, the spec, or nobody ever said it (`fll bug`) | `../apptest/cause.py` (what comes out, which rules decide it), `../apptest/bug.py` (how it is told) | `test_bug.py` |
 | what a tool says when it cannot go on, and the number it ends with (0, 1 or 2) | `core/ends.py` | `test_ends.py` |
 | how a file is written again, what goes into a spec only when it fits | `core/whole.py`, `store` in `increments.py` | `test_kept.py`, `test_over.py` |

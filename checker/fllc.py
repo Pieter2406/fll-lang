@@ -120,13 +120,13 @@ def prove(path):
         raise Unread(str(e))
     verdicts = re.sub(r'\.fll$', '.verdicts.json', path)       # what the LLM judge said, kept next to the spec
     if os.path.exists(verdicts):
-        from diffs.judgments import Doc, fact_current, same_statements          # it reads specs with this file, so not at the top
+        from diffs.judgments import doc_of, fact_current, same_statements          # it reads specs with this file, so not at the top
         try:
             with open(verdicts, encoding='utf-8') as f:
                 said = json.load(f)
             if not isinstance(said, list):
                 raise TypeError('no list')
-            doc = Doc(link(text, path))
+            doc = doc_of(link(text, path), spec)
             spec.findings = judged(spec.findings, said, lambda v: fact_current(v, doc), lambda v: same_statements(v, doc))
         except (ValueError, TypeError, KeyError, AttributeError) as e:
             spec.f('error', 'J1', f'{os.path.basename(verdicts)} is damaged, so nobody knows what was judged ({type(e).__name__})')

@@ -26,7 +26,7 @@ class OneCommand:
     """samples of one command of a story, played, and what they show. g: see cases.py. A case is (cost, situation, (reasons, state
     after), what it did before the story, the things to name)"""
     def __init__(self, g, cmd):
-        self.g, self.cmd, self.w, self.ins, self.word = g, cmd, g.world(cmd), g.types[cmd], g.say.word
+        self.g, self.cmd, self.w, self.ins, self.word = g, cmd, g.world(cmd), g.types[cmd], lambda n: g.say.given(n, g.types[cmd]) if n in g.types[cmd] else g.say.word(n)
         self.best, self.let, self.refused = {}, {}, {}         # what it changes -> a case; what it lets through -> a case; a new refusal -> a case
         self.stopped, self.unread, self.moved = collections.Counter(), 0, set()      # refusals counted; samples that cannot be played; (kind, field, value) that it changes
         self.seen_in, self.sizes = collections.defaultdict(dict), {}     # (input, field) -> {value: a case}, and how many values it can have

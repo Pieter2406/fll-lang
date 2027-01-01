@@ -2,11 +2,22 @@
 from core.texts import low, many, says
 
 
+def long(minutes):
+    """10080 -> `7 days`, 1530 -> `1 day, 1 hour and 30 minutes`; up to two hours it stays in minutes"""
+    if 0 < minutes < 120 and minutes != 60:
+        return f'{minutes} minute{"s" * (minutes != 1)}'
+    parts = (minutes // 1440, 'day'), (minutes % 1440 // 60, 'hour'), (minutes % 60, 'minute')
+    return says([f'{n} {what}{"s" * (n != 1)}' for n, what in parts if n] or ['0 minutes'])
+
+
 class Short:
     """`book(Room A, seats 3) by Person A: Booking A is made (seats 3)`, in one line"""
     nothing, empty = 'none', '""'
     word = plural = quoted = staticmethod(lambda name: name)
     refusal = staticmethod(lambda name: f'refused as {name}')
+
+    def given(self, n, types):
+        return n
 
     def field_of(self, T, f):
         return f'{T}.{f}'
@@ -70,6 +81,14 @@ class Plain(Short):
         *through, last = name.split('.')
         return low(last) + ''.join(f' of its {low(t)}' for t in reversed(through))
 
+    def given(self, n, types):
+        """an input: one that is called by a letter (`b Booking`) is called by what it is"""
+        ft = types[n][0]
+        if len(n) > 1 or ft['k'] != 'ref':
+            return self.word(n)
+        alone = sum(1 for m, (t, _) in types.items() if t['k'] == 'ref' and t['T'] == ft['T'] and m != 'id') == 1
+        return low(ft['T']) if alone else f'{low(ft["T"])} {n}'
+
     def field_of(self, T, f):
         return f'the {low(f)} of a {low(T)}'
 
@@ -84,7 +103,7 @@ class Plain(Short):
         return f'refused: “{low(name)}”,'
 
     def when(self, m, unit, zero):
-        n = f'{abs(m)} {"minute" if unit == "min" else "day"}{"s" * (abs(m) != 1)}'
+        n = long(abs(m) * (1 if unit == 'min' else 1440))
         return zero if m == 0 else f'{n} from {zero}' if m > 0 else f'{n} ago'
 
     def period(self, a, b):

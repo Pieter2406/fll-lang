@@ -20,7 +20,7 @@ ON_STORY = ['read app.fll F', 'answers app.fll F', 'gaps app.fll F', 'unsaid app
 NOWHERE = ['read app.fll -o gone/x.md', 'page app.fll ONE.fli -o gone/x.html', 'story app.fll ONE.fli -o app.fll', 'increments apply app.fll ONE.fli -o gone/n.fll', 'view app.fll -o gone/v.html',
            'board app.fll ONE.fli -o gone/b.html', 'toggles app.fll T.fli -o gone/t.fll', 'new gone/x.fll', 'bug app.fll --start book -o gone/b.json', 'examples gen shut/app.fll']
 # words that no tool knows
-WRONG = ['nosuch', 'grammar --nosuch app.fll', 'check --nosuch app.fll', 'tidy --nosuch app.fll', 'read --nosuch app.fll', 'examples nosuch app.fll', 'missing app.fll', 'optimize', 'gaps app.fll', 'unsaid app.fll',
+WRONG = ['nosuch', 'optimize app.fll --json', 'grammar --nosuch app.fll', 'check --nosuch app.fll', 'tidy --nosuch app.fll', 'read --nosuch app.fll', 'examples nosuch app.fll', 'missing app.fll', 'optimize', 'gaps app.fll', 'unsaid app.fll',
          'gaps app.fll ONE.fli --minutes soon', 'page app.fll', 'story app.fll', 'same app.fll', 'toggles app.fll', 'increments nosuch app.fll', 'increments gate app.fll', 'rules nosuch', 'play app.fll', 'pack app.fll',
          'drift gone', 'drift app.fll', 'bug app.fll', 'view --nosuch', 'map', 'board', 'new', 'new app', 'new ONE.fli', 'play app.fll -- nosuchprogram', 'play app.fll -- true', 'pack app.fll out -- true']
 
@@ -81,6 +81,9 @@ class Ends(unittest.TestCase):
 
     def test_a_place_that_cannot_be_written(self):
         self.ends(NOWHERE, 2, lambda l: 'shut/app.examples.json' if 'shut' in l else 'app.fll' if l.endswith('app.fll') else 'gone/')
+
+    def test_a_story_in_the_place_of_a_spec(self):
+        self.ends(['adapter ONE.fli -o a.py', 'optimize ONE.fli', 'examples gen ONE.fli'], 1, lambda l: 'ONE.fli is a story, not a spec')
 
     def test_a_wrong_command(self):
         """what stands behind it is no fault of the spec, and what is told is how to type it, as it is typed here"""

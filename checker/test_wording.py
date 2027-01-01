@@ -38,6 +38,29 @@ class Reports(unittest.TestCase):
         self.assertIn('fll unsaid app.fll CAN-1.fli', out)
         self.assertNotIn('Refuses: not_yours', out)
 
+    def test_times_and_letters(self):
+        """10080 minutes is 7 days, and an input `b Booking` is the booking"""
+        spec = START.replace('slot period fixed', 'slot period')
+        story = """increment MOVE-1 for story "Move", based on {}
+  add command move(b Booking, slot period)
+    requires b is known else no_such [C0]
+    requires slot.end > slot.start else ends_too_soon [C1]
+    requires b.slot.start > now else started [C2]
+    refuses some Booking o: o ≠ b and o.room = b.room and o.slot overlaps slot as taken [C3 integrity]
+    then b.slot becomes slot [C4]
+"""
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (('app.fll', spec), ('M.fli', story.format(increments.spec_hash(spec)))):
+                with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
+                    f.write(text)
+            r = subprocess.run([sys.executable, os.path.join(HERE, 'gaps.py'), 'app.fll', 'M.fli', '--all'], capture_output=True, text=True, cwd=d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for words in ('asked:     move, with Booking A, slot: from ', 'with a slot of 7 days'):
+            self.assertIn(words, r.stdout)
+        self.assertNotRegex(r.stdout, r'\bb: |\bthe b\b|\d{3,} minutes')
+        from overlooked.wording import long
+        self.assertEqual([long(n) for n in (1, 60, 90, 120, 1440, 1530, 10080)], ['1 minute', '1 hour', '90 minutes', '2 hours', '1 day', '1 day, 1 hour and 30 minutes', '7 days'])
+
     def test_what_is_built(self):
         out = self.run_('story.py')
         self.assertEqual([l for l in out.split('\n') if re.search(CODE + r'|\w\.\w', l) and 'fll ' not in l], [])

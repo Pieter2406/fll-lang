@@ -10,7 +10,7 @@ Every test that passes is played again with its things in other places (places.p
 
 The app gets an adapter: a small program in the app's own language. The two talk in lines of JSON, as README.md says. The adapter
 never sees what must come out. This file compares, so what counts as right stands in one place for every app.
-Ends with 1 when the app does something else than the spec in a test, and with 2 when the tests could not be played.
+Ends with 1 when the app does something else than the spec in a test or when no test could be played, and with 2 when the tests could not be played.
 """
 import collections, itertools, json, os, subprocess, sys, tempfile, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -369,7 +369,9 @@ def main():
     if to:
         save(to, json.dumps({'counts': count, 'rules': rules, 'tests': [{'id': t['id'], 'about': t['about'], 'is': how, **({'said': said} if said else {}),
                       **({'hidden': hidden} if hidden else {})} for t, how, said, hidden, _ in played]}, indent=1, ensure_ascii=False))
-    sys.exit(1 if count['otherwise'] else 0)
+    if not count['passed'] and not count['otherwise']:
+        print('\n✗ nothing was played, so this says nothing about the app')
+    sys.exit(0 if count['passed'] and not count['otherwise'] else 1)
 
 
 if __name__ == '__main__':

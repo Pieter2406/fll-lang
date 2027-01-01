@@ -1,6 +1,6 @@
 """A case in words: what is there, the command as it is given, what changes, and what the spec works out from that."""
 import re
-from core.texts import says
+from core.texts import low, says
 from .looks import gives
 from .worlds import QUIET, changed, seen
 from .wording import SHORT
@@ -88,7 +88,7 @@ class Telling:
         for n, (ft, _) in g.w.types[Q['cmd']].items():
             v = None if ft.get('opt') and not Q['inputs'].get(n + '?') else Q['inputs'][n]
             said = show(g, v, ft, self.say)
-            ins.append(self.say.new(said) if n == 'id' and v and ft['k'] == 'ref' else said if ft['k'] == 'ref' and v and n == v['el'].lower() else self.say.field(n, said))
+            ins.append(self.say.new(said) if n == 'id' and v and ft['k'] == 'ref' else said if ft['k'] == 'ref' and v and self.say.given(n, g.w.types[Q['cmd']]) in (v['el'].lower(), low(v['el'])) else self.say.field(self.say.given(n, g.w.types[Q['cmd']]), said))
         ranks = [n for n, who in Q['lists'].items() if who[Q['actor']['i']] and (
             n not in g.plainly or any(re.search(rf'\bin {n}\b', r['text']) for r in spec.rules if r['cmd'] == Q['cmd']))]
         acts = spec.commands[Q['cmd']]['roles'] or any(re.search(r'\bactor\b', r['text']) for r in spec.rules if r['cmd'] == Q['cmd'])

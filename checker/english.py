@@ -5,6 +5,7 @@ Usage: python3 english.py app.fll             the whole spec
        python3 english.py app.fll book pay    only these commands
        python3 english.py app.fll -o app.md   in a file (it is Markdown)
        python3 english.py app.fll ONE.fli     a story: what it makes new, changes and takes away (changes.py)
+       python3 english.py --since main        what the specs say otherwise since a version or a branch (since.py)
 
 No AI writes this: every sentence comes from one line of the spec, so the same spec gives the same text. Each rule, setting, word and query is in
 it, with its id, so that a remark leads back to its line. It says what the spec says; whether that is right is for `fll check`.
@@ -464,10 +465,14 @@ def main(argv):
     if '-o' in argv[:-1]:
         i = argv.index('-o')
         out, argv = argv[i + 1], argv[:i] + argv[i + 2:]
-    if not argv or any(x.startswith('-') and x not in ('--from', '--others') for x in argv):
+    if not argv or any(x.startswith('-') and x not in ('--from', '--others', '--since') for x in argv):
         ends.usage(__doc__)
+    whole = True
     try:
-        if '--from' in argv or any(a.endswith('.fli') for a in argv):
+        if '--since' in argv:
+            import since
+            text, whole = since.tell(argv)
+        elif '--from' in argv or any(a.endswith('.fli') for a in argv):
             import changes
             text = changes.read(argv)
         else:
@@ -483,7 +488,7 @@ def main(argv):
     except increments.IncError as e:
         ends.stop(e)
     print(f'{out} is there' if out else text, end='\n' if out else '')
-    return 0
+    return 0 if whole else 2
 
 
 if __name__ == '__main__':
