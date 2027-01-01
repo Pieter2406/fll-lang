@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 mkdir -p docs/viz docs/explore docs/increments docs/game docs/grammar
 touch docs/.nojekyll                                   # GitHub Pages: serve the files as they are
 cp site/home.html docs/index.html
-python3 viz/fllviz.py examples/leave.fll examples/room-booking.fll examples/docking.fll examples/screen-parts.fll examples/pantry.fll self/fll.fll --home ../ -o docs/viz/index.html
+# (1: a spec in it has a mistake, and the room booking has one on purpose: an AI judged that a rule does not hold)
+python3 viz/fllviz.py examples/leave.fll examples/room-booking.fll examples/docking.fll examples/screen-parts.fll examples/pantry.fll self/fll.fll --home ../ -o docs/viz/index.html || [ $? -eq 1 ]
 # the explorer: a map of any set of files; the same examples
 python3 viz/explorer.py examples/docking.fll examples/room-booking.fll examples/leave.fll examples/screen-parts.fll examples/pantry.fll self/fll.fll -o docs/explore/index.html
 python3 site/increments_build.py

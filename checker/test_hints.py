@@ -6,7 +6,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..'))
 import fllc
+import grammar
 import increments as I
+from core.hints import mend
 from fll import cli
 
 SPEC = cli.START.format(name='Rooms', file='rooms.fll').replace('\ncommands\n', '\nsettings\n  max_people 8\n\ncommands\n').replace(
@@ -182,6 +184,113 @@ class Plurals(unittest.TestCase):
         old = SPEC.replace('Room', 'Box').replace('room', 'box')
         got = story.story(old, old.replace('seats count', 'seats count, colour text').replace('with name, seats', 'with name, seats, colour = name'), tests=False)
         self.assertEqual(got['ask'], ['Box.colour is new and every Box must have one: what do the Boxes that are there already get?'])
+
+
+LEND = '''context Lend
+
+glossary
+  Member is a Person: somebody.
+  Tool: a thing.
+    name text, value count, state in | out | broken
+  Loan: a Tool.
+    tool Tool fixed, member optional Member, due date, status open | closed, renewals count
+
+settings
+  most_loans 3
+
+commands
+  lend(known loan, known tool, known member, name text)
+    RULE
+'''
+
+
+class Rules(unittest.TestCase):
+    """a rule in the words of another language gets the whole rule as it is written, and what is given is FLL"""
+    def told(self, line):
+        text = LEND.replace('RULE', line)
+        wrong = grammar.check(text)
+        self.assertTrue(wrong, f'this is FLL already: {line}')
+        return mend(wrong, text)[0][3]
+
+    def right(self, line, want):
+        got = self.told(line)
+        self.assertIn(f'`{want}`', got)
+        self.assertEqual(grammar.check(LEND.replace('RULE', want + ' [Q1]' if want.startswith('then') else f'requires {want} else bad [Q1]')), [])
+
+    def test_what_changes(self):
+        closed = 'then loan.status becomes closed'
+        for line, want in (
+                ('loan.status = closed', closed), ('loan.status := closed', closed), ('loan.status is closed', closed), ('loan.status is set to closed', closed),
+                ('set loan.status to closed', closed), ('update loan with status = closed', closed),
+                ('loan.renewals += 1', 'then loan.renewals becomes loan.renewals + 1'), ('loan.renewals becomes +1', 'then loan.renewals becomes loan.renewals + 1'),
+                ('loan.renewals increases by 1', 'then loan.renewals becomes loan.renewals + 1'), ('decrease loan.renewals by 1', 'then loan.renewals becomes loan.renewals - 1'),
+                ('loan.status becomes closed and loan.renewals becomes 0', closed + '; loan.renewals becomes 0'),
+                ('loan.status becomes closed, loan.renewals becomes 0', closed + '; loan.renewals becomes 0'),
+                ('emit loan.done(loan)', 'then emits loan.done(loan)'), ('send done(loan)', 'then emits done(loan)'),
+                ('create a new Loan x with tool', 'then create Loan x with tool'), ('create Loan with tool', 'then create Loan id with tool')):
+            with self.subTest(line):
+                self.right(f'then {line} [L2]', want)
+
+    def test_what_changes_only_sometimes(self):
+        when = 'then when tool.value > 3, loan.status becomes closed'
+        for line in ('if tool.value > 3, loan.status becomes closed', 'if tool.value > 3 then loan.status becomes closed', 'when tool.value > 3: loan.status becomes closed',
+                     'loan.status becomes closed if tool.value > 3', 'loan.status becomes closed when tool.value > 3'):
+            with self.subTest(line):
+                self.right(f'then {line} [L2]', when)
+        self.right('then loan.status becomes closed unless tool.value > 3 [L2]', 'then when not (tool.value > 3), loan.status becomes closed')
+
+    def test_many_at_once(self):
+        some = 'then for every Loan l with l.status is open: l.status becomes closed'
+        for line in ('every open Loan l becomes closed', 'for each open Loan l: l.status becomes closed', 'for every open Loan l: l.status becomes closed',
+                     'for all Loan l where l.status is open: l.status becomes closed', 'every Loan l with l.status is open, l.status becomes closed'):
+            with self.subTest(line):
+                self.right(f'then {line} [L2]', some)
+        self.right('then for every open Loan l with l.tool = tool: l.status becomes closed [L2]', 'then for every Loan l with l.status is open and l.tool = tool: l.status becomes closed')
+
+    def test_the_advice_means_what_was_written(self):
+        """FLL that means something else is worse than no advice"""
+        for line, want in (
+                ('then loan.renewals -= tool.value + 1', 'then loan.renewals becomes loan.renewals - (tool.value + 1)'),
+                ('then decrease loan.renewals by tool.value - 1', 'then loan.renewals becomes loan.renewals - (tool.value - 1)'),
+                ('then for each open Loan l with l.renewals > 3 or l.renewals < 1: l.status becomes closed',
+                 'then for every Loan l with l.status is open and (l.renewals > 3 or l.renewals < 1): l.status becomes closed'),
+                ('requires tool.value > 2 or loan.renewals between 1 and 5 else bad', '(loan.renewals ≥ 1 and loan.renewals ≤ 5)'),
+                ('requires loan.due < now + 2 days else bad', 'now + 2 * 1440'), ('requires loan.due < now + 2 minutes else bad', 'now + 2')):
+            with self.subTest(line):
+                self.assertIn(f'`{want}`', self.told(f'{line} [L2]'))
+        for line in ('requires not loan.renewals between 1 and 5 else bad', 'requires not (loan.status in [open, closed]) else bad', 'requires tool.value + loan.renewals between 1 and 5 else bad'):
+            with self.subTest(line):
+                self.assertNotRegex(self.told(f'{line} [L2]'), 'write `[^`]*(≥|status is)')
+
+    def test_a_choice_is_asked_with_is(self):
+        rule = lambda cond: fllc.check_text(LEND.replace('RULE', f'refuses {cond} as not_open [Q1]'))
+        said = lambda cond: ' '.join(m for level, _, m in getattr(rule(cond), 'findings', rule(cond)) if level == 'error')
+        self.assertIn('write `loan.status is closed`', said('loan.status = closed'))
+        self.assertIn('write `loan.status is not closed`', said('loan.status ≠ closed'))
+        self.assertIn('It can be open, closed, and there is no "lost"', said('loan.status = lost'))
+        self.assertNotIn('is a choice', said('loan.status is closed'))
+
+    def test_what_is_taken_out(self):
+        for line in ('delete loan', 'remove the loan', 'loan is deleted'):
+            self.assertIn('nothing is taken out', self.told(f'then {line} [L2]'))
+
+    def test_conditions(self):
+        for line, want in (
+                ('tool.state in [in, broken]', 'tool.state is in or broken'), ('tool.state not in (in, broken)', 'tool.state is not in and tool.state is not broken'),
+                ('tool.value between 1 and 5', 'tool.value ≥ 1 and tool.value ≤ 5'), ('loan.renewals in 1..5', 'loan.renewals ≥ 1 and loan.renewals ≤ 5'),
+                ('no Loan l with l.tool = tool', 'no Loan l: l.tool = tool'), ('some open Loan l where l.tool = tool', 'some open Loan l: l.tool = tool'),
+                ('if tool.value > 3 then loan.renewals < 2', 'not (tool.value > 3) or loan.renewals < 2'),
+                ('tool.value > 3 implies loan.renewals < 2', 'not (tool.value > 3) or loan.renewals < 2'), ('not empty name', 'name is not empty')):
+            with self.subTest(line):
+                self.right(f'requires {line} else bad [L1]', want)
+        for line, part in (('count(open Loan l: l.member = member) < 3', '`count of (…)`'), ('number of open Loans < 3', '`count of (Loan l: …)`'),
+                           ('no open Loan of tool', '`no open Loan x: …`'), ('loan.due + 3 days > today', '`loan.due + 3`'), ('sum(Loan l: l.renewals) < 3', '`sum of ')):
+            with self.subTest(line):
+                self.assertIn(part, self.told(f'requires {line} else bad [L1]'))
+
+    def test_in_a_story_too(self):
+        text = 'increment T for story "t", based on 000000000000\n  add rule to lend: then delete loan [L9]\n'
+        self.assertIn('nothing is taken out', mend(grammar.check(text), text)[0][3])
 
 
 if __name__ == '__main__':

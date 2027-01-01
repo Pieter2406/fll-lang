@@ -1,8 +1,12 @@
 """The proving core of the checker, one concern per file. Each file only uses the ones above it.
 
+  written          how a rule is written that says it in the words of another language: `delete loan`, `loan.count += 1`
   hints            the way to mend a mistake: "Did you mean …?"
   texts            pieces of a text of FLL: split it, search it; a text that is sent with a command (`trimmed`, `cut at 80`)
   plain            what is said in plain words, which nothing proves; "as today" in a sentence
+  ends             how a tool ends: what it says when it cannot go on, and with what number (0, 1 or 2)
+  effort           how long the solver may work on one question: counted in work, so that every computer gives the same answer
+  whole            a file is written again whole or not at all
   patience         work that takes long: how far it is, when to stop, and four processes at once
   contexts         words of other contexts (`uses Household: Owner`), found and written out
   spec             the model: what a file says, with its words looked up
@@ -19,6 +23,7 @@
   undone           P8: an undo puts everything back (`undone by …`), one command after the other
   reached          P9: a command that can never happen, starting from nothing
   checker          the checks on names, and the order of it all
+  lacking          behind the proofs: the one statement with which a guarantee that failed is proved
 
 New syntax does not start here: grammar/fll.grammar says what may be written, ../reader.py what it means.
 """

@@ -9,6 +9,16 @@ LEANS = [re.compile(p, re.I) for p in (
     r"\brules of (?:" + APP + r"|today)\b")]
 
 
+def left_out(spec):
+    """[(id, what the product does not do on purpose, the words it is about)]: the axioms that begin with `Not:`"""
+    return [(x['id'], said, x.get('about') or []) for x in spec.axioms if (said := will_not(x['text']))]
+
+
+def will_not(text):
+    """what stands behind the `Not:` that a sentence begins with, or None"""
+    return text[4:].strip() if text.startswith('Not:') else None
+
+
 def leans(text):
     """does this sentence say "as it is today" instead of what that is? "As quick as today" compares, so it does not"""
     text = re.sub(r'\s+', ' ', text)

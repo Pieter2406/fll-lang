@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Story map</title>
+<meta name="claude:search" content="Story board and story map for a product owner, in the way of Jira or Trello: lists to swipe, cards to drag, labels, linked stories and a full story screen that says in plain words what a story changes. Approve and move cards, follow progress per slice, read the product's rules as they are now. Blue bar, white cards. Also known as a kanban, backlog or user story mapping board.">
+<style>
+:root{color-scheme:light dark;--bar:light-dark(#0b5cad,#0d2f57);--board:light-dark(#dfe9f5,#101820);--list:light-dark(#f3f5f8,#1b232c);--card:light-dark(#fff,#27313c);--ink:light-dark(#172b4d,#dfe6ee);--dim:light-dark(#53617a,#a3b0bf);--line:light-dark(#d6dce5,#3a4653);--blue:light-dark(#0b63ce,#79b0ff);--red:light-dark(#b8261b,#ff9a8f);
+--c0:light-dark(#d3e6ff,#1d446f);--c1:light-dark(#cdf3d6,#1d5634);--c2:light-dark(#ffe2bd,#6b4312);--c3:light-dark(#e9dcff,#4c3783);--c4:light-dark(#ffd6e4,#73294a);--c5:light-dark(#c9f1f3,#17525a);--c6:light-dark(#fbeea6,#5c4d0c);--c7:light-dark(#dfe3ea,#434e5b);
+--draftb:light-dark(#ffe2bd,#6b4312);--draft:light-dark(#7a4100,#ffd9a6);--readyb:light-dark(#d3e6ff,#1d446f);--ready:light-dark(#0b4a9c,#cbe1ff);--waitingb:light-dark(#e3e7ed,#434e5b);--waiting:light-dark(#44526b,#dbe2ea);--builtb:light-dark(#cdf3d6,#1d5634);--built:light-dark(#14592c,#c3f3d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--board);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit;border:0;background:none;border-radius:8px;min-height:44px;padding:8px 12px}button{cursor:pointer;text-align:start}
+select,input{font-size:16px}:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+h2,h3,h4{margin:0;line-height:1.25}
+header{background:var(--bar);color:#fff;display:flex;align-items:center;gap:4px;padding:6px 10px;flex:none}
+header :focus-visible{outline-color:#fff}
+#product{font-weight:700;font-size:18px;padding-inline:6px;max-width:220px}#product option{color:#111;background:#fff}
+#tabs{display:flex;gap:2px}#tabs button{display:flex;align-items:center;gap:7px;font-weight:600;color:#fff}
+#tabs button[aria-selected=true]{background:#ffffff33}
+.right{margin-inline-start:auto;display:flex}.right button{display:flex;gap:7px;align-items:center;justify-content:center;font-weight:600;min-width:44px}
+#bar{display:flex;gap:8px;padding:10px 12px;flex:none;align-items:center}
+#bar .s{position:relative;flex:1;max-width:340px}#bar .s svg{position:absolute;inset-inline-start:12px;top:13px;color:var(--dim)}
+#bar input,#bar select{background:var(--card);border:1px solid var(--line);width:100%}#bar input{padding-inline-start:38px}#bar label{flex:0 1 230px}
+main{flex:1;min-height:0;position:relative}#view{height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+/* cards */
+.c{display:block;width:100%;background:var(--card);border-radius:10px;padding:10px 12px;margin:0;box-shadow:0 1px 1px #091e4240,0 0 1px #091e4260;line-height:1.35;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;position:relative}
+.c:hover{box-shadow:0 0 0 2px var(--blue)}
+.c>b{display:block;font-weight:500}
+.lab{display:inline-block;font-size:13px;font-weight:600;line-height:1.3;border-radius:4px;padding:2px 8px;margin-bottom:6px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:8px;color:var(--dim);font-size:13px}.foot span{display:inline-flex;gap:4px;align-items:center}.foot svg.i{width:15px;height:15px}
+.foot .key{font-weight:600}.foot .bad{color:var(--red);font-weight:700}.foot .loz{margin-inline-start:auto}
+.key i{width:15px;height:15px;border-radius:3px;background:#3f8f3b;display:grid;place-items:center}.key i svg.i{width:10px;height:10px;fill:#fff;stroke:#fff}
+.loz{font-size:13px;font-weight:700;border-radius:4px;padding:2px 8px;line-height:1.35;white-space:nowrap}
+.loz.draft{background:var(--draftb);color:var(--draft)}.loz.ready{background:var(--readyb);color:var(--ready)}.loz.waiting{background:var(--waitingb);color:var(--waiting)}.loz.built{background:var(--builtb);color:var(--built)}
+.lift{position:fixed!important;z-index:50;pointer-events:none;transform:rotate(3deg);box-shadow:0 12px 28px #091e4270;opacity:.96}.gone{opacity:.35}
+[data-drop].over{outline:3px solid var(--blue);outline-offset:-3px}
+/* board */
+.board{display:flex;gap:12px;padding:0 12px 14px;height:100%;align-items:flex-start;width:max-content;min-width:100%}
+.list{width:290px;max-height:100%;display:flex;flex-direction:column;background:var(--list);border-radius:12px;scroll-snap-align:center;flex:none}
+.list h3{padding:12px 14px 8px;font-size:15px;display:flex;gap:8px;align-items:center}.list h3 span:last-child{margin-inline-start:auto;color:var(--dim);font-weight:600}
+.list>div{overflow-y:auto;padding:4px 8px 10px;display:flex;flex-direction:column;gap:8px;min-height:70px}.list>div>*{flex:none}
+.more{width:100%;color:var(--blue);font-weight:600;text-align:center}.none{color:var(--dim);margin:4px 6px}
+.warn{display:flex;gap:10px;align-items:center;margin:0 12px 10px;padding:8px 14px;background:var(--card);border-radius:10px;color:var(--red);font-weight:600;width:calc(100% - 24px);box-shadow:0 1px 1px #091e4240}
+.warn svg:last-child{margin-inline-start:auto}
+/* map */
+.map{display:grid;gap:0 10px;padding:0 12px 80px;width:max-content;position:relative}
+.act{position:sticky;top:0;z-index:4;background:var(--board);padding:0 0 8px}.act button{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;font-weight:700;font-size:15px;line-height:1.25}.act button svg.i{opacity:.6}#addact{background:var(--list);justify-content:center;padding:8px}
+.slice{grid-column:1/-1;border-top:1px solid var(--line);display:flex}.slice .ed{position:sticky;inset-inline-start:min(632px,calc(100vw - 56px));width:44px;flex:none;color:var(--dim);align-self:center;display:grid;place-items:center;padding:0}.slice button:not(.ed){position:sticky;inset-inline-start:12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:min(620px,calc(100vw - 68px));padding:10px 4px}
+.slice b{font-size:16px}.slice small{color:var(--dim);font-size:14px;white-space:nowrap}.slice .pro{grid-column:2/-1}.slice svg{transition:transform .15s}.slice [aria-expanded=false] svg{transform:rotate(-90deg)}
+.pro{height:6px;border-radius:3px;background:var(--line);display:flex;overflow:hidden}.pro i{background:#2f9e4f}.pro i+i{background:#4a90e2}
+.cell{display:grid;gap:8px;align-content:start;padding:6px;margin-bottom:12px;border-radius:10px;background:var(--list);min-height:56px}
+.picked .c{opacity:.3}.picked .c.me,.picked .c.up,.picked .c.down{opacity:1}.picked .c.me{box-shadow:0 0 0 3px var(--blue)}.picked .c.up{box-shadow:0 0 0 2px #e08a00}.picked .c.down{box-shadow:0 0 0 2px #8f5fe0}
+svg.lines{position:absolute;inset:0;pointer-events:none;z-index:3}svg.lines path{fill:none;stroke:#e08a00;stroke-width:2.5}svg.lines path.d{stroke:#8f5fe0}
+#show{position:fixed;inset-inline:12px;bottom:76px;margin:auto;max-width:460px;background:var(--card);border-radius:12px;box-shadow:0 6px 24px #091e4255;padding:8px 8px 8px 14px;display:none;gap:10px;align-items:center;z-index:7;font-size:14px}
+#show div{flex:1}#show .u{color:#b36b00;font-weight:700}#show .d{color:#8f5fe0;font-weight:700}
+/* story */
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:14px;width:min(1000px,94vw);height:min(820px,90dvh);max-width:none;max-height:none;overflow:hidden}
+dialog::backdrop{background:#091e4299}dialog[open]{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line);color:var(--dim);font-size:14px;font-weight:600;flex:none}.top button{margin-inline-start:auto;min-width:44px;color:var(--ink);display:grid;place-items:center}
+.two{flex:1;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:auto 1fr;grid-template-areas:'h d' 't d'}
+.body{padding:18px 18px 0;grid-area:h}.tabs2{grid-area:t;padding:0 18px 24px}.body h2{font-size:24px;margin-bottom:8px}.body>p{margin:0 0 16px}
+.det{padding:18px 18px 18px 0;grid-area:d}.det dl{margin:12px 0 0;border:1px solid var(--line);border-radius:10px;padding:4px 12px}.det dl div{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}.det dl div:last-child{border:0}.det dt{color:var(--dim);font-size:14px}.det dd{margin:0}.det select{width:100%;background:var(--list);padding:6px 10px}
+.do{width:100%;font-weight:700;text-align:center;background:var(--list)}.do.go{background:#0b63ce;color:#fff}
+.seg{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;overflow-x:auto}.seg button{flex:none;border-radius:0;color:var(--dim);font-weight:600;border-bottom:3px solid transparent;padding:8px 10px}.seg button[aria-selected=true]{color:var(--blue);border-color:var(--blue)}
+.alert{background:light-dark(#ffe9e6,#4b211d);border-radius:10px;padding:10px 14px;margin:0 0 12px}.alert b{color:var(--red)}
+.link{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:8px 12px;line-height:1.3}.link small{display:block;color:var(--dim);font-size:13px}.link i{width:18px;height:18px;border-radius:4px;background:#3f8f3b;display:grid;place-items:center}.link i svg.i{width:12px;height:12px;fill:#fff;stroke:#fff}
+.arrow{display:grid;place-items:center;color:var(--dim);margin:2px 0}.me2{border:2px solid var(--blue);border-radius:8px;padding:10px 12px;font-weight:700}
+.flow h4{font-size:14px;color:var(--dim);margin:4px 0}
+.wide{width:100%;background:var(--list);font-weight:600;text-align:center;margin-top:12px;color:var(--blue)}
+.say h4{margin:18px 0 6px;font-size:16px}.say h5{margin:14px 0 4px;font-size:15px}.say p{margin:5px 0}.say ul{list-style:none;margin:0;padding:0}.say li{list-style:none;margin:8px 0;position:relative;font-size:15px;overflow-wrap:anywhere;line-height:1.45}
+.say li.in{margin-inline-start:14px}.say li.plain{padding-inline-start:16px}.say li.plain::before{content:"";position:absolute;inset-inline-start:3px;top:.6em;width:5px;height:5px;border-radius:3px;background:var(--dim)}
+.say li:not(.plain){border-radius:8px;padding:8px 12px;background:var(--list)}.say .tag{display:inline-block;font-size:13px;border-radius:4px;padding:0 6px;margin-inline-end:8px;background:var(--waitingb);color:var(--waiting)}
+.say li.new{background:light-dark(#eaf9ee,#1c3526)}.say .tag.new,.say .tag.now{background:var(--builtb);color:var(--built)}.say li.now{background:light-dark(#eaf9ee,#1c3526);margin-top:-4px}.say li.was,.say li.gone2{background:light-dark(#fdeeec,#3a2422);opacity:1}.say .tag.was,.say .tag.gone{background:light-dark(#ffd2cc,#6a2a24);color:light-dark(#86190f,#ffd2cc)}
+.say small{color:var(--dim);font-size:13px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--list);border-radius:8px;padding:12px;margin:0}
+#edit{width:min(420px,calc(100vw - 32px));height:fit-content;margin:auto;border-radius:14px;overflow:auto}#edit form{padding:18px;display:grid;gap:10px}#edit p{margin:0;color:var(--dim)}#edit .alert{color:var(--red)}#edit input{background:var(--list);border:1px solid var(--line);width:100%}#edit label{font-weight:600;font-size:14px;margin-bottom:-6px}#edit button{position:static;border-radius:8px;min-height:46px;text-align:center;border:0;background:var(--list);font-weight:600}#edit .do.go{background:#0b63ce}#edit button:disabled{opacity:.45;cursor:default}#edit #remove{color:var(--red)}#edit #leave{background:none}[data-act] svg.i,.ed svg.i,#dots svg.i{stroke-width:3.4}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.new{color:var(--red);font-weight:700}#dots{position:relative}#dots.on::after{content:"";position:absolute;inset-inline-end:8px;top:8px;width:10px;height:10px;border-radius:5px;background:#ffb020}
+/* rules */
+.page{max-width:880px;margin:auto;padding:4px 12px 40px}.page h2{font-size:22px}.page h2+p{margin:4px 0 12px;color:var(--dim)}.page h3{font-size:15px;margin:20px 4px 8px;color:var(--dim)}
+.page details{background:var(--card);border-radius:10px;margin:6px 0;box-shadow:0 1px 1px #091e4230;padding:0 14px}.page summary{min-height:48px;display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;list-style:none}.page summary::-webkit-details-marker{display:none}.page summary small{margin-inline-start:auto;color:var(--dim)}.page details[open]{padding-bottom:12px}
+.chip{display:inline-block;min-height:0;padding:1px 8px;font-size:13px;font-weight:600;border-radius:4px;background:var(--readyb);color:var(--ready);line-height:1.5}
+#toast{position:fixed;inset-inline:12px;bottom:76px;margin:auto;width:fit-content;max-width:520px;background:#1c2b41;color:#fff;padding:8px 8px 8px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:60;box-shadow:0 6px 20px #0006}#toast button{font-weight:700;color:#9cc7ff;flex:none}#toast span{padding-block:6px}
+#menu{position:absolute;inset-inline-end:8px;top:54px;background:var(--card);border-radius:10px;box-shadow:0 8px 28px #091e4266;z-index:20;padding:6px;display:none;color:var(--ink)}#menu button{display:flex;gap:10px;align-items:center;width:100%;padding-inline-end:24px}
+@media(max-width:760px){
+#tabs{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:4px 8px;justify-content:space-around;height:62px}
+#tabs button{flex:1;flex-direction:column;gap:1px;font-size:13px;color:var(--dim);align-items:center;padding:4px}#tabs button[aria-selected=true]{background:none;color:var(--blue)}#tabs svg.i{width:22px;height:22px}
+main{margin-bottom:62px}#product{flex:1;max-width:none}
+.isboard #view{scroll-snap-type:x mandatory}.list{width:84vw}.right .t{display:none}
+dialog{width:100vw;height:100dvh;border-radius:0;margin:0}.two{display:flex;flex-direction:column}.two>*{flex:none}.tabs2{order:2}.body{padding:16px 16px 0}.det{padding:0 16px 14px}.det dl{margin:0}.tabs2{padding:0 16px 90px}.do{position:absolute;bottom:0;inset-inline:0;z-index:2;border-radius:0;min-height:58px;width:100%;border-top:1px solid var(--line)}.do.go{border:0}#bar label{flex:0 0 132px}dialog #toast{bottom:70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><select id="product" aria-label="Product"></select>
+<div role="tablist" id="tabs"><button role="tab" data-v="board"></button><button role="tab" data-v="map"></button><button role="tab" data-v="rules"></button></div>
+<div class="right"><button id="undo" aria-label="Undo"></button><button id="dots" aria-label="More" aria-expanded="false"></button></div><div id="menu"></div></header>
+<div id="bar"></div><main><div id="view" tabindex="-1"></div></main>
+<div id="show"></div><dialog id="story" aria-label="Story"></dialog><dialog id="edit" aria-label="Change the map" tabindex="-1"></dialog><div id="toast" role="status"></div><input type="file" id="file" accept=".json,application/json" hidden>
+<script>{
+const $=q=>document.querySelector(q),esc=x=>String(x??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const P={board:'<path d="M4 4h5v16H4zM15 4h5v10h-5z"/>',map:'<path d="M4 5h4M10 5h4M16 5h4M4 11h4v3H4zM10 11h4v3h-4zM16 11h4v3h-4zM4 18h4v2H4zM10 18h4v2h-4z"/>',rules:'<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',undo:'<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>',find:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',link:'<path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 6 6l1-1"/>',warn:'<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',flip:'<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="8" cy="12" r="2"/>',ask:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',mark:'<path d="M7 4h10v16l-5-4-5 4z"/>',shut:'<path d="M6 6l12 12M18 6L6 18"/>',down:'<path d="M6 9l6 6 6-6"/>',next:'<path d="M9 6l6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',arrow:'<path d="M12 4v16M6 14l6 6 6-6"/>',out:'<path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5"/>',open:'<path d="M3 6h6l2 3h10v10H3z"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const MAPS=/*MAPS*/null;      // maps that stand in the page; without them maps.json beside it names the files: [{"file", "name"}]
+let FILES=[];
+const mem={get:k=>{try{return JSON.parse(localStorage.getItem('storymap:'+k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem('storymap:'+k,JSON.stringify(v));return true}catch{return false}},drop:k=>{try{localStorage.removeItem('storymap:'+k)}catch{}}};
+let M,by={},file='',view='board',pick=null,story=null,tab='changes',slice='',find='',past=[],all=false,shut=new Set,opened={},changed=false,other=null,held=null,downloads=null;
+self.claude?.use?.('downloads').then(d=>downloads=d,()=>{});
+const NAMES={draft:'To approve',waiting:'Waiting',ready:'Ready to build',built:'Built'};
+const state=s=>s.status!=='approved'?s.status:s.needs.some(n=>by[n]?.status!=='built')?'waiting':'ready';
+const users=id=>M.stories.filter(s=>s.needs.includes(id));
+const chain=(id,next,out=new Set)=>{for(const n of next(id))if(by[n]&&!out.has(n)){out.add(n);chain(n,next,out)}return out};
+const allNeeds=id=>chain(id,x=>by[x].needs),allUsers=id=>chain(id,x=>users(x).map(s=>s.id));
+const live=s=>s.status!=='built',at=l=>l===null?Infinity:l,rowName=l=>l===null?'Not planned yet':M.slices[l].name;
+const clashes=id=>live(by[id])?M.clashes.filter(c=>c[0]===id||c[1]===id).map(c=>[c[0]===id?c[1]:c[0],c[2]]):[];
+const hue=a=>`background:var(--c${M.activities.indexOf(a)%8})`;
+
+async function open(name){
+  $('#toast').style.display='none';
+  if(!opened[name]){$('#view').innerHTML='<p class="page">Opening…</p>';const r=await fetch(name);if(!r.ok)throw Error('This map could not be opened.');opened[name]=await r.json()}
+  const kept=mem.get('map:'+name);if(kept&&(kept.opened||'')>(opened[name].made||''))opened[name]=kept;     // a file was opened here after this one was made
+  file=name;start(opened[name],mem.get(name));
+}
+// The plan is what a person decides: rows, columns, where each story stands, and the text of what was approved. It is kept apart from the stories, which come from the file.
+const plan=()=>({product:M.product,changed,activities:[...M.activities],slices:M.slices.map(s=>({...s})),place:Object.fromEntries(M.stories.map(s=>[s.id,[s.activity,s.slice]])),yes:Object.fromEntries(M.stories.filter(s=>s.status==='approved').map(s=>[s.id,s.fli])),lapsed:M.stories.filter(s=>s.lapsed).map(s=>s.id)});
+function lay(p){
+  M.activities=[...p.activities];M.slices=p.slices.map(s=>({...s}));
+  for(const s of M.stories){
+    const [a,l]=p.place[s.id]||[s.activity,s.slice];s.activity=M.activities.includes(a)?a:M.activities[0];s.slice=M.slices[l]?l:null;
+    if(!live(s)){delete s.lapsed;continue}
+    const yes=p.yes[s.id];s.status=yes!==undefined&&yes===s.fli&&!s.problem?'approved':'draft';
+    if(s.status==='draft'&&(yes!==undefined&&yes!==s.fli||p.lapsed?.includes(s.id)))s.lapsed=true;else delete s.lapsed}
+}
+function start(data,mine){
+  M=structuredClone(data);M.clashes??=[];M.rules??=[];by=Object.fromEntries(M.stories.map(s=>[s.id,s]));changed=!!mine?.changed;
+  if(mine?.place)lay(mine);
+  pick=null;past=[];slice='';find='';all=false;
+  shut=new Set(M.slices.map((_,i)=>i).filter(i=>{const r=M.stories.filter(s=>s.slice===i);return r.length&&!r.some(live)}));if(shut.size===M.slices.length)shut.clear();
+  mem.set('last',file);draw();$('#view').scrollTo(0,0);
+}
+function keep(){changed=true;if(!mem.set(file,plan()))toast.full=true}
+const snap=()=>({p:plan(),c:changed,shut:[...shut]});
+function change(say,go){past.push(snap());go();keep();draw();toast(toast.full?say+' This browser cannot keep it: export the map before you close.':say);toast.full=false}
+function undo(){const p=past.pop();if(!p)return toast('Nothing to undo.',true);lay(p.p);shut=new Set(p.shut);keep();changed=p.c;mem.set(file,plan());draw();toast('Put back as it was.',true)}
+const titles=ids=>ids.map(n=>`“${by[n].title}”`).join(', ');
+function place(id,act,row){
+  const s=by[id];if(s.activity===act&&s.slice===row)return;
+  const up=[...allNeeds(id)].filter(n=>live(by[n])&&at(by[n].slice)>at(row)),down=[...allUsers(id)].filter(n=>live(by[n])&&at(by[n].slice)<at(row)),along=[...up,...down];
+  change(`Moved to ${act}, ${rowName(row)}.`+(along.length?` ${titles(along)} came along, because ${up.length?'this story needs '+(up.length>1?'them':'it'):(down.length>1?'they need':'it needs')+' this story'}.`:''),()=>{s.activity=act;s.slice=row;for(const n of along)by[n].slice=row});
+}
+// ---------------------------------------------------------------- rows and columns
+const shift=f=>{for(const s of M.stories)if(s.slice!==null)s.slice=f(s.slice);shut=new Set([...shut].map(f).filter(x=>x!==null))};
+function raise(i){                                            // one row up; what its stories need of that row comes along
+  const need=new Set(M.stories.filter(s=>s.slice===i&&live(s)).flatMap(s=>[...allNeeds(s.id)])),along=M.stories.filter(s=>s.slice===i-1&&live(s)&&need.has(s.id)),n=M.slices[i].name;
+  change(`“${n}” now comes before “${M.slices[i-1].name}”.`+(along.length?` ${titles(along.map(s=>s.id))} came along, because stories in it need ${along.length>1?'them':'it'}.`:''),()=>{
+    [M.slices[i-1],M.slices[i]]=[M.slices[i],M.slices[i-1]];shift(x=>x===i?i-1:x===i-1?i:x);for(const s of along)s.slice=i-1})}
+function dropSlice(i){const n=M.stories.filter(s=>s.slice===i).length,to=i+1<M.slices.length?M.slices[i+1].name:'Not planned yet',gone=M.slices[i].name;
+  change(`“${gone}” is removed.`+(n?` Its ${n===1?'story stands':n+' stories stand'} in “${to}” now.`:''),()=>{const last=i===M.slices.length-1;M.slices.splice(i,1);shift(x=>x===i?(last?null:i):x>i?x-1:x)})}
+function dropAct(a){if(M.stories.some(s=>s.activity===a))return toast('This column still holds stories. Move them first.',true);change(`“${a}” is removed.`,()=>M.activities.splice(M.activities.indexOf(a),1))}
+function edit(kind,i){
+  held={kind,i};const d=$('#edit'),row=kind==='slice',list=row?M.slices:M.activities,made=i===null,n=made?'':row?list[i].name:list[i];
+  d.innerHTML=`<form method="dialog"><h2>${made?'New ':''}${row?(made?'slice':'Slice'):made?'activity':'Activity'}</h2><p>${row?'A row of the map: stories that are released together.':'A column of the map: something that people do with the product.'}</p><label for="name">Name</label><input id="name" value="${esc(n)}" autocomplete="off" maxlength="80"><p class="alert" id="wrong" hidden></p>
+<button class="do go" id="named">${made?'Add':'Save the name'}</button>${made?'':`<div class="pair"><button type="button" id="before"${i?'':' disabled'}>${row?'Move up':'Move left'}</button><button type="button" id="after"${i<list.length-1?'':' disabled'}>${row?'Move down':'Move right'}</button></div><button type="button" id="remove"${!row&&list.length<2?' disabled':''}>Remove</button>`}<button type="button" id="leave">Cancel</button></form>`;
+  if(!d.open)d.showModal();if(made)$('#name').focus();else d.focus()}
+function edited(what){
+  const {kind,i}=held,row=kind==='slice',d=$('#edit');
+  if(what==='named'){
+    const n=$('#name').value.trim(),no=!n?'Give it a name.':!row&&M.activities.some((a,k)=>a===n&&k!==i)?'There is a column with this name already.':'';
+    if(no){$('#wrong').textContent=no;$('#wrong').hidden=false;return}
+    d.close();if(i!==null&&n===(row?M.slices[i].name:M.activities[i]))return;
+    if(i===null)return change(`“${n}” is added.`,()=>row?M.slices.push({name:n,about:''}):M.activities.push(n));
+    return change('The name is changed.',()=>{if(row)M.slices[i].name=n;else{const o=M.activities[i];M.activities[i]=n;for(const s of M.stories)if(s.activity===o)s.activity=n}})}
+  d.close();if(what==='leave')return;
+  if(what==='remove')return row?dropSlice(i):dropAct(M.activities[i]);
+  if(row)return raise(what==='before'?i:i+1);
+  const k=what==='before'?i-1:i,[a,b]=[M.activities[k],M.activities[k+1]];change(`“${b}” now stands before “${a}”.`,()=>M.activities.splice(k,2,b,a))}
+function approve(id){
+  if(by[id].problem)return toast('Not approved: this story no longer fits the product as it is now. It has to be written anew first.',true);
+  const o=clashes(id).map(c=>by[c[0]]).find(x=>x&&x.status!=='draft');
+  if(o)return toast(`Not approved: it clashes with “${o.title}”, which is ${o.status} already.`,true);
+  change(by[id].needs.some(n=>by[n]?.status!=='built')?'Approved. It waits for another story.':'Approved. Ready to build.',()=>{by[id].status='approved';delete by[id].lapsed})}
+const reopen=id=>change('Approval taken back.',()=>by[id].status='draft');
+function lane(id,to){
+  const s=by[id],st=state(s);if(st===to)return;
+  if(st==='built')return toast('This story is built already.',true);
+  if(to==='built')return toast('A story is built when its code has shipped. You cannot set that here.',true);
+  if(to==='draft')return reopen(id);
+  if(st==='draft')return approve(id);
+  toast(st==='waiting'?'It is ready once the stories it needs are built.':'It needs nothing that is not built, so it is ready.',true)}
+function toast(t,quiet,button){const e=$('#toast'),top=$('#story').open?$('#story'):document.body;top.append(e);e.innerHTML=`<span>${esc(t)}</span>`+(button?`<button ${button[0]}>${button[1]}</button>`:quiet?'':'<button data-undo>Undo</button>');e.style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',6000)}
+
+// ---------------------------------------------------------------- cards
+const hit=s=>(slice===''||String(s.slice)===slice)&&(!find||(s.id+' '+s.title+' '+s.gives+' '+(s.toggle||'')).toLowerCase().includes(find));
+const linked=s=>s.needs.filter(n=>by[n]).length+users(s.id).length;
+function card(s,where){
+  const n=linked(s),a=live(s)?s.assumed.length:0;
+  return `<button class="c" data-id="${esc(s.id)}">${where==='board'?`<span class="lab" style="${hue(s.activity)}">${esc(s.activity)}</span>`:''}<b>${esc(s.title)}</b><span class="foot"><span class="key"><i>${ic('mark')}</i>${esc(s.id)}</span>${n?`<span title="Linked stories">${ic('link')}${n}</span>`:''}${a?`<span title="Assumed answers">${ic('ask')}${a}</span>`:''}${s.toggle?`<span title="Toggle">${ic('flip')}${esc(s.toggle)}</span>`:''}${clashes(s.id).length?`<span class="bad">${ic('warn')}Clash</span>`:''}${s.problem?`<span class="bad">${ic('warn')}Does not fit</span>`:''}${s.lapsed?`<span class="bad">${ic('warn')}Changed</span>`:''}${where==='map'?`<span class="loz ${state(s)}">${NAMES[state(s)]}</span>`:''}</span></button>`}
+const order=(a,b)=>(at(a.slice)===at(b.slice)?0:at(a.slice)-at(b.slice))||M.activities.indexOf(a.activity)-M.activities.indexOf(b.activity);
+function board(){
+  const open=M.clashes.filter(c=>live(by[c[0]])&&live(by[c[1]]));
+  $('#view').innerHTML=`<div class="board">`+Object.entries(NAMES).map(([k,n])=>{
+    let rows=M.stories.filter(s=>state(s)===k&&hit(s)).sort(order);const count=rows.length;if(k==='built')rows.reverse();const cut=k==='built'&&!all&&count>15;
+    return `<section class="list" data-drop data-lane="${k}"><h3><span class="loz ${k}">${n}</span><span>${count}</span></h3><div>${(cut?rows.slice(0,12):rows).map(s=>card(s,'board')).join('')||`<p class="none">${{draft:'Nothing waits for your yes.',waiting:'Nothing waits for another story.',ready:'Drag a story here to approve it.',built:'Nothing is built yet.'}[k]}</p>`}${cut?`<button class="more" id="all">Show all ${count}</button>`:''}</div></section>`}).join('')+'</div>';
+}
+
+// ---------------------------------------------------------------- the map
+function pro(rows){const n=rows.length||1,p=f=>rows.filter(f).length/n*100;return `<span class="pro"><i style="width:${p(s=>!live(s))}%"></i><i style="width:${p(s=>s.status==='approved')}%"></i></span>`}
+function map(){
+  const w=innerWidth<760?200:228;
+  $('#view').innerHTML=`<div class="map" style="grid-template-columns:repeat(${M.activities.length},${w}px) 52px">`+M.activities.map((a,i)=>`<div class="act"><button data-act="${i}" style="${hue(a)}" aria-label="${esc(a)}, change this column">${esc(a)}${ic('dots')}</button></div>`).join('')+`<div class="act"><button id="addact" aria-label="Add a column">${ic('plus')}</button></div>`+[...M.slices.keys(),null].map(i=>{
+    const rows=M.stories.filter(s=>s.slice===i),off=shut.has(i)&&!find&&!pick;if(i===null&&!rows.length&&!M.slices.length)return '';
+    return `<section class="slice"><button data-slice="${i}" aria-expanded="${!off}">${ic('down')}<b>${esc(rowName(i))}</b><small>${rows.filter(s=>!live(s)).length} of ${rows.length} built</small>${pro(rows)}</button>${i===null?'':`<button class="ed" data-row="${i}" aria-label="${esc(rowName(i))}, change this slice">${ic('dots')}</button>`}</section>`+(off?'':M.activities.map(a=>`<div class="cell" data-drop data-a="${esc(a)}" data-l="${i}">${rows.filter(s=>s.activity===a&&hit(s)).map(s=>card(s,'map')).join('')}</div>`).join('')+'<div></div>')}).join('')+`<div class="slice"><button id="addslice">${ic('plus')}<b>Add a slice</b></button></div><svg class="lines"></svg></div>`;
+  light();
+}
+function light(){
+  const m=$('.map'),show=$('#show');show.style.display=pick&&m?'flex':'none';if(!m||!pick)return;
+  const s=by[pick],up=new Set(s.needs),down=new Set(users(pick).map(x=>x.id)),svg=$('.lines');m.classList.add('picked');
+  for(const c of m.querySelectorAll('.c')){const d=c.dataset.id;c.classList.toggle('me',d===pick);c.classList.toggle('up',up.has(d));c.classList.toggle('down',down.has(d))}
+  const b=m.getBoundingClientRect(),box=e=>{const a=e.getBoundingClientRect();return{x:a.left-b.left+a.width/2,t:a.top-b.top,b:a.bottom-b.top}},me=m.querySelector('.me');if(!me)return;const p=box(me);
+  svg.setAttribute('width',m.scrollWidth);svg.setAttribute('height',m.scrollHeight);
+  svg.innerHTML=[...m.querySelectorAll('.up,.down')].map(e=>{const q=box(e),[a,z]=q.t<p.t?[q,p]:[p,q],y1=a.b,y2=z.t<a.b?z.b:z.t,k=Math.max(24,Math.abs(y2-y1)/2);return `<path class="${e.classList.contains('down')?'d':''}" d="M${a.x} ${y1}C${a.x} ${y1+k} ${z.x} ${z.t<a.b?y2+k:y2-k} ${z.x} ${y2}"/>`}).join('');
+  show.innerHTML=`<div><b>${esc(s.title)}</b><br><span class="u">needs ${up.size}</span>, <span class="d">needed by ${down.size}</span></div><button id="unpick" aria-label="Stop showing links">${ic('shut')}</button>`;
+}
+
+// ---------------------------------------------------------------- a text in plain words, as `fll read` writes it
+function marks(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\(([A-Z]\w*(?:, [\w ]+)*)\)\s*$/,'<small>$1</small>')}
+function say(md){
+  const lines=[];for(const l of md.split('\n'))if(/^\s*(-|#)/.test(l)||/^\s*Now: /.test(l)||!l.trim()||/^(Who|Given|Only when|Not when|Then|Taken back):?/.test(l)||!lines.length||!lines.at(-1).trim())lines.push(l);else lines[lines.length-1]+=' '+l.trim();
+  let out='',list=false;const shut=()=>{if(list){out+='</ul>';list=false}};
+  for(const l of lines){let m;
+    if(!l.trim())continue;
+    if(m=l.match(/^(#+) (.*)/)){shut();out+=m[1].length>2?`<h5>${marks(m[2])}</h5>`:`<h4>${marks(m[2])}</h4>`;continue}
+    if(m=l.match(/^(\s*)(?:- )?(New|Was|Now|Gone): (.*)/)){if(!list){out+='<ul>';list=true}out+=`<li class="${m[2]==='Gone'?'gone2':m[2].toLowerCase()}${m[1].length&&m[2]!=='Now'?' in':''}"><b class="tag ${m[2].toLowerCase()}">${m[2]}</b>${marks(m[3])}</li>`;continue}
+    if(m=l.match(/^(\s*)- (.*)/)){if(!list){out+='<ul>';list=true}out+=`<li class="plain">${marks(m[2])}</li>`;continue}
+    shut();out+=`<p>${marks(l)}</p>`}
+  shut();return out}
+
+// ---------------------------------------------------------------- one story
+const link=id=>{const s=by[id];return s?`<button class="link" data-id="${esc(id)}"><i>${ic('mark')}</i><span>${esc(s.title)}<small>${esc(s.id)} · ${esc(rowName(s.slice))}</small></span><span class="loz ${state(s)}">${NAMES[state(s)]}</span></button>`:''};
+const TABS={changes:()=>'What changes',links:s=>`Linked stories ${linked(s)}`,assumed:s=>s.assumed.length?`Assumed ${s.assumed.length}`:'',fll:()=>'FLL'};
+const BODY={
+  changes:s=>s.plain?`<div class="say">${say(s.plain)}</div>`:'<p style="color:var(--dim)">Nothing can be said in plain words about this story. Its FLL is in the last tab.</p>',
+  links:s=>{const down=users(s.id);return `<div class="flow">${s.needs.length?`<h4>Needs first</h4>${s.needs.map(link).join('')}<div class="arrow">${ic('arrow')}</div>`:'<h4>Needs no other story</h4>'}<div class="me2">${esc(s.title)}</div>${down.length?`<div class="arrow">${ic('arrow')}</div><h4>Needed by</h4>${down.map(x=>link(x.id)).join('')}`:'<h4 style="margin-top:10px">No other story needs it</h4>'}</div>${s.needs.length+down.length?`<button class="wide" id="onmap">Show these on the map</button>`:''}`},
+  assumed:s=>`<p style="margin-top:0;color:var(--dim)">Nobody was asked this. Check it before you approve.</p>`+s.assumed.map(([q,a])=>`<p><b>${esc(q)}</b><br>${esc(a||'Nobody answered this yet.')}</p>`).join(''),
+  fll:s=>`<pre>${esc(s.fli)}</pre>`};
+function tell(id){
+  const d=$('#story');story=id;if(!id){if(d.open)d.close();return}
+  const s=by[id],st=state(s);if(!TABS[tab](s))tab='changes';
+  d.innerHTML=`<div class="top"><span class="key foot" style="margin:0"><i style="width:18px;height:18px">${ic('mark')}</i>${esc(s.id)}</span><span class="loz ${st}">${NAMES[st]}</span><button id="shut" aria-label="Close">${ic('shut')}</button></div>
+<div class="two"><div class="body"><h2>${esc(s.title)}</h2><p>${esc(s.gives)}</p>${s.lapsed?'<div class="alert"><b>Changed since you approved it.</b> Your yes was for the text before. Read what it changes now, and approve it again.</div>':''}${s.problem?'<div class="alert"><b>Does not fit any more.</b> The product changed since this story was written, so it cannot be built like this. Ask Claude to write it anew on the rules of today.</div>':''}${clashes(id).map(([o,why])=>`<div class="alert"><b>Clash.</b> ${esc(why)}${link(o)}</div>`).join('')}
+</div>
+<div class="tabs2"><div class="seg" role="tablist">${Object.entries(TABS).map(([k,f])=>f(s)?`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${f(s)}</button>`:'').join('')}</div>${BODY[tab](s)}</div>
+<div class="det">${s.status==='draft'?'<button class="do go" id="approve">Approve</button>':live(s)?'<button class="do" id="reopen">Take approval back</button>':''}
+<dl><div><dt>Slice</dt><dd><select id="toslice" aria-label="Slice">${[...M.slices.keys(),null].map(i=>`<option value="${i}"${i===s.slice?' selected':''}>${esc(rowName(i))}</option>`).join('')}</select></dd></div>
+<div><dt>Activity</dt><dd><select id="toact" aria-label="Activity">${M.activities.map(a=>`<option${a===s.activity?' selected':''}>${esc(a)}</option>`).join('')}</select></dd></div>${s.toggle?`<div><dt>Toggle</dt><dd>${esc(s.toggle)}</dd></div>`:''}</dl></div></div>`;
+  if(!d.open){if(innerWidth>=760)d.showModal();else d.showModal()}
+}
+
+// ---------------------------------------------------------------- the rules as they are now
+function rules(){
+  $('#view').innerHTML=`<div class="page"><h2>What ${esc(M.product)} does today</h2><p>All rules of what is built. The blue label is the story that brought or last changed a rule.</p><div id="found"></div></div>`;found();
+}
+function found(){
+  const seen=new Map;let n=0;
+  for(const [chap,part,sort,line,ids] of M.rules){if(find&&!(part+' '+line+' '+ids.map(i=>by[i]?.title).join(' ')).toLowerCase().includes(find))continue;n++;
+    if(!seen.has(chap))seen.set(chap,new Map);const c=seen.get(chap);if(!c.has(part))c.set(part,[]);c.get(part).push([sort,line,ids])}
+  const li=([,line,ids])=>{const s=by[ids.at(-1)];return /^(Who|Given):/.test(line)?`<p>${marks(line)}</p>`:`<li class="plain">${marks(line.replace(/^- /,''))}${s?` <button class="chip" data-id="${esc(s.id)}">${esc(s.title)}</button>`:''}</li>`};
+  const body=rows=>{let last='',out='';for(const r of rows){if(r[0]!==last){out+=`<p><b>${esc(r[0])}</b></p>`;last=r[0]}out+=li(r)}return `<div class="say">${out}</div>`};
+  $('#found').innerHTML=(find?`<p class="none">${n} lines found.</p>`:'')+([...seen].map(([chap,parts])=>`<h3>${esc(chap)}</h3>`+[...parts].map(([p,rows])=>`<details${find&&n<60?' open':''}><summary>${esc(p||'All of them')}<small>${rows.length}</small></summary>${body(rows)}</details>`).join('')).join('')||'<p class="none">No rule says that.</p>');
+}
+
+// ---------------------------------------------------------------- the frame around it
+const VIEWS={board:'Board',map:'Map',rules:'Rules'};
+function draw(){
+  if(slice!=='null'&&!M.slices[slice])slice='';$('#dots').classList.toggle('on',changed);
+  $('#product').innerHTML=FILES.map(([f,n])=>`<option value="${esc(f)}"${f===file?' selected':''}>${esc(n)}</option>`).join('');
+  for(const b of document.querySelectorAll('#tabs button')){b.innerHTML=ic(b.dataset.v)+VIEWS[b.dataset.v];b.setAttribute('aria-selected',b.dataset.v===view)}
+  $('#undo').style.opacity=past.length?1:.45;
+  $('#bar').innerHTML=`<div class="s">${ic('find')}<input id="find" placeholder="${view==='rules'?'Search the rules':'Find a story'}" aria-label="Search" value="${esc(find)}"></div>${view==='board'?`<label><select id="slice" aria-label="Slice"><option value="">All slices</option>${M.slices.map((l,i)=>`<option value="${i}"${slice===String(i)?' selected':''}>${esc(l.name)}</option>`).join('')}<option value="null"${slice==='null'?' selected':''}>Not planned yet</option></select></label>`:''}`;
+  body();if(story)tell(story);
+}
+function body(){
+  const v=$('#view'),x=v.scrollLeft,y=v.scrollTop,ys=[...document.querySelectorAll('.list>div')].map(e=>e.scrollTop);
+  document.body.classList.toggle('isboard',view==='board');({board,map,rules})[view]();if(view!=='map')$('#show').style.display='none';
+  v.scrollTo(x,y);document.querySelectorAll('.list>div').forEach((e,i)=>e.scrollTop=ys[i]||0);
+}
+const quiet=()=>$('#toast').style.display='none';
+function go(v){quiet();view=v;find='';slice='';if(v!=='map')pick=null;draw();$('#view').scrollTo(0,0)}
+$('#undo').innerHTML=ic('undo')+'<span class="t">Undo</span>';$('#dots').innerHTML=ic('dots');
+const inMenu=()=>$('#menu').innerHTML=`<button id="export"${M?'':' disabled'}>${ic('out')}<span>Export this map${changed?'<br><small class="new">Changes not exported yet</small>':''}</span></button><button id="import">${ic('open')}Open a map file</button>`;
+const menu=on=>{if(on)inMenu();$('#menu').style.display=on?'block':'none';$('#dots').setAttribute('aria-expanded',on)};
+$('#story').addEventListener('close',()=>{story=null;document.body.append($('#toast'))});
+let dropped=0;
+document.addEventListener('click',e=>{
+  if(Date.now()-dropped<350&&e.target.closest('.c')){e.preventDefault();return}
+  if(e.target===$('#story'))return tell(null);if(e.target===$('#edit'))return $('#edit').close();
+  const t=e.target.closest('button');menu(t?.id==='dots'&&$('#menu').style.display!=='block');if(!t)return;
+  const d=t.dataset;
+  if(t.closest('#edit')){if(t.id!=='named')edited(t.id);return}
+  if(d.v)go(d.v);else if(d.act)edit('act',+d.act);else if(d.row)edit('slice',+d.row);else if(t.id==='addact')edit('act',null);else if(t.id==='addslice')edit('slice',null);else if('theirs' in d)theirs();else if('undo' in d||t.id==='undo')undo();else if(d.tab){tab=d.tab;tell(story)}
+  else if(d.slice){const i=d.slice==='null'?null:+d.slice;shut.has(i)?shut.delete(i):shut.add(i);body()}
+  else if(d.id){if(!story)tab='changes';tell(d.id);$('#story .two').scrollTop=0}
+  else if(t.id==='shut')tell(null);else if(t.id==='approve')approve(story);else if(t.id==='reopen')reopen(story);
+  else if(t.id==='all'){all=true;body()}else if(t.id==='unpick'){pick=null;body()}
+  else if(t.id==='onmap'){pick=story;tell(null);view='map';find='';draw();$('.me')?.scrollIntoView({block:'center',inline:'center'})}
+  else if(t.id==='export')save();else if(t.id==='import')$('#file').click();
+});
+document.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value.toLowerCase();view==='rules'?found():body()}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='toslice'||t.id==='toact'){const v=$('#toslice').value;place(story,$('#toact').value,v==='null'?null:+v)};
+  if(t.id==='slice'){slice=t.value;body()}
+  if(t.id==='product')open(t.value).catch(x=>toast(x.message,true));
+  if(t.id==='file'&&t.files[0]){const f=t.files[0];t.value='';try{take(await f.text(),f.name)}catch(x){toast(x.message,true)}}
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.closest('#edit'))edited('named')});
+function take(text,name){                                     // a file that somebody opens
+  let d;try{d=JSON.parse(text)}catch{}
+  if(/\.(fll|fli)$/i.test(name))throw Error('This is a spec or a story itself. Make a board of them with: fll board app.fll stories/*.fli -o board.html');
+  if(!d||!String(d.format).startsWith('fll-story-map')||!Array.isArray(d.stories)||!Array.isArray(d.activities)||!Array.isArray(d.slices))throw Error('This is not a story map file.');
+  const here=FILES.find(f=>f[1]===d.product),key=here?here[0]:'own:'+d.product,mine=mem.get(key);
+  // without changes here that are not exported, the plan of the file counts; a file that was made without a plan never wipes the one that is here
+  const mineStays=mine?.place&&(mine.changed||d.planned===false);
+  d.opened=new Date().toISOString();opened[key]=d;file=key;other=mineStays&&d.planned!==false?d:null;
+  if(!here)FILES.push([key,d.product]);
+  if(!mem.set('map:'+key,d))toast.full=true;if(!mineStays)mem.drop(key);
+  start(d,mineStays?mine:null);
+  toast('Opened.'+(other?' Your own plan stays, because it has changes that are not exported yet.':'')+(toast.full?' This map is too large to keep in this browser: open the file again next time.':''),!other,other?['data-theirs','Take the plan of the file']:null);toast.full=false}
+function theirs(){if(!other)return;const d=other;other=null;const p=snap();mem.drop(file);start(d,null);past=[p];toast('The plan of the file is on the map.')}
+const saved=t=>{changed=false;mem.set(file,plan());draw();toast(t,true)};
+async function save(){
+  const data=JSON.stringify({...M,planned:true,opened:undefined}),name=M.product.toLowerCase().replace(/\W+/g,'-')+'.storymap.json';
+  try{if(downloads){await downloads.save({filename:name,data});return saved('Exported: '+name)}
+    if(location.protocol==='file:'||!self.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);return saved('Exported: '+name)}await navigator.clipboard.writeText(data);saved('Copied the map file. Paste it in a file named '+name+'.')}catch{toast('Nothing was exported.',true)}
+}
+
+// ---------------------------------------------------------------- drag a card: with the mouse at once, with a finger after holding it
+let g=null;
+const over=()=>{const o=document.elementFromPoint(g.x,g.y)?.closest('[data-drop]');document.querySelectorAll('.over').forEach(e=>e!==o&&e.classList.remove('over'));o?.classList.add('over');return o};
+function lift(){
+  const r=g.el.getBoundingClientRect(),c=g.ghost=g.el.cloneNode(true);c.classList.add('lift');Object.assign(c.style,{width:r.width+'px',left:r.left+'px',top:r.top+'px'});document.body.append(c);
+  g.dx=g.x-r.left;g.dy=g.y-r.top;g.el.classList.add('gone');navigator.vibrate?.(15);$('#view').style.scrollSnapType='none';
+  g.roll=setInterval(()=>{const v=$('#view'),n=g.x<64?-7:g.x>innerWidth-64?7:0,b=v.getBoundingClientRect(),k=g.y<b.top+50?-10:g.y>b.bottom-50?10:0;if(n||k){v.scrollBy(n,k);over()}},16);over()}
+function move(x,y){g.x=x;g.y=y;if(g.ghost){g.ghost.style.left=x-g.dx+'px';g.ghost.style.top=y-g.dy+'px';over()}}
+function drop(cancel){
+  if(!g)return;clearTimeout(g.hold);
+  if(g.ghost){clearInterval(g.roll);const o=cancel?null:over(),id=g.el.dataset.id;g.ghost.remove();g.el.classList.remove('gone');document.querySelectorAll('.over').forEach(e=>e.classList.remove('over'));$('#view').style.scrollSnapType='';dropped=Date.now();
+    if(o?.dataset.lane)lane(id,o.dataset.lane);else if(o)place(id,o.dataset.a,o.dataset.l==='null'?null:+o.dataset.l)}
+  g=null}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('#view .c');if(!c||e.button)return;g={el:c,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,touch:e.pointerType!=='mouse'};if(g.touch)g.hold=setTimeout(()=>g&&lift(),380)});
+document.addEventListener('pointermove',e=>{if(!g)return;const far=Math.hypot(e.clientX-g.sx,e.clientY-g.sy)>7;if(!g.ghost&&far){if(g.touch){clearTimeout(g.hold);g=null;return}lift()}move(e.clientX,e.clientY)});
+document.addEventListener('pointerup',()=>drop());document.addEventListener('pointercancel',()=>drop(true));
+document.addEventListener('touchmove',e=>{if(g?.ghost)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.c'))e.preventDefault()});document.addEventListener('dragstart',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&g)drop(true)});
+let wide=innerWidth;addEventListener('resize',()=>{if(M&&view==='map'&&innerWidth!==wide)map();wide=innerWidth});
+(async()=>{
+  if(MAPS)for(const m of MAPS){const k='in:'+m.product;opened[k]=m;FILES.push([k,m.product])}
+  else FILES=await fetch('maps.json').then(r=>r.ok?r.json():[],()=>[]).then(l=>l.map(f=>[f.file,f.name]));
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i).replace(/^storymap:map:/,'');if(k===localStorage.key(i))continue;const m=mem.get('map:'+k);if(!m)continue;
+    // what was opened here before; a page that brings the same product itself goes by what it brings now
+    if(!FILES.some(f=>f[1]===m.product)){opened[k]=m;FILES.push([k,m.product])}}}catch{}
+  const last=mem.get('last');if(!FILES.length){$('#view').innerHTML='<div class="page"><h2>No map yet</h2><p>Open a map file, or make one from your spec and its stories: fll board app.fll stories/*.fli -o board.html</p><button class="do go" id="import">Open a map file</button></div>';return}
+  await open(FILES.some(f=>f[0]===last)?last:FILES[0][0])})().catch(e=>{$('#view').textContent=e.message});
+}</script></body></html>

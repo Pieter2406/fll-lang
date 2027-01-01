@@ -211,6 +211,48 @@ axioms
   F11 business A page for who approves a story: a tool puts the plain reading of a story, the cases that it plays and the questions that it leaves open on one
     page in a file, which works without a network. Each case can be marked right or not right, each question can be answered, and the page gives everything that was
     marked and answered back as one text for the writer of the story.
+  F12 business Every mix of toggles: a tool calls the stories behind toggles proved only when each mix of on and off can be made, breaks nothing,
+    and leaves every rule and every action something to do. A mix that goes wrong is named by the fewest toggles that make it so. What was not decided is said.
+  F13 business Switching with what is there: before a toggle goes on or off, a tool names each guarantee that things made until then may break, and
+    each field that they lack. It names none that they keep to already.
+  F14 business Any change behind a toggle: each change that a story can make can stand behind a toggle, and all mixes are still proved. A change that cannot
+    be on and off in one spec is named, and only its own toggle takes more runs.
+  F15 business Toggles told in plain words: a tool says whether every mix of on and off holds, and for each that does not which toggles are on, which story
+    that comes from, a case and what to do. It can write one spec that holds every toggle behind a setting, for the tests of the app.
+  F16 business An app with switches is tested in every position: the tests that come from a spec with toggles play each rule behind a switch both on and off,
+    and every action also with each toggle the other way and with all of them on. A switch that the app forgets fails a test.
+  F17 business The most useful questions first: when a story leaves more questions open than a person soon answers, a tool puts first the few of a sort that
+    most often told something missing on earlier stories, not all of one sort. The others stay in sight or one tap away, and it says how many there are.
+  F18 business A bug is sorted out first: from one case of what went wrong, a tool says whether the app breaks the spec, the spec says something else than was
+    wanted, the spec never spoke of it, or the situation could never be there by the rules. It names the rules that decide the case, and whether a person ever decided them.
+    Only what the spec has to say otherwise asks for a story. The case can be kept as a test.
+  F19 business The missing statement: when a guarantee is not proved, a tool looks for one more statement with which it is, and gives that one written as FLL only when each action is proved to keep both. The case is then called one that can never come about. When it finds none, it plays the app from an empty start. It shows the steps that lead to the case when it finds them, and else says that it does not know whether the case can come about. It changes nothing in the spec by itself.
+  F20 business Who may do it is no light rule: a guarantee of any rank may lean on who may do an action, as it may on what must be there. A story that lets
+    other people do it is refused when a guarantee no longer holds then.
+  F21 business What is left out on purpose: a spec can say what the product does not do because somebody chose so. It stands apart from the rules, and it stays until a
+    story takes it away by name. A tool shows it to whoever writes or approves a story that touches the same things, and to whoever finds that no rule speaks of a bug. So a choice
+    never looks like something forgotten.
+  F22 business Nothing stands in the app unseen: when an app tells what it can do, a tool names each of those things that no command or query of the spec speaks of, and
+    holds back the release until a story speaks of it or somebody says why it stands apart. When the app does not tell it, the tool says that it does not know.
+  F23 business Never broken down: whatever file or word a tool gets, it ends with a line that says what is wrong with it, never with the inner words of the
+    tool. It ends with 0 when it did its work and found nothing wrong, with 1 when there is something to mend or to decide in what it read, and with 2 when it could
+    not do its work: a file that cannot be read or written, a wrong command, or a fault of the tool itself. Of its own fault it says that nothing was decided,
+    and where to find what the one who mends it needs.
+  F24 business Not sure is said first: a tool gives its tick only when everything that it tries to prove is proved. When it found no mistake and could
+    not decide something either, its first line says how many things those are, and each is named apart from the advice, with why and who must watch it then.
+    A pipeline can ask that it ends with 1 for these too.
+  F25 business One answer everywhere: the same version of a tool gives the same spec the same answer on a fast and a slow computer, and next to other work.
+    It gives up on a question after so much work and not after so much time. Only when a computer is far slower than that, or when somebody asked for an end with
+    --minutes, a clock stops it, and then the tool says that the time was up.
+  F26 business What is written stays whole: a tool that writes a file again leaves the old one or the whole new one, also when it is stopped halfway. It puts a
+    story in the spec itself only when the story fits the spec as it is now and the spec is still right after it. Else it changes nothing and says why. Somebody can
+    still choose to do that, and then says so.
+  F27 business One command for a whole repository: a tool checks every spec in a folder with its approved examples and its answers, and every story that is not in
+    its spec yet on the spec as it is now. It ends once, with the worst end of them all, and one file that fails does not keep it from the others. It says how many files
+    it looked at and which it passed over, and a folder without a spec is no good end. It can give the same as data for another program.
+  F28 business Never over your own work: a tool does not write over a file that the same command reads, and puts no page, text or data in the place of a spec, a
+    story, or the history, examples and judgments that stand beside a spec. Only a command that is meant to change a spec does that. It writes nothing when a word was typed
+    that it does not know, and a change that somebody else makes at the same time is never lost.
 queries
   report(context) gives every Statement of context with its rank, status and Evidence, errors first
   glossary(context) gives the approved Terms of context and of the shared kernel, by name

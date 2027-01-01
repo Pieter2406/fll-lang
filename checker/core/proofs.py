@@ -8,15 +8,13 @@ import dataclasses, itertools, os
 import z3
 from reader import SpecError
 from core.counterexample import Counterexamples
+from core.effort import SECOND, Solver
 from core.patience import tell
 
 
-SECOND = 1_400_000     # what the solver does in about a second, as it counts it: a stop after so much work is the same one in every run
-
-
 def solver(facts, limit, core=False):
-    """a Z3 solver with these facts and a limit in milliseconds; `core`: it can say which facts it needed"""
-    sol = z3.Solver(); sol.set(timeout=limit)
+    """a solver with these facts that gives up after about so many milliseconds of work; `core`: it can say which facts it needed"""
+    sol = Solver(limit)
     if core:
         sol.set(unsat_core=True)
     sol.add(facts)
@@ -45,6 +43,9 @@ class Command:
 
 
 class Proofs(Counterexamples):
+    kept_for = None            # lacking.py puts ({command: Command}, [(Command, invariant, its formula after it, the case)]) here before run().
+                               # Only then: what is kept alive changes the order in which the solver sees things, and so the cases it gives
+
     def prove(self):
         s = self.s
         invs = self.invariants()
@@ -59,6 +60,8 @@ class Proofs(Counterexamples):
             k = self.command(name, inv_pre)
             if k is None or self.light:
                 continue
+            if self.kept_for:
+                self.kept_for[0][name] = k
             self.dead_rules(k)
             self.never_alone(k)
             self.some_can_apply(k)
@@ -92,7 +95,7 @@ class Proofs(Counterexamples):
                 self.s.f('error', 'T3', f'{r["id"]}: {e}')
         who = self.roles_rule(cmd)
         if who is not None:
-            out.append(({'id': f'by@{cmd}', 'rank': 'functional', 'reason': 'forbidden'}, who, []))
+            out.append(({'id': f'by@{cmd}', 'rank': 'mandatory', 'reason': 'forbidden'}, who, []))      # as `new` and `known`: no rank can be written on it
         return out
 
     def command(self, cmd, inv_pre):
@@ -181,7 +184,7 @@ class Proofs(Counterexamples):
         if res == z3.unknown:
             res = self.sat_small(k.start + k.accepted + k.after)
             if res == z3.unknown:
-                sol.set(timeout=20000); res = sol.check(*tags)
+                sol.within(20000); res = sol.check(*tags)
         if res == z3.unsat:
             core = sorted({tags[t] for t in sol.unsat_core() if tags[t] != 'frame'})
             s.f('error', 'P1', f'{k.name}: its `then` rules contradict each other: {", ".join(core)}')
@@ -229,7 +232,7 @@ class Proofs(Counterexamples):
                 (g1, k1, v1), (g2, k2, v2) = of(a[-1], *a[:-1]), of(b[-1], *b[:-1])
                 if v1.eq(v2):
                     continue
-                sol = z3.Solver(); sol.set(timeout=5000)
+                sol = Solver(5000)
                 sol.add(accepted + [g1, g2, k1 == k2, v1 != v2])
                 res = sol.check()
                 if res != z3.unsat:
@@ -271,6 +274,7 @@ class Proofs(Counterexamples):
             self.cross_links(k.name, k.eff, k.changes)
         written = [c for rid, c in k.eff if rid != 'frame']
         self.case_reads = set().union(*[self.reads(c) for c in written], *[self.reads(c) for _, c, _ in k.rejects])
+        k.looks = self.case_reads
         k.blob = ' '.join(c.sexpr() for c in written) + ' '.join(c.sexpr() for _, c, _ in k.rejects)
         k.counts = any('abstract_' in p.sexpr() for _, p, _, _ in invs)              # some invariant is about a count
         for inv, ipre, ipost, isd in invs:
@@ -369,5 +373,7 @@ class Proofs(Counterexamples):
                        + ', and the checker found neither a proof nor a small case that breaks it (keep it tested)')
             self.s.f('warn', 'P3', f'{inv["id"]} not proved for {k.name}: {why}')
             return
-        hint = inv['hint'] + '; ' if inv.get('hint') else ''
-        self.s.f('error', 'P3', f'{inv["id"]} can be broken by {k.name}: {hint}{self.cex(sol.model() if real is None else real, k.name, ipost)}')
+        hint, case = inv['hint'] + '; ' if inv.get('hint') else '', sol.model() if real is None else real
+        if self.kept_for:
+            self.kept_for[1].append((k, inv, ipost, case))
+        self.s.f('error', 'P3', f'{inv["id"]} can be broken by {k.name}: {hint}{self.cex(case, k.name, ipost)}')

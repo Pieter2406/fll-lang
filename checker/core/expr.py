@@ -56,6 +56,7 @@ class Expr:
             z = self.truth(t[1])
         elif k == 'cmp':
             a = self.term(t[2])
+            self.is_no_choice(a, *t[1:])
             z = self.compare(a, t[1], self.term(t[3]))
         elif k == 'overlaps':
             z = self.overlaps(self.term(t[1]), self.term(t[2]))
@@ -65,6 +66,14 @@ class Expr:
             z, more = self.is_(self.term(t[1]), t[3])
             z = z3.Not(z) if t[2] else z
         return z, more
+
+    def is_no_choice(self, a, op, left, right):
+        """`l.status = out`: a value of a choice is asked with `is`"""
+        n = right[1][0] if right[0] == 'path' and len(right[1]) == 1 else None
+        if a.k == 'enum' and n and op in '=≠' and not any(n in there for there in (self.env, self.inputs, self.w.settings)):
+            of = next((v for v in a.vals if v.lower() == n.lower()), None)
+            raise SpecError(f'{say(left)} is a choice, and that is asked with `is`: ' + (f'write `{say(left)} is {"not " * (op == "≠")}{of}`' if of else
+                            f'write `{say(left)} is {next(iter(a.vals))}`. It can be {", ".join(a.vals)}, and there is no "{n}"'))
 
     def truth(self, e):
         v = self.term(e)

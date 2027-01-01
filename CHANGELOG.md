@@ -1,6 +1,78 @@
 # What changed
 
-The version is that of the tools. The notation is [v0.4](language-v0.4.md). Version 0.7 asks for no change in your specs; 0.6 asked for one, its first point.
+The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 and 0.8 ask for no change in your specs; 0.6 asked for one, its first point.
+
+## 0.8.0
+
+Ready for the daily work and the release pipeline of a team: one command for a whole repository, numbers to end with that a pipeline may trust, nothing that you wrote gets lost, and
+"not sure" is said before "fine". Look at your pipeline once: the number that some commands end with changed, as told below. And run `fll pack` once.
+
+- **One command for a whole repository: `fll ci`.** It checks every spec from a folder down, with the examples that a person approved and its answers, and tries each story that is not in its
+  spec yet: does it still fit, and is the spec right after it? It ends once, for a pipeline, and a folder without a spec is no good end. `--json` gives the same as data. ([more](checker/README.md))
+- **No tick for something old or unread.** What an AI judged of a sentence counts only while that sentence, and what it cites, is the same text: after a change `fll check` says "judge it again".
+  Examples with `Approved` in place of `approved` were left out without a word; now that is a mistake, and so is a damaged file of examples, history or judgments.
+- **Only versions of the solver that were tried.** `pip install` also took older ones, which can be two to three times slower. Now it takes 5.0 up to 5.5, which were all found to give the same answers.
+- **`fll page` keeps what you typed, also when the page is loaded again at once.** One time in six the last words were gone then, and now and then a new tab showed an empty page. What you say is now
+  kept in three places, and the newest counts.
+- **A command never writes over your own work.** `fll read app.fll -o app.fll` put the page in the place of the spec, and `-o ONE.fli` took a story away. Now a page or text never goes where a spec, a
+  story or what stands beside a spec is, nor over a file that the command reads. `fll increments apply … --dry-run` applied the story all the same: now a word that it does not know stops it. And when
+  two stories are applied to one spec at the same time, both are in it.
+- **Nothing that you wrote gets lost.** A full disk, or a stop halfway, left half a spec, half a history or half the approved examples. Now a file is written again whole or not at all.
+- **`fll examples gen` keeps what a person said.** Run again, it threw away every example that was approved or rejected. Now only the ones that nobody looked at are made again.
+- **`fll increments apply` writes in the spec only what fits.** A story on an older version of the spec goes in when it gets along with each story that came since, which the history tells;
+  before, there was a warning and it went in all the same. And a story after which the spec is wrong is refused. With `-o next.fll` you can still look at the result, and `--anyway` does it regardless.
+- **The same spec gives the same answer on a slow and a fast computer.** The checker used to give up on a hard question after some seconds, so a busy pipeline could fail to prove what a laptop
+  proved. Now it gives up after an amount of work that it counts. A clock stands far behind that, and when it was the clock, `fll check` says that this computer was too slow.
+- **What was not proved is said first.** When `fll check` finds no mistake and cannot decide something either, its first line begins with `?` and says how many things that are. Before, there was
+  a tick above them and they stood under "Worth a look, not wrong". With `--strict` it ends with 1 then, for a pipeline that wants everything proved.
+- **No command breaks down on you.** A file that is not there, a folder, a file that is no text, a place that cannot be written, a wrong command: each gets one line that says what is wrong.
+  Before, nine commands answered with a page of Python. A fault in FLL itself is called that, says that nothing was decided, and puts what is needed to mend it in a file.
+- **The number that a command ends with means the same everywhere**: 0 nothing wrong, 1 something to mend or to decide in what you wrote, 2 the command could not do its work. Before, 1 was
+  all of that, so a pipeline could not tell a wrong spec from a wrong path. Changed by this: a missing file ends with 2, not 1; `fll same` ends with 1, not 2, when a person must read words;
+  `fll examples check` and `fll optimize` now end with 1 when something is wrong. Mistakes of this sort are told on standard error. Run `fll pack` once to get the new `gate.py` and `play.py`.
+- **`fll check` names the line that is missing.** When a guarantee is not proved only because nothing in the spec says that the case can never come about, it gives that statement, ready to
+  paste, and says which rules must weigh more with it. Before, it always advised a new refusal. When it finds no such line it says that both can be. ([more](checker/README.md))
+- **A thing can belong to the person who makes it.** `create Hold id with member = actor` in an action `by Member` failed with "raise their rank" on something that has no rank. Who may do an
+  action now weighs as much as `new` and `known`, so every guarantee may lean on it.
+- **A rule in the words of another language gets the whole rule back.** `then delete loan`, `then loan.count += 1`, `if …, …`, `count(Loan l: …)`, `status = open`: the message now says how
+  that, or the part of it that is wrong, is written in FLL. Before, it only said which signs could have stood there. ([more](checker/README.md))
+- **A story can say what the product does not do, on purpose**: `add axiom N1 business Not: a Hold never ends by itself. about Hold`. `fll read` gives these a chapter of their own, `fll unsaid`
+  and `fll page` name the ones a new story touches, and `fll bug` shows them when nobody ever said what must happen. So "we chose not to" no longer looks like "we forgot".
+- **What an app can do and no spec speaks of.** The adapter of an app can now tell its `doors`: every route or function that somebody can use. `fll play` names those that no rule speaks of,
+  and `fll pack` and the release check stop at one. Without `doors` nothing changes, but `fll play` then says that this is not known. Run `fll pack` once to get the new `gate.py` and `play.py`.
+  ([more](apptest/README.md#can-the-app-do-more-than-the-spec-says))
+- **`fll read` says first when a spec or a story is not right yet.** It wrote out a rule with an unknown word as if nothing was wrong. And when a spec was wrong before the story already, `fll gaps`,
+  `fll story` and `fll unsaid` now say so in one line, with the command that explains it.
+- **`fll check` shows the steps that lead to a mistake.** The case that a proof gives can be one that never comes about. The checker now also plays the app from its first day on, and when that goes wrong
+  it lists what somebody does, step by step. When it finds no such steps it says so, and that this proves nothing. ([more](checker/README.md))
+- **`fll bug app.fll bug.json` sorts out what went wrong in an app**: the app breaks the spec, the spec says something else than was wanted, nobody ever said it, or it went wrong
+  before this. It names the rules that decide the case and whether a person ever decided them, asks the app itself when you give its adapter, and keeps the case as a test.
+  `--start ACTION` writes a case to fill in. ([more](apptest/README.md#something-went-wrong))
+- **A mended bug stays mended**: with `fll bug … -o tests/spec/bugs/one.json` the case stands beside the tests of `fll pack`, and the release check plays it too. Nothing in `known.json`
+  lets it come back, and `fll pack` stops when a new story turns such a case round. Run `fll pack` once to get the new `gate.py`.
+- **`fll unsaid` and `fll page` start with the five questions that matter most** when a story has more than fifteen. On earlier stories such questions told something missing 19 times of 20,
+  in the old order 14 of 20. The others are still there. With `--json` each question now also says of which `sort` it is.
+- **FLL next to Spec Kit, OpenSpec, BMAD and Kiro**: how they work, what FLL took over and what comes next. ([frameworks.md](frameworks.md))
+- **`fll board app.fll *.fli -o board.html`**: a board and a story map for who plans a product. It says in plain words what each story changes, which stories need each other or clash,
+  what is ready to build and what is built. You approve, drag and cut slices on the page, export the plan as one file, and give it back with `--plan` when there are new stories.
+- `fll toggles -o` never writes over the spec or a story, and says so when the folder is not there. A guarantee to look at before a switch is told in plain English.
+- **Taking away a part of a condition with an `or` in it keeps the rule as it was while the toggle is off**, and a story with `undone by` behind a toggle no longer makes the tool run for ever.
+- **What `fll toggles` could not prove it says so**: its first line then starts with `?` and not with `✓`. Before, a guarantee that the solver cannot decide was called right. What was
+  not proved without the stories either is one line, and so is a story that was written on another version of the spec.
+- **Toggles are tested with whole lives of an app** (`checker/test_toggle_life.py`): random stories behind toggles, random actions and switches thrown at random moments, next to an app
+  to which the stories are really applied. Mended with it: a story that changes one line twice, and an exception to a rule that another toggle changes, made the tool stop with an error.
+- **A number that a story changes only changes while its toggle is on** (`set setting.max_active to 1, was 2`). The spec with switches gets a setting of its own for it, and each
+  rule and guarantee that reads the number stands there twice. Before, the new number counted with the toggle off too.
+- **`fll play` and `fll pack` switch the toggles of an app too**: with the spec that `fll toggles -o` writes, each rule behind a switch is tested on and off, and every action with each toggle
+  the other way. Before, every test had all of them off, so a switch that the app forgot was not seen.
+- **`fll toggles app.fll ONE.fli TWO.fli`** says in plain words whether every mix of on and off holds: with which toggles on it goes wrong, from which story that comes, a case, what to do,
+  and what to put right before you switch. `-o app.switched.fll` writes one spec with a switch for each toggle, to make the tests of the app from.
+- **Any change can stand behind a toggle, in one proof**: also what an action does, what must hold, a reason, a rank, the words of a guarantee and an action that goes. The line then
+  stands in the spec twice, once for off and once for on. What has no such form, like another kind of field, is really applied in one run and left out in another, and only for that toggle.
+- **`increments.py toggles` says what to put right before you switch**: which guarantee the things that are there may break once a toggle goes on, or goes off again, and which
+  field they lack. It says nothing when they keep to it already.
+- **`increments.py toggles` calls no mix of toggles proved that does not hold**: a rule that can never apply once a toggle is on, an action that then never succeeds, stories that
+  cannot be applied together, two toggles with one switch and a story outside a toggle that depends on one inside are all told, with the toggles that are on. They passed before.
 
 ## 0.7.0
 

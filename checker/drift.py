@@ -22,6 +22,8 @@ import collections, glob, hashlib, itertools, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc
+from core import ends
+from core.whole import page as save, put
 
 SAYS = {'ask': 'For a person to decide', 'share': 'The same twice: one place would do', 'meant': 'Different on purpose'}
 # words in the name of a limit that say how much or in what unit, not of what
@@ -197,14 +199,13 @@ def report(root):
 
 def say(root, key, what, why, by):
     if what not in SAYS:
-        sys.exit(f'say one of {", ".join(SAYS)}, not {what}')
+        ends.cannot(f'say one of {", ".join(SAYS)}, not {what}')
     x = next((x for x in look(root)[1] if x['key'] == key), None)
     if x is None:
-        sys.exit(f'there is no finding "{key}"')
+        ends.cannot(f'there is no finding "{key}"')
     said = answers(root)
     said[key] = {'say': what, 'why': why, 'by': by, 'pin': pin(x)}
-    with open(os.path.join(root, 'drift.json'), 'w', encoding='utf-8') as f:
-        f.write(json.dumps(dict(sorted(said.items())), indent=1, ensure_ascii=False) + '\n')
+    put({os.path.join(root, 'drift.json'): json.dumps(dict(sorted(said.items())), indent=1, ensure_ascii=False) + '\n'})
 
 
 def main():
@@ -213,16 +214,17 @@ def main():
     dst, by = opt('-o'), opt('--by') or 'AI'
     check = '--check' in args and not args.remove('--check')
     if not args or not os.path.isdir(args[0]) or len(args) not in (1, 5) or len(args) == 5 and args[1] != 'say':
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     try:
         if len(args) == 5:
             return say(args[0], *args[2:], by)
+        if not look(args[0])[0]:
+            ends.cannot(f'no spec (a file that ends in .fll) in {args[0]} that can be read, so there is nothing to compare')
         text, new = report(args[0])
     except fllc.SpecError as e:
-        sys.exit(f'✗ {e}')
+        ends.stop(e)
     if dst:
-        with open(dst, 'w', encoding='utf-8') as f:
-            f.write(text)
+        save(dst, text)
     else:
         print(text)
     sys.exit(1 if check and new else 0)

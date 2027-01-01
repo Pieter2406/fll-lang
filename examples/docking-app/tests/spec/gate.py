@@ -4,9 +4,12 @@
   python3 gate.py [--spec app.fll] -- <the command that starts the adapter>
 
 pack.py puts this file in the repository of the app, with play.py, the tests (kept.json.gz) and what is known (known.json). It needs Python and
-nothing else: not the spec, not the checker. Ends with 1, so that the release stops, when
+nothing else: not the spec, not the checker. Ends with 0 when all is well, with 2 when the tests could not be played, and with 1, so that the
+release stops as well, when
 - a test that the app passed now comes out otherwise, and known.json does not say why that may be;
 - a test that was played cannot be played any more, or the adapter has lost a command: then nothing shows that its rules still hold;
+- the case of a bug that was mended (bugs/*.json, one file for each: `fll bug app.fll bug.json -o bugs/one.json`) goes wrong again;
+- the app can do something that no spec speaks of: a door that its adapter tells of and no command, query or reason to stand apart belongs to (README.md of apptest);
 - with --spec: the spec is another text than the one these tests were made of. Then a rule may be new, and nothing shows that the app keeps it.
 """
 import collections, gzip, hashlib, json, os, sys
@@ -27,6 +30,18 @@ def read(folder):
     return kept, known
 
 
+def bugs(folder):
+    """the cases of bugs that were mended, each with the name of its file"""
+    out, there = [], os.path.join(folder, 'bugs')
+    for name in sorted(n for n in (os.listdir(there) if os.path.isdir(there) else ()) if n.endswith('.json')):
+        try:
+            with open(os.path.join(there, name), encoding='utf-8') as f:
+                out += [{**t, 'id': f'bugs/{name}', 'about': t['about'], 'when': t['when'], 'then': t['then']} for t in json.load(f)]
+        except (ValueError, KeyError, TypeError) as e:
+            sys.exit(f'✗ bugs/{name} is no test: make it with `fll bug … -o` ({e})')
+    return out
+
+
 def mark(path):
     """what a spec file is known by: its text, whatever the ends of its lines"""
     with open(path, encoding='utf-8') as f:
@@ -40,11 +55,13 @@ def cause(test, said):
 
 def stops(kept, known, played):
     """[why this version may not go live]"""
-    out, before = [], set(kept['cannot'])
+    out, before, bug = [], set(kept['cannot']), lambda t: t['id'].startswith('bugs/')
     if not kept['tests']:
         return ['there are no tests to play']
     for t, how, said, *_ in played:
-        if how == 'otherwise' and cause(t, said) not in known['differences']:
+        if bug(t) and how != 'passed':                         # nothing in known.json lets a bug come back
+            out.append(f'{cause(t, said or how)}\n      a bug that was mended is back, {t["id"]}: {t["about"]}')
+        elif how == 'otherwise' and cause(t, said) not in known['differences']:
             out.append(f'{cause(t, said)}\n      test {t["id"]}: {t["about"]}')
         elif how == 'cannot' and t['id'] not in before:
             out.append(f'{t["when"]["command"]}: this was tested and cannot be played any more ({said})\n      test {t["id"]}: {t["about"]}')
@@ -53,27 +70,34 @@ def stops(kept, known, played):
     return out
 
 
+def beside(kept, hello):
+    """[what the app can do and no spec speaks of]"""
+    return [f'{x}\n      write a story for it, or say in the adapter why it stands apart' for x in play.unspoken(hello.get('doors', {}), kept.get('knows'))]
+
+
 def main():
     if '--' not in sys.argv:
-        sys.exit(__doc__)
+        play.cannot(__doc__)
     ours = sys.argv[1:sys.argv.index('--')]
     if ours and (len(ours) != 2 or ours[0] != '--spec'):
-        sys.exit(__doc__)
+        play.cannot(__doc__)
     kept, known = read(HERE)
+    mended = bugs(HERE)
     try:
         if ours and kept.get('file') != mark(ours[1]):
             sys.exit(f'✗ {ours[1]} is not the text that these tests were made of: make them again with pack.py (README.md here)')
     except OSError as e:
-        sys.exit(f'✗ the spec cannot be read: {e}')
+        play.cannot(f'✗ the spec cannot be read: {e}')
     try:
         adapter = play.Adapter(sys.argv[sys.argv.index('--') + 1:])
-        played = play.play(kept['tests'], adapter)
+        played = play.play(mended + kept['tests'], adapter)
         adapter.close()
     except play.Broken as e:
-        sys.exit(f'✗ the tests of the spec could not be played: {e}')
-    why = stops(kept, known, played)
+        play.cannot(f'✗ the tests of the spec could not be played: {e}')
+    why = stops(kept, known, played) + beside(kept, adapter.hello)
     count = collections.Counter(how for _, how, *_ in played)
-    print(f'the spec, played on this app: {len(played)} tests, {count["passed"]} passed, {count["cannot"]} cannot be played, {count["otherwise"]} otherwise')
+    print(f'the spec, played on this app: {len(played)} tests, {count["passed"]} passed, {count["cannot"]} cannot be played, {count["otherwise"]} otherwise'
+          + (f'; {len(mended)} of them of a bug that was mended' if mended else ''))
     for w in why[:20]:
         print(f'  ✗ {w}')
     if why:

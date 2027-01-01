@@ -10,9 +10,12 @@
   commuting      do two increments commute?
   judgments      stored judgments, pinned to the text of what was judged
   independence   commuting, no proof lost, and a grade
-  toggles        increments behind a switch, proved for every combination
   owners         who may apply: a mandatory rule, or a word or setting that one leans on, needs an owner
   history        the backlog, the gate, what happened to a spec
+  mixes          every mix of toggles made and read: can it be, and can each rule and action still happen in it?
+  guarding       one spec in which each change of a toggled story only counts while its switch is on
+  switching      what is there when a toggle is switched, and was made for the other side of it
+  toggles        increments behind a toggle, proved for every combination
 
 A name that starts with _ is for the files of this folder only.
 """

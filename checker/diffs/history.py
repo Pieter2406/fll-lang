@@ -4,7 +4,9 @@ from .lines import IncError
 from .doc import spec_hash
 from .apply import revert
 from .commuting import commute
+from .increment import Increment
 from .independence import independent
+from core.whole import put
 
 
 def backlog(text, incs, path=None, deep=True):
@@ -48,7 +50,7 @@ def gate(text, inc, applied, path=None, history=None):
     if not applied:
         problems.append(f'based on {inc.base}, but the current spec is {cur}: give the increments applied since')
     hp = history_path(path) if path else None
-    hist = history if history is not None else json.load(open(hp)) if hp and os.path.exists(hp) else None
+    hist = history if history is not None else stored(hp) if hp and os.path.exists(hp) else None
     try:
         base = revert_all(text, applied, hist)        # the spec the story was written on
     except IncError as e:
@@ -81,11 +83,42 @@ def retired(undo):
             for u in undo if u.kind == 'unretire'}
 
 
+def stored(hp):
+    """the history in this file; nothing when it is not there. IncError when somebody changed it into something else"""
+    if not os.path.exists(hp):
+        return []
+    try:
+        with open(hp, encoding='utf-8') as f:
+            h = json.load(f)
+    except ValueError as e:
+        raise IncError(f'{hp} is damaged: {e}') from None
+    if isinstance(h, list) and all(isinstance(x, dict) and {'increment', 'before', 'after'} <= x.keys() for x in h):
+        return h
+    raise IncError(f'{hp} is no history as `fll increments apply` writes it')
+
+
+def since(path, base, now):
+    """the stories that came since the spec was `base`, from the history beside it, in order; None when it does not tell them all"""
+    hp = history_path(path)
+    if not os.path.exists(hp):
+        return None
+    h = stored(hp)
+    first = next((n for n in range(len(h) - 1, -1, -1) if h[n]['before'] == base), None)
+    if first is None or h[-1]['after'] != now or any(a['after'] != b['before'] or not b.get('source') for a, b in zip(h[first:], h[first + 1:])) or not h[first].get('source'):
+        return None
+    return None if any(x['increment'].startswith('revert ') for x in h[first:]) else [Increment(x['source'], x['increment']) for x in h[first:]]
+
+
 def record(out, inc, before, after, undo, by=None, commit=None):
+    put(dict([recorded(out, inc, before, after, undo, by, commit)]))
+
+
+def recorded(out, inc, before, after, undo, by=None, commit=None):
+    """(the file of the history, its text with this change in it)"""
     hp = history_path(out)
-    h = json.load(open(hp)) if os.path.exists(hp) else []
+    h = stored(hp)
     h.append({'increment': inc.name, 'story': inc.story, 'by': by, 'commit': commit, 'based_on': inc.base, 'before': spec_hash(before),
               'after': spec_hash(after), 'toggle': inc.toggle, 'depends': inc.depends,
               'retired': retired(undo),
               'source': open(inc.path).read() if getattr(inc, 'path', None) else None})
-    json.dump(h, open(hp, 'w'), indent=1, ensure_ascii=False)
+    return hp, json.dumps(h, indent=1, ensure_ascii=False)

@@ -63,8 +63,8 @@ def says_word(op, words):
     return op.what == 'value' and re.search(rf'\b{op.field}\s+(?:is|=|≠|becomes)\s+(?:not\s+)?(?:\w+(?:,| or)\s+)*{op.value}\b', words)
 
 
-def parts_between(text, me, other, path=None):
-    """(needs, clashes): `other` uses a part of a term, or a setting, that `me` adds or takes away"""
+def parts_between(text, me, other, path=None, quick=False):
+    """(needs, clashes): `other` uses a part of a term, or a setting, that `me` adds or takes away; quick: by the words alone"""
     ins = [o for o in me.changes if o.kind in ('add_in', 'remove_in')]
     for o in me.changes:                                    # `set book.inputs to …`: an input that comes, or goes
         if o.kind == 'set' and o.field == 'inputs':
@@ -84,7 +84,7 @@ def parts_between(text, me, other, path=None):
     clashes = [name(o) for o in gone if says_word(o, words)]
     clashes += [name(o) for o in gone if o.what == 'field' and re.search(rf'\.{o.field}\b', words)      # also when `me` alone breaks it
                 or o.what == 'setting' and re.search(rf'(?<![\w.]){o.field}\b', words)]
-    base, mine, alone, both = (read_errors(text, x, path) for x in ([], [me], [other], [me, other]))
+    base, mine, alone, both = (None if quick else read_errors(text, x, path) for x in ([], [me], [other], [me, other]))
     if None not in (base, mine, alone, both):
         about = lambda ops, errs: [name(o) for o in ops if any(re.search(r'(?<!\w)' + re.escape(re.sub(r'^is |\(\)$', '',
                                    o.value if o.what == 'value' else o.field)) + r'(?!\w)', e[2]) for e in errs)] or [name(o) for o in ops]
@@ -95,8 +95,9 @@ def parts_between(text, me, other, path=None):
     return sorted(set(needs)), sorted(set(clashes))
 
 
-def commute(text, a, b, path=None):
-    """returns (ok, clashes, needs): clashes = no order works; needs = one only applies after the other"""
+def commute(text, a, b, path=None, quick=False):
+    """returns (ok, clashes, needs): clashes = no order works; needs = one only applies after the other. quick: without what fllc
+    reads in the four specs, which takes long on a large one"""
     known = Doc(text).keys() | {o.target for i in (a, b) for o in i.changes if o.kind == 'add'}
     wa, ra, aa = footprint(a, known)
     wb, rb, ab = footprint(b, known)
@@ -128,7 +129,7 @@ def commute(text, a, b, path=None):
     for x in sorted(ab & (ra | (ida - aa))):
         needs.append(f'{a.name} needs {x}, which {b.name} adds')
     for me, other in ((a, b), (b, a)):
-        n, c = parts_between(text, me, other, path)
+        n, c = parts_between(text, me, other, path, quick)
         needs += [f'{other.name} needs {x}, which {me.name} adds' for x in n]
         clashes += [f'{me.name} removes {x}, which {other.name} uses' for x in c]
     # and check it for real: both orders defined and equal

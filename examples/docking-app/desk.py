@@ -92,13 +92,15 @@ class Desk:
         return self.db.execute('select * from visits where arm = ? and not gone order by start', (arm,)).fetchall()
 
 
+DOES = {'arm': Desk.add_arm, 'ship': Desk.add_ship, 'land': Desk.land, 'move': Desk.move, 'leave': Desk.leave, 'board': Desk.board}        # all that somebody can ask of it
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     desk, what, words = Desk(sys.argv[1]), sys.argv[2], [int(w) if w.isdigit() else w for w in sys.argv[3:]]
-    doing = {'arm': desk.add_arm, 'ship': desk.add_ship, 'land': desk.land, 'move': desk.move, 'leave': desk.leave, 'board': desk.board}
     try:
-        got = doing[what](*words)
+        got = DOES[what](desk, *words)
     except No as no:
         sys.exit(f'No: {no}')
     except (KeyError, TypeError):

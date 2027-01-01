@@ -12,6 +12,9 @@ it, with its id, so that a remark leads back to its line. It says what the spec 
 import os, re, sys, textwrap
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, increments, reader
+from core import ends
+from core.whole import page as save
+from core.plain import will_not
 from core.texts import low, many, sentence
 
 SIGN = {'=': 'is', '≠': 'is other than', '<': 'is less than', '≤': 'is at most', '>': 'is more than', '≥': 'is at least'}
@@ -261,7 +264,8 @@ class Page:
         s = self.spec
         return [('What always holds', [(i['id'], item(sentence(self.top.cond(reader.cond(i['text']))), i)) for i in s.invariants]),
                 ('What happens in time', [(i['id'], item(i['text'], i)) for i in s.promises]),
-                ('What else counts', [(i['id'], item(self.counts(i), i)) for i in s.axioms + s.obligations if not i.get('inherited')])]
+                ('What else counts', [(i['id'], item(self.counts(i), i)) for i in s.axioms + s.obligations if not i.get('inherited') and not will_not(i['text'])]),
+                ('What it does not do, on purpose', [(i['id'], item(self.counts({**i, 'text': sentence(will_not(i['text']))}), i)) for i in s.axioms if not i.get('inherited') and will_not(i['text'])])]
 
     def queries(self):
         return [(reader.query(q)[0], fold(self.query(q), '- ')) for q in self.spec.queries]
@@ -443,35 +447,41 @@ def read(path, only=()):
     return '\n'.join([f'# {spec.context}', '', *Page(spec, path).lines(only)]).rstrip() + '\n'
 
 
+def warned(text, path):
+    """the same text, with a line under its title when the quick checks find the spec wrong: then it may not say what is meant"""
+    from stories.files import cut, mistakes
+    with open(path, encoding='utf-8') as f:
+        wrong = mistakes(f.read(), path)
+    if not wrong:
+        return text
+    head, rest = text.split('\n', 1)
+    note = f'**Not right yet.** The checker finds {len(wrong)} mistake{"s" * (len(wrong) > 1)} in this spec, so this may not be what is meant: {cut(wrong[0])}. `fll check {path}` tells what to do.'
+    return f'{head}\n\n{fold(note, "")}\n{rest}'
+
+
 def main(argv):
     out = None
     if '-o' in argv[:-1]:
         i = argv.index('-o')
         out, argv = argv[i + 1], argv[:i] + argv[i + 2:]
     if not argv or any(x.startswith('-') and x not in ('--from', '--others') for x in argv):
-        print(__doc__)
-        return 2
+        ends.usage(__doc__)
     try:
         if '--from' in argv or any(a.endswith('.fli') for a in argv):
             import changes
             text = changes.read(argv)
         else:
-            text = read(argv[0], argv[1:])
+            text = warned(read(argv[0], argv[1:]), argv[0])
         if out:
-            with open(out, 'w', encoding='utf-8') as f:
-                f.write(text)
+            save(out, text)
     except (OSError, UnicodeDecodeError) as e:
-        print(f'✗ {getattr(e, "filename", None) or argv[0]}: {getattr(e, "strerror", None) or "it is no text"}')
-        return 1
+        ends.stop(e)
     except fllc.SpecError as e:
-        print(f'✗ {argv[0]}: {e}. `fll check {argv[0]}` says more')
-        return 1
+        ends.stop(e, f'{argv[0]}: {e}. `fll check {argv[0]}` says more')
     except IndexError:
-        print(__doc__)
-        return 2
+        ends.usage(__doc__)
     except increments.IncError as e:
-        print(f'✗ {e}')
-        return 1
+        ends.stop(e)
     print(f'{out} is there' if out else text, end='\n' if out else '')
     return 0
 

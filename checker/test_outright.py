@@ -48,6 +48,32 @@ def apply(text, *lines):
     return increments.apply(text, increments.Increment('increment H-1\n' + ''.join(f'  {l}\n' for l in lines)))[0]
 
 
+WAITS = changed('\nsettings\n', '''  Watch: a Clerk who looks after a Room.
+    clerk Clerk fixed, room Room fixed
+
+settings
+''').replace('commands\n', '''commands
+  hire(new Clerk id)
+    then create Clerk id with since = today                          [H1]
+
+  watch(new Watch id, known room) by Clerk
+    then create Watch id with clerk = actor, room                    [W1]
+
+''')
+
+
+class WhoMayDoIt(unittest.TestCase):
+    """a guarantee may lean on who may do an action (`by Clerk`): nobody can write a rank on that, so it can never be too light (F20)"""
+    def test_a_thing_of_the_one_who_asks(self):
+        self.assertEqual(codes(WAITS), [])
+
+    def test_a_mandatory_guarantee_may_lean_on_it(self):
+        self.assertEqual(codes(WAITS + '  I2 mandatory every Watch w: w.clerk.since ≥ 0\n'), [])
+
+    def test_without_it_the_guarantee_breaks(self):
+        self.assertIn('P3', {c for c, _ in codes(WAITS.replace('watch(new Watch id, known room) by Clerk', 'watch(new Watch id, known room)'))})
+
+
 class Person(unittest.TestCase):
     def terms(self, *lines):
         return {n: t['person'] for n, t in fllc.check_text(SPEC.replace('  Room: a place', '\n'.join(lines) + '\n  Room: a place'), light=True).terms.items()}

@@ -17,6 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'checker'))
 import fllc
+from core import ends
+from core.whole import keeps, page as save
 from explorer import shown  # noqa: E402
 
 DEFAULT_GLOBS = ['examples/*.fll', 'self/fll.fll']
@@ -56,7 +58,8 @@ def examples_summary(epath):
 def model(path):
     """the raw material for one spec: its source, fllc's findings (judge verdicts merged), verdicts, examples.
     The page reads the spec itself (fll-parse.js), so a .fll file opened in the browser looks the same."""
-    raw = open(path).read()
+    with open(path, encoding='utf-8') as f:
+        raw = f.read()
     rel = shown(path)
     out = {'path': rel, 'source': raw}
     try:
@@ -88,6 +91,8 @@ def main():
     paths = [os.path.abspath(p) for p in a.specs] or \
         [p for g in DEFAULT_GLOBS for p in sorted(glob.glob(os.path.join(ROOT, g)))]
     a.out = a.out or ('fll-visualizer.html' if a.specs else os.path.join(HERE, 'fll-visualizer.html'))
+    for place in filter(None, (a.out, a.json)):                # before the work, and before one of the two is there
+        keeps(place)
     data = []
     for p in paths:
         m = model(p)
@@ -100,10 +105,11 @@ def main():
     page = open(os.path.join(HERE, 'template.html')).read()
     page = page.replace('/*__FLL_HOME__*/null', json.dumps(a.home))
     page = page.replace('/*__FLL_PARSE__*/', parser).replace('/*__FLL_DATA__*/null', blob)
-    open(a.out, 'w').write(page)
+    save(a.out, page)
     if a.json:
-        json.dump({'specs': data}, open(a.json, 'w'), ensure_ascii=False, indent=1)
+        save(a.json, json.dumps({'specs': data}, ensure_ascii=False, indent=1))
     print(f'wrote {os.path.relpath(a.out)} ({len(page) // 1024} KB, {len(data)} specs)', file=sys.stderr)
+    sys.exit(1 if any((m.get('counts') or {'error': 1})['error'] for m in data) else 0)
 
 
 if __name__ == '__main__':

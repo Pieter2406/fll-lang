@@ -10,13 +10,19 @@ Every test that passes is played again with its things in other places (places.p
 
 The app gets an adapter: a small program in the app's own language. The two talk in lines of JSON, as README.md says. The adapter
 never sees what must come out. This file compares, so what counts as right stands in one place for every app.
-Ends with 1 when the app does something else than the spec in a test.
+Ends with 1 when the app does something else than the spec in a test, and with 2 when the tests could not be played.
 """
 import collections, itertools, json, os, subprocess, sys, tempfile, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 STEPS = 20000              # so often a new thing gets a name, at most, before it is sure enough that no way fits
 SHOWN = ('given', 'now', 'actor', 'settings', 'lists', 'functions', 'when')     # what an adapter gets of a test: not `then`, nor what it is about
+
+
+def cannot(text):
+    """end here: this could not do its work. 2, for 1 says that the app is wrong"""
+    print(text, file=sys.stderr)
+    sys.exit(2)
 
 
 class Broken(Exception):
@@ -37,8 +43,8 @@ class Adapter:
         except Broken:
             self.close()
             raise
-        odd = set(self.hello) - {'commands', 'reasons', 'words'}
-        if odd or not isinstance(self.hello.get('commands'), list) or self.hello.get('reasons') not in ('all', 'one'):
+        odd = set(self.hello) - {'commands', 'reasons', 'words', 'doors'}
+        if odd or not doors_right(self.hello.get('doors', {})) or not isinstance(self.hello.get('commands'), list) or self.hello.get('reasons') not in ('all', 'one'):
             self.close()
             raise Broken(f'hello is answered with {json.dumps(self.hello)[:300]}')
         self.words = self.hello.get('words', {})
@@ -85,6 +91,23 @@ class Adapter:
             self.p.wait()
         self.p.stdout.close()
         self.err.close()
+
+
+def doors_right(doors):
+    """{what the app calls it: a command or a query of the spec, a few of them, None when nobody knows, or {'apart': why}}"""
+    names = lambda d: bool(d) and (isinstance(d, str) or isinstance(d, list) and all(isinstance(x, str) and x for x in d))
+    return isinstance(doors, dict) and all(d is None or names(d) or isinstance(d, dict) and set(d) == {'apart'} and isinstance(d['apart'], str) and d['apart'].strip() for d in doors.values())
+
+
+def unspoken(doors, knows=None):
+    """[what the app can do, and no spec speaks of]. knows: the commands and queries of the spec; without it a name of one is believed"""
+    out = []
+    for door, to in sorted(doors.items()):
+        if to is None:
+            out.append(f'{door}: the app can do this, and the spec does not speak of it')
+        elif not isinstance(to, dict) and knows is not None and (odd := [x for x in ([to] if isinstance(to, str) else to) if x not in knows]):
+            out.append(f'{door}: the adapter says that this is {" and ".join(odd)}, and the spec has no such command or query')
+    return out
 
 
 def same(a, b):
@@ -292,26 +315,39 @@ def read_or_make(ours, adapter, command):
     return made + fuller.of(text, made, command)
 
 
+def told_of_doors(hello, knows):
+    """what the app can do next to what the spec speaks of"""
+    if 'doors' not in hello:
+        return ['What this app can do beside this is not known: the adapter does not tell its `doors` (README.md)']
+    doors, extra = hello['doors'], unspoken(hello['doors'], knows)
+    reached = {x for d in doors.values() if not isinstance(d, dict) and d for x in ([d] if isinstance(d, str) else d)}
+    apart = [f'{door}: {d["apart"]}' for door, d in sorted(doors.items()) if isinstance(d, dict)]
+    return [f'{len(doors)} things that this app can do: {len(doors) - len(extra) - len(apart)} stand in the spec, {len(apart)} apart on purpose, {len(extra)} that no spec speaks of',
+            *(f'  no rule    {x}' for x in extra), *(f'  apart      {x}' for x in apart),
+            *(f'  no door    {c}: the spec has it and the adapter plays it, and nothing that the app can do leads to it' for c in hello['commands'] if c not in reached)]
+
+
 def main():
     args = sys.argv[1:]
     if '--' not in args:
-        sys.exit(__doc__)
+        cannot(os.environ.get('FLL_HELP') or __doc__)
     ours, command = args[:args.index('--')], args[args.index('--') + 1:]
     to = ours.pop(ours.index('-o') + 1) if '-o' in ours else None
     keep = ours.pop(ours.index('--keep') + 1) if '--keep' in ours else None
     once, ours = '--once' in ours, [a for a in ours if a not in ('-o', '--once', '--keep')]
     if len(ours) not in (1, 2) or not command:
-        sys.exit(__doc__)
+        cannot(os.environ.get('FLL_HELP') or __doc__)
     import places, shown
+    from core.whole import page as save
+    shown.fllc.read_spec(ours[0])                              # is it there? Only then the app is started
     try:
         adapter = Adapter(command)
         tests = read_or_make(ours, adapter, command)
         if keep:
-            with open(keep, 'w', encoding='utf-8') as f:
-                json.dump(tests, f, ensure_ascii=False)
+            save(keep, json.dumps(tests, ensure_ascii=False))
         played = play(tests, adapter)
     except Broken as e:
-        sys.exit(f'✗ the tests could not be played: {e}')
+        cannot(f'✗ the tests could not be played: {e}')
     if not once:
         wrong, n = places.again(shown.fllc.read_spec(ours[0]), played, command)
         played = [(t, 'otherwise', wrong[t['id']], hidden, answer) if t['id'] in wrong else (t, how, said, hidden, answer) for t, how, said, hidden, answer in played]
@@ -329,10 +365,10 @@ def main():
     for r in rules:
         if r['is'] not in ('tested', 'not built', 'at the door'):
             print(f'  {r["is"]:11} {r["rule"]} of {r["command"]}' + (f': {r["why"]}' if r.get('why') else ''))
+    print('\n' + '\n'.join(told_of_doors(adapter.hello, shown.knows(ours[0]))))
     if to:
-        with open(to, 'w', encoding='utf-8') as f:
-            json.dump({'counts': count, 'rules': rules, 'tests': [{'id': t['id'], 'about': t['about'], 'is': how, **({'said': said} if said else {}),
-                      **({'hidden': hidden} if hidden else {})} for t, how, said, hidden, _ in played]}, f, indent=1, ensure_ascii=False)
+        save(to, json.dumps({'counts': count, 'rules': rules, 'tests': [{'id': t['id'], 'about': t['about'], 'is': how, **({'said': said} if said else {}),
+                      **({'hidden': hidden} if hidden else {})} for t, how, said, hidden, _ in played]}, indent=1, ensure_ascii=False))
     sys.exit(1 if count['otherwise'] else 0)
 
 

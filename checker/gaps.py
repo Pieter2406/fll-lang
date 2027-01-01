@@ -21,7 +21,7 @@ Nothing here is an error. Who knows what is wanted (or what the product does) sa
 import json, os, sys, textwrap
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import increments, story as st
-from core import patience
+from core import ends, patience
 from fllc import SpecError
 from core.texts import low, says, sentence
 from overlooked.sequences import Sequences
@@ -168,15 +168,15 @@ def main():
         args = patience.taken([a for a in sys.argv[1:] if a not in flags])
         old, new, path, _ = st.versions(args)
     except (OSError, UnicodeDecodeError, increments.IncError, SpecError) as e:
-        sys.exit(f'✗ {e}')
+        ends.stop(e)
     except (IndexError, ValueError):
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     try:
         g = Gaps(old, new, path)
         g.say = g.say if '--json' in flags else PLAIN
         cases = g.cases()
     except SpecError as e:
-        sys.exit(f'✗ {st.broken(e, args)}')
+        ends.stop(e, st.broken(e, args))
     if '--json' in flags:
         print(json.dumps({'commands': g.each, 'cases': cases, 'not_tried': g.unseen, **({'time_was_up': True} if patience.over() else {})}, indent=1, ensure_ascii=False))
         return

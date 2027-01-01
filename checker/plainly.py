@@ -2,6 +2,7 @@
 """Checks a spec and says in plain words what is wrong with it, where, and what to do about it. This is `fll check`.
 
 Usage: python3 plainly.py app.fll [more.fll …]
+       python3 plainly.py --strict app.fll     ends with 1 also when something is not proved
        python3 plainly.py --all app.fll        every proof and every note, one on a line, as fllc.py writes them
 
 First the outcome, then each thing to mend: what is wrong, the lines it is about, and a case in which it goes wrong. A mistake that may only
@@ -11,7 +12,9 @@ fllc.py does the proving; this file only tells what it found.
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc
+from core import ends as ending
 from core.hints import mend
+from lives import Lives
 
 WIDE = 118
 # what to do about each kind of finding, by its code
@@ -35,6 +38,7 @@ WORDS = [
      r' is not proved for \1: it leans on a count, a sum or a function that the checker does not work out, so only a test can show it'),
     (r'^(\S+) judged VIOLATED by ([^:]+): ', r'\1 does not hold, says the AI that judged it (\2): '),
     (r'^(\S+): the judge cannot tell \((.*?)[.;]?\); a person decides$', r'\1: the AI that judged it cannot tell, so a person decides. It says: \2 …'),
+    (r'^the solver could not decide (\d+) questions?, for this computer was too slow: .*', r'this computer was too slow to answer \1 of the questions. The same spec may get a better answer with less beside it'),
     (r'the solver could not decide', 'the checker found no answer in time'),
     (r'^(\S+): the roles after "by" cover every Person, so nobody is forbidden$', r'anybody may do \1: the kinds of people behind `by` are everybody'),
     (r'^may be left out, because the field of that name is optional: (.*)\. Must it be sent\?.*$',
@@ -53,6 +57,16 @@ def fold(text, first, rest):
             line = rest
         line += word + ' '
     return '\n'.join(out + [line.rstrip()])
+
+
+def undecided(msg):
+    """is this warning about something that the checker tried to prove and could not decide?"""
+    return 'the solver could not decide' in msg or bool(re.search(r' not proved for \S+: ', msg)) or is_open(msg)
+
+
+def is_open(msg):
+    """is this a judgment that is not there, or that was about another text?"""
+    return ': the judge cannot tell (' in msg or msg.endswith('judge it again')
 
 
 def names(words, most=10):
@@ -152,7 +166,7 @@ class Report:
     """one spec, told"""
     def __init__(self, path, text, spec):
         self.path, self.spec, self.text = path, spec, text
-        self.at = Places(text, spec)
+        self.at, self.lives = Places(text, spec), None
         self.by = {level: [f for f in spec.findings if f[0] == level] for level in ('error', 'warn', 'ok', 'info')}
 
     def commands_in(self, msg):
@@ -172,9 +186,13 @@ class Report:
         for f in self.by['error']:
             follows = f[1][0] == 'P' and unread & set(self.commands_in(f[2]))
             (later if follows else first).append(f)
-        n = len(first)
+        n, many = len(first), lambda n: 'one thing is' if n == 1 else f'{n} things are'
+        unsure, decide = len([f for f in self.unsure() if not is_open(f[2])]), len([f for f in self.unsure() if is_open(f[2])])
+        loose = ' and '.join([f'{many(unsure)} not proved'] * bool(unsure) + [f'{many(decide)} for a person to decide'] * bool(decide))
         if n:
-            yield f'✗ {self.path}: {"one thing" if n == 1 else f"{n} things"} to mend'
+            yield f'✗ {self.path}: {"one thing" if n == 1 else f"{n} things"} to mend' + f', and {loose}' * bool(loose)
+        elif loose:
+            yield f'? {self.path}: no mistakes found, but {loose}'
         else:
             yield f'✓ {self.path}: no mistakes found'
         for i, (_, code, msg) in enumerate(first, 1):
@@ -196,20 +214,64 @@ class Report:
             yield '   For example'
             for word, what in case:
                 yield fold(what, f'     {word + ":":10}', ' ' * 15)
-        if code == 'P3' and head.startswith('"'):
+        said, never = list(self.lacks(msg)) if code == 'P3' else [], self.never(msg)
+        life = self.steps(msg) if code == 'P3' and not never else None
+        if life:
+            said = []                                          # it goes wrong as the spec is now: that comes first
+            yield '   It can really come about. From the first day on:'
+            for number, step in life:
+                yield fold(step, f'     {number}. ' if number else '     ', '        ' if number else '     ')
+        if said:
+            yield from said
+        elif code == 'P3' and head.startswith('"'):
             yield f'   What to do: let {self.commands_in(head)[-1]} refuse this case (`requires … else …`)'
         elif code == 'P1' and 'refuse' in head and 'can never be accepted' in head and self.at.named(head)[1:]:
             yield '   What to do: mend one of the rules named here, or take it out'
         elif code in DO:
             cmd = (self.commands_in(head) or ['the command'])[-1]
             yield fold(DO[code].format(cmd=cmd, inv=head.split(' ')[0]), '   What to do: ', '     ')
+        if code == 'P3' and case and not said and not life:
+            yield fold(('' if life is None else 'No steps that lead to it were found, and that is no proof that there are none. ') + 'Can what stood there before never come about? Then say what always holds instead, as a line under `invariants`', '     ', '     ')
+
+    def steps(self, msg):
+        """what somebody does, one after the other, until this guarantee is broken: [(number or None, line)]; None when nothing was tried"""
+        m = re.match(r'(\S+) can be broken by (\w+)', msg)
+        if not m or self.unread():
+            return None
+        self.lives = self.lives or Lives(self.text, self.path)
+        return self.lives.steps(m[1], m[2]) or [] if m[1] in self.lives.text else None
+
+    def never(self, msg):
+        """is it proved that this case cannot come about?"""
+        m = re.match(r'(\S+) can be broken by (\w+)', msg)
+        return bool(m) and self.spec.lacking.get((m[1], m[2]), {}).get('never', False)
+
+    def lacks(self, msg):
+        """what to do when the case can never come about: the statement that says so"""
+        m = re.match(r'(\S+) can be broken by (\w+)', msg)
+        g = m and self.spec.lacking.get((m[1], m[2]))
+        if not g:
+            return
+        yield '   What to do: ' + ('this case can never come about, but nothing says so yet' if g['never'] else 'mend the other things first. When they hold, one line is still missing here')
+        yield '     Add this line under `invariants`:'
+        yield f'       {g["line"]}'
+        name = plain(msg, self.spec).split(' can be broken')[0]
+        yield fold(('' if g['never'] else 'Then, ') + f'{"With" if g["never"] else "with"} that line {name} is proved, and every action keeps to it.' + (f' Give {" and ".join(g["raise"])} the rank {g["rank"]} too, for that proof leans on '
+                   f'{"them" if g["raise"][1:] else "it"}.' if g['raise'] else ''), '     ', '     ')
+
+    def unsure(self):
+        """what the checker tried to prove and could not decide: no mistake, and no advice either"""
+        return [f for f in self.by['warn'] if undecided(f[2])]
 
     def rest(self, wrong):
         """what is worth a look, what was proved, and what nothing here proves"""
-        if self.by['warn']:
-            yield ''
-            yield 'Worth a look, not wrong:'
-            for _, code, msg in self.by['warn']:
+        unsure = self.unsure()
+        for title, those in (('Not proved here, so a test of your app has to watch it:', [f for f in unsure if not is_open(f[2])]),
+                             ('For a person or an AI to decide:', [f for f in unsure if is_open(f[2])]), ('Worth a look, not wrong:', [f for f in self.by['warn'] if f not in unsure])):
+            if those:
+                yield ''
+                yield title
+            for _, code, msg in those:
                 yield fold(f'{case_of(msg, self.spec)[0]}  ({code})', '  - ', '    ')
         proved = list(self.proved())
         if proved:
@@ -280,7 +342,7 @@ def syntax(path, text, wrong):
     yield 'How every line is written: grammar/fll.grammar; the language with examples: language-v0.4.md'
 
 
-def tell(path):
+def tell(path, strict=False):
     """one spec, told. Gives the number to end with"""
     try:
         text, spec = fllc.prove(path)
@@ -289,14 +351,13 @@ def tell(path):
         return e.ends
     told = Report(path, text, spec)
     print('\n'.join(told.lines()))
-    return 1 if told.by['error'] else 0
+    return 1 if told.by['error'] or strict and told.unsure() else 0
 
 
 def main(argv):
-    paths = [a for a in argv if a != '--all']
-    if not paths or any(p.startswith('-') for p in paths):
-        print(__doc__)
-        return 2
+    paths, strict = [a for a in argv if a not in ('--all', '--strict')], '--strict' in argv
+    if not paths or strict and '--all' in argv or any(p.startswith('-') for p in paths):
+        ending.usage(__doc__)
     ends = 0
     for i, path in enumerate(paths):
         if '--all' in argv:
@@ -304,7 +365,7 @@ def main(argv):
             ends = max(ends, fllc.main())
             continue
         print('\n' * (i > 0), end='')
-        ends = max(ends, tell(path))
+        ends = max(ends, tell(path, strict))
     return ends
 
 

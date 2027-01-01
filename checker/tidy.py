@@ -11,6 +11,8 @@ It never breaks or joins a line. Before it writes, it reads both texts and compa
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, grammar, increments, snapshot
+from core import ends
+from core.whole import alone, put
 from reader import SIGNS, outside_quotes
 
 AT = 77                          # the place of an id: that of `fll new` and of the examples
@@ -149,16 +151,15 @@ def put_straight(path, look=False):
         if new == raw:
             return f'✓ {path} is neat', 0
         if says(old, path) != says(new, path) or tidy(new) != new:
-            return f'✗ {path} stays as it is: laid out otherwise it would not say the same. That is a fault in tidy.py, please report it', 1
+            return f'✗ {path} stays as it is: laid out otherwise it would not say the same. That is a fault in tidy.py, please report it', 2
         lines = sum(a != b for a, b in zip(raw.split('\n'), new.split('\n'))) + abs(raw.count('\n') - new.count('\n'))
         if look:
             return f'! {path} can be laid out more neatly: `fll tidy {path}`', 1
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(new)
+        put({path: new})
         more = '' if increments.spec_hash(old) == increments.spec_hash(new) else '. A story that is based on it names the version before: `fll increments hash` gives the new number'
         return f'✓ {path} is neat now: {lines} line{"s" * (lines != 1)} changed, and it says the same{more}', 0
     except (OSError, UnicodeDecodeError) as e:
-        return f'✗ {path}: {getattr(e, "strerror", None) or "it is no text"}', 1
+        return f'✗ {ends.said(e) if isinstance(e, OSError) else path + ": it is no text (or not saved as UTF-8)"}', 2
     except fllc.SpecError as e:
         return f'✗ {path} stays as it is: {e}', 1
 
@@ -166,14 +167,14 @@ def put_straight(path, look=False):
 def main(argv):
     paths = [a for a in argv if a != '--look']
     if not paths or any(p.startswith('-') for p in paths):
-        print(__doc__)
-        return 2
-    ends = 0
+        ends.usage(__doc__)
+    code = 0
     for path in paths:
-        text, end = put_straight(path, '--look' in argv)
+        with alone(path):
+            text, end = put_straight(path, '--look' in argv)
         print(text)
-        ends = max(ends, end)
-    return ends
+        code = max(code, end)
+    return code
 
 
 if __name__ == '__main__':

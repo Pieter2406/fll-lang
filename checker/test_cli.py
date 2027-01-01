@@ -67,10 +67,10 @@ class Command(unittest.TestCase):
         self.assertIn('0 errors, 0 warnings', said)
         self.assertIn('context MyApp', said)
         self.assertIn('File exists', self.fll('new', 'my-app.fll')[1])       # what is there stays
-        self.assertEqual(self.fll('new', 'my-app.fll')[0], 1)
+        self.assertEqual(self.fll('new', 'my-app.fll')[0], 2)
         self.assertEqual(self.fll('new', '12.fll')[0], 0)
         self.assertEqual(self.fll('check', '12.fll')[0], 0)
-        self.assertEqual(self.fll('new', 'my-app')[0], 1)
+        self.assertEqual(self.fll('new', 'my-app')[0], 2)
 
     def test_a_first_story(self):
         """from a first spec to a first story without help: it is a story that works, on the spec as it is"""
@@ -87,19 +87,19 @@ class Command(unittest.TestCase):
         self.assertIn("ROOM-1: Rooms can be 'checked'\n\nTo build\n", said)
         with open(os.path.join(self.dir, 'ROOM-1.fli'), encoding='utf-8') as f:
             written = f.read()
-        self.assertEqual(self.fll('new', 'ROOM-1.fli', 'my-app.fll')[0], 1)                  # what is there stays
+        self.assertEqual(self.fll('new', 'ROOM-1.fli', 'my-app.fll')[0], 2)                  # what is there stays
         with open(os.path.join(self.dir, 'ROOM-1.fli'), encoding='utf-8') as f:
             self.assertEqual(f.read(), written)
         for args, words in ((['A.fli'], 'name that too'), (['1.fli', 'my-app.fll'], 'starts with a letter'), (['A.fli', 'gone.fll'], 'gone.fll'), (['gone/A.fli', 'my-app.fll'], 'gone/A.fli')):
             code, said = self.fll('new', *args)
-            self.assertEqual((code, words in said), (1, True), said)
+            self.assertEqual((code, words in said), (2, True), said)
 
     def test_a_first_story_on_any_spec(self):
         """also when an id or a name is taken, and when nothing in the spec can get a field"""
         for spec in ('docking', 'leave', 'room-booking', 'screen-parts'):
             with self.subTest(spec):
                 path = os.path.join(ROOT, 'examples', spec + '.fll')
-                self.assertEqual(self.fll('new', f'{spec}/S-1.fli', path)[0], 1)              # no such folder
+                self.assertEqual(self.fll('new', f'{spec}/S-1.fli', path)[0], 2)              # no such folder
                 self.assertEqual(self.fll('new', f'{spec}.fli', path)[0], 0)
                 code, said = self.fll('unsaid', path, f'{spec}.fli')
                 self.assertEqual(code, 0, said)
@@ -139,10 +139,10 @@ class Command(unittest.TestCase):
         self.assertIn("S-1: Rooms are 'checked'\n", said)
 
     def test_what_goes_wrong(self):
-        for args, code, words in ((['nope'], 2, 'no command "nope"'), (['check', 'gone.fll'], 1, 'cannot be read'), (['check'], 2, 'fll check'),
-                                  (['check', os.path.join(ROOT, 'examples', 'docking.DOCK-7.fli')], 1, 'is a story, not a spec'),
-                                  (['story', DOCKING, 'gone.fli'], 1, 'gone.fli'), (['play', DOCKING, '--', 'no-such-program'], 1, 'does not start'),
-                                  (['pack', DOCKING, 'new', '--', 'no-such-program'], 1, 'does not start')):
+        for args, code, words in ((['nope'], 2, 'no command "nope"'), (['check', 'gone.fll'], 2, 'gone.fll: No such file'), (['check'], 2, 'fll check'),
+                                  (['check', os.path.join(ROOT, 'examples', 'docking.DOCK-7.fli')], 2, 'is a story, not a spec'),
+                                  (['story', DOCKING, 'gone.fli'], 2, 'gone.fli'), (['play', DOCKING, '--', 'no-such-program'], 2, 'does not start'),
+                                  (['pack', DOCKING, 'new', '--', 'no-such-program'], 2, 'does not start')):
             with self.subTest(args):
                 got, said = self.fll(*args)
                 self.assertEqual(got, code, said)

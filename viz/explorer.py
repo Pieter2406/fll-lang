@@ -6,10 +6,13 @@
 explorer.html is the page, fll-parse.js reads the files, structure.js finds the hierarchy, explorer.js draws it. The files named here
 stand in the page as examples; a visitor opens their own files in the browser. Nothing is proved here: that is the visualizer's part.
 """
-import argparse, json, os, re
+import argparse, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, 'checker'))
+from core import ends  # noqa: E402, F401  (an error is told in one line)
+from core.whole import page as save  # noqa: E402
 PARTS = {'PARSE': 'fll-parse.js', 'STRUCTURE': 'structure.js', 'EXPLORER': 'explorer.js'}
 
 
@@ -40,8 +43,7 @@ def main():
     a = ap.parse_args()
     text = page(a.specs, a.home)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    with open(a.out, 'w', encoding='utf-8') as f:
-        f.write(text)
+    save(a.out, text)
     print(f'wrote {os.path.relpath(a.out)} ({len(text) // 1024} KB, {len(a.specs)} specs)')
 
 

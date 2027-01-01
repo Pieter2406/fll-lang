@@ -31,6 +31,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collections, json, re
 import drift, fllc, increments, sqlite3
+from core import ends
+from core.whole import keeps, page as save
 from rulebook.reading import Ask, Reader, spaced, specs
 from rulebook.index import build
 from rulebook.briefs import CONTRACT, app_specs, brief, build_brief, face, pick, strip
@@ -118,12 +120,13 @@ def main():
         if k is None:
             break
         if k + 1 == len(args):
-            sys.exit(f'{args[k]} needs a value')
+            ends.cannot(f'{args[k]} needs a value')
         opts[args[k]].append(args[k + 1])
         del args[k:k + 2]
     try:
         mode, place, *rest = args
         if mode == 'index' and not rest and opts['-o']:
+            keeps(opts['-o'][-1])
             db = build(place, opts['-o'][-1])
             n, m = (db.execute(f'select count(*) from {t}').fetchone()[0] for t in ('item', 'link'))
             print(f'{opts["-o"][-1]}: {n} items, {m} links')
@@ -136,8 +139,7 @@ def main():
             if hint:
                 print('these name the app too; add with --with what the task talks to: ' + ', '.join(hint), file=sys.stderr)
             if opts['-o']:
-                with open(opts['-o'][-1], 'w', encoding='utf-8') as h:
-                    h.write(text)
+                save(opts['-o'][-1], text)
             else:
                 print(text)
         elif mode == 'pick' and len(rest) == 1 or mode == 'build' and rest:
@@ -145,15 +147,13 @@ def main():
             if mode == 'pick' and len(app_specs(place)) == 1:
                 print('this app has one spec file: there is nothing to pick, go on with `rules.py build`', file=sys.stderr)
             if opts['-o']:
-                with open(opts['-o'][-1], 'w', encoding='utf-8') as h:
-                    h.write(text)
+                save(opts['-o'][-1], text)
             else:
                 print(text, end='')
         elif mode == 'pin' and rest:
             text = json.dumps(pin(place, rest), ensure_ascii=False, indent=1) + '\n'
             if opts['-o']:
-                with open(opts['-o'][-1], 'w', encoding='utf-8') as h:
-                    h.write(text)
+                save(opts['-o'][-1], text)
             else:
                 print(text, end='')
         elif mode == 'behind' and len(rest) == 1:
@@ -167,11 +167,11 @@ def main():
         else:
             raise ValueError
     except json.JSONDecodeError as e:
-        sys.exit(f'✗ no JSON: {e}')
+        ends.cannot(f'no JSON: {e}')
+    except (Ask, OSError, UnicodeDecodeError, fllc.SpecError, increments.IncError) as e:
+        ends.stop(e)
     except ValueError:
-        sys.exit(__doc__)
-    except (Ask, OSError, fllc.SpecError, increments.IncError) as e:
-        sys.exit(f'✗ {e}')
+        ends.usage(__doc__)
 
 
 if __name__ == '__main__':

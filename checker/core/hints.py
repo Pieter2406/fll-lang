@@ -1,5 +1,6 @@
 """The way to mend a mistake: the word that was probably meant, or how a line is written that is no FLL."""
 import difflib, re
+from core.written import rule
 
 
 TRUTH = {'true': 'yes', 'false': 'no'}
@@ -169,7 +170,7 @@ def mend(wrong, text):
     What a tab at the start of a line breaks is told once"""
     lines, tabs = text.split('\n'), {n for n, _, m in wrong if m.startswith('a tab at the start')}
     story = text.startswith('increment')
-    return [(n, c, m, story and change(lines[n - 1]) or advice(lines[n - 1], c, m)) for n, c, m in wrong if n not in tabs or m.startswith('a tab at the start')]
+    return [(n, c, m, story and change(lines[n - 1]) or rule(lines[n - 1]) or advice(lines[n - 1], c, m)) for n, c, m in wrong if n not in tabs or m.startswith('a tab at the start')]
 
 
 def told(wrong, text):

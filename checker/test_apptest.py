@@ -434,7 +434,7 @@ class Gate(unittest.TestCase):
         self.write(self.app, good.replace('["hide"]', '[]'))
         self.assertIn('does not know this command any more', self.gate()[1])
         self.write(self.app, 'raise SystemExit("bye")')
-        self.assertEqual(self.gate()[0], 1)
+        self.assertEqual(self.gate()[0], 2)
 
     def test_a_spec_that_ran_ahead(self):
         """tests of an older text of the spec say nothing of a rule that came since"""
@@ -445,8 +445,8 @@ class Gate(unittest.TestCase):
         code, said = self.gate('--spec', self.spec)
         self.assertEqual(code, 1)
         self.assertIn('make them again', said)
-        self.assertEqual(self.gate('--spec', self.spec + 'x')[0], 1)
-        self.assertEqual(self.gate('--spek', self.spec)[0], 1)
+        self.assertEqual(self.gate('--spec', self.spec + 'x')[0], 2)
+        self.assertEqual(self.gate('--spek', self.spec)[0], 2)
 
     def test_a_readme_that_is_there_stays(self):
         self.assertEqual(self.pack()[0], 0)
@@ -469,6 +469,40 @@ class Gate(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('1 of them were made in a run before this one', said)
         self.assertIn('H4 of hide has no proof', said)
+
+    def test_a_mended_bug_stays_mended(self):
+        """the case of a bug, kept by `fll bug … -o bugs/one.json`, is played at every release; a story that turns it round is told"""
+        self.assertEqual(self.pack()[0], 0)
+        case = {'says': 'a secret goal was hidden all the same', 'given': {'Goal': {'g1': {'name': 'a', 'secret': True, 'inside': None}}}, 'actor': 'ann',
+                'when': {'command': 'hide', 'inputs': {'goal': {'ref': 'g1'}}}, 'expected': {'refused': 'secret'}}
+        self.write(os.path.join(self.dir, 'case.json'), json.dumps(case))
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'apptest', 'bug.py'), self.spec, os.path.join(self.dir, 'case.json'), '-o', os.path.join(self.dir, 'bugs', 'one.json')],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        code, said = self.gate()
+        self.assertEqual(code, 0, said)
+        self.assertIn('1 of them of a bug that was mended', said)
+        good = self.read('app.py')
+        self.write(self.app, good.replace('["secret"] * goals[g]["secret"] + ', ''))
+        code, said = self.gate()
+        self.assertEqual(code, 1)
+        self.assertIn('bugs/one.json: a secret goal was hidden all the same', said)
+        self.write(self.app, good.replace('t = ask["play"]; ', 't = ask["play"]; print(json.dumps({"cannot": "no more"}), flush=True); continue; '))
+        self.assertIn('bugs/one.json', self.gate()[1])
+        self.write(self.app, good)
+        self.assertEqual(self.pack()[0], 0)
+        self.write(self.spec, Fuller.SPEC.replace('refuses goal.secret as secret', 'refuses not goal.secret as secret'))
+        code, said = self.pack()
+        self.assertEqual(code, 1)
+        self.assertIn('bugs/one.json', said)
+        self.assertIn('says otherwise now', said)
+        self.write(self.spec, Fuller.SPEC.replace('secret yes/no', 'hush yes/no').replace('goal.secret', 'goal.hush'))
+        self.assertIn('bugs/one.json', self.pack()[1])
+        self.write(os.path.join(self.dir, 'bugs', 'one.json'), '{')
+        for code, said in (self.gate(), self.pack()):
+            self.assertEqual(code, 1)
+            self.assertIn('bugs/one.json', said)
+            self.assertNotIn('Traceback', said)
 
     def test_a_gap_stays_until_its_rule_changes(self):
         gap = lambda text, is_='no proof': ([{'rule': 'H1', 'command': 'hide', 'is': is_}], {'H1': text})

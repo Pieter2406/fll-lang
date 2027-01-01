@@ -47,6 +47,13 @@ class StoryPage(unittest.TestCase):
         for words in ('until now', 'refused: “room closed”', 'By anybody (it does not say who)', 'refused: “room closed”, after close.'):
             self.assertIn(words, self.seen)
 
+    def test_the_questions_that_can_wait_are_folded(self):
+        """five in sight, the others one tap away, and the sentences in sight again"""
+        before, folded, after = re.split('<details>|</details>', self.page)
+        self.assertEqual(before.count('<legend>Question '), 5)
+        self.assertRegex(folded, rf'^<summary>The other {folded.count("<legend>Question ")} questions</summary>')
+        self.assertNotIn('<legend>Question ', after)
+
     def test_lines_of_their_own(self):
         self.assertRegex(self.page, r'<p>Who: anybody<br>Given: ')
         self.assertRegex(self.page, r'<li>Was: [^<]*<br>Now: ')
@@ -96,13 +103,30 @@ class StoryPage(unittest.TestCase):
         self.assertNotIn('The time was up', self.page)
 
     @unittest.skipUnless(shutil.which('node') and not subprocess.run(['node', '-e', 'require("playwright")'], capture_output=True).returncode, 'no browser is installed here')
+    def test_nothing_typed_is_lost_when_the_page_loads_again(self):
+        """straight after the last key, 60 times: a browser writes what a page keeps a moment later, and that moment may not count"""
+        js = '''const {chromium} = require('playwright'), [file] = process.argv.slice(1);
+        (async () => { const b = await chromium.launch(), out = []
+          const one = async () => { const c = await b.newContext(), p = await c.newPage(); await p.goto('file://' + file)
+            const field = () => p.locator('[data-what] textarea').first()
+            await field().fill('a first thought'); await field().fill('Only by the owner.'); await p.reload(); out.push(await field().inputValue())
+            const q = await c.newPage(); await q.goto('file://' + file)                     // and in a new tab, where only the stores of the browser know it
+            await q.waitForTimeout(200); out.push(await q.locator('[data-what] textarea').first().inputValue()); await c.close() }
+          for (let i = 0; i < 10; i++) await Promise.all([1, 2, 3, 4, 5, 6].map(one))
+          console.log(JSON.stringify(out)); await b.close() })()'''
+        r = subprocess.run(['node', '-e', js, os.path.join(self.dir.name, 'CAN-1.html')], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        said = json.loads(r.stdout)
+        self.assertEqual((len(said), set(said)), (120, {'Only by the owner.'}))
+
+    @unittest.skipUnless(shutil.which('node') and not subprocess.run(['node', '-e', 'require("playwright")'], capture_output=True).returncode, 'no browser is installed here')
     def test_in_a_browser(self):
         '''said, kept, shown again under the same case also when the page has other cases, and given back'''
         page = os.path.join(self.dir.name, 'CAN-1.html')
         js = '''const {chromium} = require('playwright'), fs = require('fs'), [file] = process.argv.slice(1);
         (async () => { const b = await chromium.launch(), p = await b.newPage({viewport: {width: 375, height: 700}}), out = {errors: []}
           p.on('pageerror', e => out.errors.push(e.message)); p.on('dialog', d => { out.errors.push('dialog'); d.dismiss() })
-          await p.goto('file://' + file)
+          const was = fs.readFileSync(file, 'utf8'); await p.goto('file://' + file)
           const at = await p.evaluate(() => [...document.querySelectorAll('[data-what]')].findIndex(f => f.dataset.what.startsWith('Close, case 1')))
           out.hidden = await p.locator('[data-what]').nth(at).locator('textarea').isHidden()
           await p.locator('[data-what]').nth(at).getByText('Not right').click()
@@ -112,6 +136,10 @@ class StoryPage(unittest.TestCase):
           await p.reload()
           await p.click('#copy'); out.said = await p.inputValue('#all'); out.count = await p.textContent('#count')
           out.wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+          fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/<fieldset class="case".*?<\\/fieldset>/gs, ''))      // the case itself is gone for a while
+          await p.reload(); const other = p.locator('[data-what] textarea').first(); await other.fill('Another answer.')
+          fs.writeFileSync(file, was); await p.reload()
+          out.back = await p.locator('[data-what]').nth(at).locator('textarea').inputValue()
           console.log(JSON.stringify(out)); await b.close() })()'''
         with open(page, encoding='utf-8') as f:
             kept = f.read()
@@ -121,12 +149,13 @@ class StoryPage(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         got = json.loads(r.stdout)
         self.assertEqual((got['errors'], got['hidden'], got['wide']), ([], True, False))
+        self.assertEqual(got['back'], 'Only by the owner.')
         self.assertRegex(got['said'], r'Not right:\n- Close, case 1: .*\n  Only by the owner\.\n\nNothing said yet:')
 
     def test_what_goes_wrong_is_told(self):
         for args, words in ((('gone.fli',), 'gone.fli'), ((), 'storypage.py')):
             r = self.run_('storypage.py', *args)
-            self.assertEqual((r.returncode, 'Traceback' in r.stderr), (1, False), r.stderr)
+            self.assertEqual((r.returncode, 'Traceback' in r.stderr), (2, False), r.stderr)
             self.assertIn(words, r.stdout + r.stderr)
 
 

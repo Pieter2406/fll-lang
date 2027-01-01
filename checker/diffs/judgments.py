@@ -1,6 +1,7 @@
 """Stored judgments of the axioms: pinned to the text of what was judged, and valid while that text is unchanged."""
 import hashlib, json, os, re
 import fllc
+from core.whole import put
 from .doc import Doc, fields_of, item_text
 
 
@@ -37,7 +38,7 @@ def pin_verdicts(path):
     about = {a['id']: a.get('about') or [] for a in spec.axioms}
     for v in led:
         v['pins'] = pins_for(doc, [v['axiom']] + about.get(v['axiom'], []) + v.get('citations', []))
-    json.dump(led, open(vp, 'w'), indent=1, ensure_ascii=False)
+    put({vp: json.dumps(led, indent=1, ensure_ascii=False)})
     return led
 
 
@@ -60,8 +61,7 @@ def repin_file(path, before):
     with open(vp, encoding='utf-8') as f:
         led = json.load(f)
     moved = repin(fllc.read_spec(before), fllc.read_spec(path), led)
-    with open(vp, 'w', encoding='utf-8') as f:
-        json.dump(led, f, indent=1, ensure_ascii=False)
+    put({vp: json.dumps(led, indent=1, ensure_ascii=False)})
     return moved
 
 

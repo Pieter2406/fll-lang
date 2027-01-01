@@ -14,8 +14,11 @@ expected outcome: the reasons it is rejected with, or the after-state when accep
 import functools, itertools, json, os, re, sys
 import z3
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import limits
-from fllc import Spec, SpecError, check_text, link, read_spec
+import grammar, limits
+from core import ends
+from core.effort import Solver
+from core.whole import put
+from fllc import Spec, SpecError, check_text, read_spec
 
 # ---------------------------------------------------------------- pins: concrete situation <-> json
 def sorts_of(ch):
@@ -240,17 +243,17 @@ def closed(e):
     return z3.is_quantifier(e) and e.num_vars() == 1 and e.var_name(0).startswith(('all_', 'gen_all_'))
 
 def entails(base, c):
-    s1 = z3.Solver(); s1.set(timeout=10000); s1.add(base + [c])
+    s1 = Solver(10000, base + [c])
     if s1.check() == z3.unsat:
         return False
-    s2 = z3.Solver(); s2.set(timeout=10000); s2.add(base + [z3.Not(c)])
+    s2 = Solver(10000, base + [z3.Not(c)])
     if s2.check() == z3.unsat:
         return True
     return None
 
 def proved(base, c):
     """does c hold in every case of base? For a base that has a case, this is `entails(base, c) is True` with half the asking"""
-    s = z3.Solver(); s.set(timeout=10000); s.add(base + [z3.Not(c)])
+    s = Solver(10000, base + [z3.Not(c)])
     return s.check() == z3.unsat
 
 FLIPS = [('≤', '<'), ('<', '≤'), ('≥', '>'), ('>', '≥')]
@@ -313,7 +316,7 @@ def outcome(ch, P, plain=False, ghosts=True):
     ground = grounder_of(ch, els)
     base = [b if closed(b) else ground(b) for b in ch.base('texts' in P) + pins + d['sides']]          # (an old example does not say which text is which)
     rejects = [(r, ground(c)) for r, c, _ in d['rejects']]
-    sol = z3.Solver(); sol.set(timeout=10000); sol.add(base)
+    sol = Solver(10000, base)
     first = sol.check()
     if first == z3.unsat:                               # else every question about it would be answered "no"
         return {'error': 'its situation is not possible: a value breaks its type (a count below 0, a list that is broken)'}
@@ -343,7 +346,7 @@ def outcome(ch, P, plain=False, ghosts=True):
 def accepted(ch, cmd, els, ground, base, effs, plain):
     """what the spec fixes of the state after an accepted command, see `outcome`; None when it says two things at once"""
     d = ch.cmd_data[cmd]
-    sol = z3.Solver(); sol.set(timeout=10000); sol.add(base + effs)
+    sol = Solver(10000, base + effs)
     if sol.check() != z3.sat:
         return None
     m = sol.model()
@@ -352,7 +355,7 @@ def accepted(ch, cmd, els, ground, base, effs, plain):
     cand = candidates(ch, cmd, els, m)
     every, after = [k for k, *_ in cand], {}
     while cand:                                         # only what the spec fixes: a second case shows what may differ
-        sol = z3.Solver(); sol.set(timeout=10000)
+        sol = Solver(10000)
         sol.add(facts + [z3.Not(z3.And(*[c for _, c, _, _ in cand]))])
         got = sol.check()
         if got == z3.unsat:
@@ -409,14 +412,16 @@ def candidates(ch, cmd, els, m):
 
 # ---------------------------------------------------------------- generation
 def generate(path, want=None):
-    """writes the examples of a spec next to it: see `propose`"""
+    """writes the examples of a spec next to it: see `propose`. What a person said of an example that was there stays"""
     dst = re.sub(r'\.fll$', '.examples.json', path)
-    kept = json.load(open(dst)) if want is not None and os.path.exists(dst) else []
-    out = propose(read_spec(path), want, start=len(kept))
-    with open(dst, 'w') as f:
-        f.write(json.dumps(kept + out, indent=1))
+    was = open(dst, encoding='utf-8').read() if os.path.exists(dst) else ''
+    from approved import there                                 # it plays them with this file, so not at the top
+    kept = [e for e in (there(dst) if was else []) if want is not None or e['status'] != 'proposed']
+    out = propose(read_spec(path), want, start=max([int(n) for e in kept if (n := str(e['id']).rpartition('-')[2]).isdecimal()], default=0))
+    had = {(k['about'], k['situation']['cmd']) for k in kept} if want is None else ()
+    out = [e for e in out if (e['about'], e['situation']['cmd']) not in had]
+    put({dst: json.dumps(kept + out, indent=1)}, unless=was and (dst, was))
     return dst, out
-
 @functools.lru_cache(maxsize=8)
 def _small(text, brings):
     """(spec, its checker over a few things of each kind, the things). Kept, because all the mistakes in one command are tried on the same
@@ -469,7 +474,7 @@ def goals_of(ch, cmd, base, ground, many):
                     continue
                 goals.append((f'edge of {r["id"]} at "{old}" #{pos}', [z3.Xor(c, cv)] + others(r)))
     for r, c, _ in [(None, None, None)] + [x for x in rej if x[0].get('tmpl')] if many else []:
-        sol = z3.Solver(); sol.set(timeout=5000); sol.add(base)     # as many reasons at once as can be: none may hide another
+        sol = Solver(5000, base)     # as many reasons at once as can be: none may hide another
         at_once = [ground(c)] if r else []
         for _, c2, _ in rej:
             if sol.check(at_once + [ground(c2)]) == z3.sat:
@@ -486,7 +491,7 @@ def case(base, facts, wishes, unsure):
     """a case of these facts in which as many of the wishes hold as can be, those in front first; None when there is no case.
     When the solver does not know, `unsure` gets a line"""
     def ask(more):
-        sol = z3.Solver(); sol.set(timeout=20000); sol.add(base + facts + more)
+        sol = Solver(20000, base + facts + more)
         got = sol.check()
         return sol.model() if got == z3.sat else None if got == z3.unsat else unsure.append(sol.reason_unknown())
     found = ask([c for w in wishes for c in w])                 # the usual case: all of them
@@ -522,9 +527,8 @@ def situations(text, only=None, first=None, rest=True, pick=None, unsure=None):
 
 
 def propose(text, want=None, only=None, start=0, first=None, rest=True):
-    """want: [(command, goal)] to make only those examples (goal: a part of its name, e.g. "accepted" or
-    "owner_only"), added to the examples already there; None makes every example and replaces the file.
-    only: names of commands, to make all examples of just these
+    """want: [(command, goal)] to make only those examples (goal: a part of its name, e.g. "accepted"), added to those already
+    there; None makes every example. only: names of commands, to make all examples of just these
     first: a function (checker, command) -> goals [(name, facts, wishes …)] to try before all others: a situation in which the facts
     hold, and as many of the wishes (lists of facts too) as can be; rest=False: to try alone"""
     named = lambda cmd, n: any(c == cmd and (n == k or n.startswith(k + ' ') or k != 'accepted' and k in n) for c, k in want)
@@ -540,61 +544,27 @@ def propose(text, want=None, only=None, start=0, first=None, rest=True):
 
 
 def check(path, text=None, approved_only=True, first_only=False):
-    """returns (n_checked, failures) for the examples next to path, checked against text (default: the file)"""
-    src = re.sub(r'\.fll$', '.examples.json', path)
-    exs = json.load(open(src))
-    text = link(text, path) if text is not None else read_spec(path)
-    fails, n = [], 0
-    for ex in exs:
-        if approved_only and ex['status'] != 'approved':
-            continue
-        n += 1
-        try:
-            got = outcome(concrete(text, ex['situation']), ex['situation'])
-        except (SpecError, z3.Z3Exception, KeyError, IndexError) as e:
-            fails.append((ex['id'], f'cannot be replayed: {e}'))
-            continue
-        exp = ex['expect']
-        if got.get('error'):
-            fails.append((ex['id'], got['error']))
-        elif got.get('undecided') and not exp.get('undecided'):       # an example that decides nothing checks nothing
-            fails.append((ex['id'], f'no longer says enough to decide {", ".join(got["undecided"][:4])}: make it again'))
-        elif exp['reasons'] != got['reasons'] and not got.get('undecided') and not exp.get('undecided'):
-            fails.append((ex['id'], f'expected {exp["reasons"] or "accepted"}, now {got["reasons"] or "accepted"}'))
-        elif 'after' in exp and 'after' in got and exp['after'] != got['after']:
-            now = got['after'].items() if isinstance(got['after'], dict) else []
-            had = {(T, fk) for T, recs in ex['situation']['state'].items() for fk in (recs[0] if recs else {})}
-            # a field the example predates says nothing in it
-            now = [(k, v) for k, v in now if (k.split('#')[0], k.split('.', 1)[1]) in had or k in exp['after']]
-            if not any(re.search(r'#\d+$', v) for v in exp['after'].values()):    # made before an example said to which thing a field points
-                now = [(k, v) for k, v in now if not re.search(r'#\d+$', v)]
-            diff = sorted(set(exp['after'].items()) ^ set(now))
-            if not diff:
-                continue
-            fails.append((ex['id'], f'after-state differs: {diff[:3]}'))
-        if first_only and fails:
-            break
-    return n, fails
+    """do the approved examples still hold? (approved.py)"""
+    from approved import check as it                          # it plays them with this file, so not at the top
+    return it(path, text, approved_only, first_only)
+
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3:
-        sys.exit(__doc__)
+    if len(sys.argv) < 3 or sys.argv[1] not in ('gen', 'check', 'approve'):
+        ends.usage(__doc__)
     mode, path = sys.argv[1], sys.argv[2]
     if mode == 'gen':
+        if grammar.check(read_spec(path)):
+            ends.stop(SpecError(f'{path} is not all written as FLL. `fll check {path}` says more'))
         want = [tuple(a.split(':', 1)) if ':' in a else (a, 'accepted') for a in sys.argv[3:]] or None
         dst, out = generate(path, want)
-        print(f'{len(out)} examples proposed -> {dst}')
-        for e in out:
-            print(f'  {e["id"]:22s} {e["about"]:45s} expect {e["expect"].get("reasons") or "accepted"}')
+        print('\n'.join([f'{len(out)} examples proposed -> {dst}'] + [f'  {e["id"]:22s} {e["about"]:45s} expect {e["expect"].get("reasons") or "accepted"}' for e in out]))
     elif mode == 'approve':          # a person reviewed them: mark all approved
         src = re.sub(r'\.fll$', '.examples.json', path)
-        exs = json.load(open(src))
-        for e in exs:
-            e['status'] = 'approved'
-        json.dump(exs, open(src, 'w'), indent=1)
+        from approved import there
+        exs = [{**e, 'status': 'approved'} for e in there(src)]
+        put({src: json.dumps(exs, indent=1)})
         print(f'{len(exs)} approved')
     else:
-        n, fails = check(path)
-        print(f'{n} approved examples checked, {len(fails)} fail')
-        for i, f in fails:
-            print(f'  ✗ {i}: {f}')
+        print('{} approved examples checked, {} fail'.format((got := check(path))[0], len(got[1])))
+        ends.done([f'  ✗ {i}: {f}' for i, f in got[1]])

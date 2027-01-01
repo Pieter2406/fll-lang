@@ -12,7 +12,8 @@ import hashlib, os, re, sys
 from html import escape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import changes, fllc, gaps, increments, story as st, unsaid
-from core import patience
+from core import ends, patience
+from core.whole import page as save
 from core.texts import low, says, sentence
 from fllc import SpecError
 from overlooked.wording import PLAIN
@@ -128,13 +129,22 @@ def decisions(old, new, say, g, asks):
 
 
 def questions(got, say, asks):
-    n = 0
-    for head, those in unsaid.parts(got):
+    n, heads = 0, unsaid.parts(got)
+    folded = heads[0][0] == unsaid.START
+    for i, (head, those) in enumerate(heads):
+        if folded and i == 1:
+            yield f'<details><summary>The other {sum(len(q) for _, q in heads[1:])} questions</summary>'
         if those:
             yield f'<h3>{escape(head)}</h3>'
         for q, of in those:
             n += 1
             yield asks.question(n, say(q), of)
+    if folded:
+        yield '</details>'
+    if got.get('on_purpose'):
+        yield '<h3>Decided before: it does not do this, on purpose</h3><p>Does the story change one of these? Then say so.</p>'
+    for x in got.get('on_purpose', []):
+        yield asks.case(f'{x["id"]}', f'Not, on purpose, {x["id"]}: {x["text"]}', f'<p>{escape(" ".join(x["text"].split()))}</p>')
     if got['sentences']:
         yield '<h3>Said in a sentence only</h3><p>No test holds the app to these. Is one of them a rule that must never be broken? Then say so.</p>'
     for x in got['sentences']:
@@ -170,12 +180,11 @@ def main(args):
         args = [a for a in args if a != '-o']
         text, id = page(args)
         out = out or f'{re.sub(r"[^A-Za-z0-9_-]", "-", id)}.html'
-        with open(out, 'w', encoding='utf-8') as f:
-            f.write(text)
+        save(out, text)
     except (OSError, UnicodeDecodeError, increments.IncError, SpecError) as e:
-        sys.exit(f'✗ {broken(e, args)}')
+        ends.stop(e, None if isinstance(e, (OSError, UnicodeDecodeError)) else broken(e, args))
     except (IndexError, ValueError):
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     print(f'{out} is there. Give it to who approves the story: it opens in any browser, and its last button gives back what that person said.')
 
 

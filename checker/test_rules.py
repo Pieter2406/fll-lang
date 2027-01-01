@@ -147,7 +147,7 @@ class Rules(unittest.TestCase):
         for args, says in ((('brief', self.root, 'Sho'), 'did you mean Shop?'), (('rule', self.root, 'Nope'), 'nothing is called'),
                            (('uses', self.root + '/shop.fll', 'B1'), 'no index'), ((), 'python3 checker/rules.py')):
             got = run(*args)
-            self.assertEqual(got.returncode, 1)
+            self.assertEqual(got.returncode, 2 if not args else 1)
             self.assertIn(says, got.stderr)
             self.assertNotIn('Traceback', got.stderr)
 
@@ -190,7 +190,7 @@ class Rules(unittest.TestCase):
         self.assertIn('was max_size: 5\n  now max_size: 6', got.stdout)
         for text, says in (('{}', 'is not made by'), ('no', 'no JSON')):
             got = run('behind', self.root, self.write('bad.json', text))
-            self.assertEqual(got.returncode, 1)
+            self.assertEqual(got.returncode, 2 if text == 'no' else 1)
             self.assertIn(says, got.stderr)
             self.assertNotIn('Traceback', got.stderr)
         self.assertIn('there is no context Nope', run('pin', self.root, 'Nope').stderr)

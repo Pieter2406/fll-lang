@@ -10,7 +10,7 @@ import re
 import answers, fllc
 from fllc import SpecError
 from english import RANKS, Page, fold, low, sentence
-from stories.files import versions
+from stories.files import not_right, versions
 
 
 def again(line, first):
@@ -108,6 +108,7 @@ def read(argv):
         except SpecError as e:
             said = [fold(f'This part of the story cannot be read: {e}', '- ')]
         out += [f'Story {id}, on {changes.b.spec.context}.' + needs(text), '']
+    out += [x for line in not_right(old, new, path, argv) for x in (fold(line, ''), '')]
     got = list(changes.lines())
     out += got or ['It changes nothing of what the spec says.', '']
     out += changes.b.chapter('Assumed, nobody was asked', said)

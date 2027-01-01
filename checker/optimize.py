@@ -26,12 +26,14 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc  # noqa: E402
+from core import ends
+from core.whole import page as save
+from core.effort import Solver
 z3 = fllc.z3
 
 
 def solver(t=10000):
-    s = z3.Solver(); s.set(timeout=t)
-    return s
+    return Solver(t)
 
 
 def others(e, x):
@@ -153,6 +155,8 @@ def main():
     jpath = None
     if '--json' in args:
         k = args.index('--json'); jpath = args[k + 1]; del args[k:k + 2]
+    if not args or any(a.startswith('-') for a in args):
+        ends.usage(__doc__)
     results, reasons = [], defaultdict(set)
     for path in args:
         res, spec = analyse(path)
@@ -182,7 +186,8 @@ def main():
         for r, cs in sorted(shared.items()):
             print(f'  · [O5] reason {r} in {", ".join(cs)}')
     if jpath:
-        json.dump({'files': results, 'O5': shared}, open(jpath, 'w'), indent=1, ensure_ascii=False)
+        save(jpath, json.dumps({'files': results, 'O5': shared}, indent=1, ensure_ascii=False))
+    sys.exit(1 if any(r['errors'] for r in results) else 0)
 
 
 if __name__ == '__main__':

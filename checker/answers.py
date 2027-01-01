@@ -22,6 +22,7 @@ Not seen: whether a statement says what the answer meant (gaps.py shows that in 
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, increments, story as st
+from core import ends
 from fllc import SpecError
 
 HEAD = re.compile(r'\s*#\s*Answers\s*$')
@@ -126,7 +127,7 @@ def answers(old, new, text, path=None):
 def main():
     args = [a for a in sys.argv[1:] if a != '--json']
     if not args or args[0].startswith('-'):
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     try:
         with open(args[-1], encoding='utf-8') as f:
             text = f.read()
@@ -136,7 +137,7 @@ def main():
             old, new, path, _ = st.versions(args)
         got = answers(old, new, text, path)
     except (OSError, UnicodeDecodeError, increments.IncError, SpecError) as e:
-        sys.exit(f'✗ {e}')
+        ends.stop(e)
     waits = [q for q in got['questions'] if q['state'] == 'open']
     chosen = [q for q in got['questions'] if q['state'] == 'assumed']
     if '--json' in sys.argv:

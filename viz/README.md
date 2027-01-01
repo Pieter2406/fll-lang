@@ -56,6 +56,29 @@ Inside a rule it shows the steps too: `unless M1` puts M1 under the rule it over
 there are to pass. The hierarchy is read from the text and proves nothing. A command that changes two things stands under one of them and is linked to
 the other; a rule in words that names no thing stands in the group "In words". What the explorer must do: [self/explorer.fll](../self/explorer.fll).
 
+## The board: plan and follow the stories of a product
+One page for a product owner and an analyst, in the way of Jira and Trello. They never have to read FLL: a story says in plain words what it changes.
+
+```sh
+fll board app.fll stories/*.fli -o board.html                                   # or python3 viz/storymap/board.py …
+fll board app.fll stories/*.fli --plan app.storymap.json -o board.html          # new stories, on the plan that was made on the page
+fll board app.storymap.json                                                     # what is approved and ready to build, in order
+```
+
+| View | Shows |
+|---|---|
+| Board | four lists: to approve, waiting for another story, ready to build, built. Drag a card or open it to approve |
+| Map | what people do with the product across the top, slices (what is released together) from top to bottom, and how far each slice is. Rows and columns are made and changed there. A story brings along what it needs |
+| Rules | what the product does today, with search; each rule names the story that brought or last changed it |
+
+- **Built** means: it stands in the spec. `app.history.json` says so (`fll increments` keeps it), or the story can be taken back from the spec. `--built ONE,TWO` names more.
+- **A clash** (two stories that change the same thing) is found by their words, not by a proof: `fll increments` proves whether two stories go together. A story that no longer fits
+  the spec says so and cannot be approved. When the text of an approved story changes, it asks for a new yes.
+- **The plan** stays in the browser until you export it. That file holds everything, so it opens again as it was, also on another computer. There is no server and no sign-in.
+- It switches no toggle in a running app, and it starts no build.
+
+Its tests: `python3 viz/test_storymap.py`.
+
 ## Limits
 - The state diagrams are read from rule text: a start value comes from a reject rule whose whole condition is
   `x.f is not a or b` (or `x.f is a or b`); other conditions on the field show as "and more conditions".

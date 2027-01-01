@@ -2,7 +2,7 @@
 """Every check of this repository in one command. It says which ones fail and ends with 1 if any does.
 
   python3 checker/check_all.py            everything (about 15 minutes on 4 cores)
-  python3 checker/check_all.py --fast     without the three slow ones (second reading, cross-check, tree tests)
+  python3 checker/check_all.py --fast     without the two slow ones (cross-check, tree tests), and it names them
 
 What it runs: the checker on every spec, compared with its stored report (the list after "relies on" may differ between
 runs); the approved examples of every spec that has them; every test file in checker/, quint/ and patterns/; the seeded bugs.
@@ -11,8 +11,10 @@ import glob, os, re, shutil, subprocess, sys, time
 from multiprocessing.pool import ThreadPool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from core import ends                                          # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, '..'))
-SLOW = ('test_reference.py', 'test_cross.py', 'test_tree.py')
+SLOW = ('test_cross.py', 'test_tree.py')
 
 
 def norm(text):
@@ -40,7 +42,17 @@ def run(cmd, cwd):
     return ' '.join(os.path.basename(c) for c in cmd[1:]), bad, out[-1][:100], time.time() - t0, out[-12:]
 
 
+def left_out(fast):
+    """the line that says what was not run: nobody may think that all was looked at"""
+    return f'left out, for they are slow: {", ".join(SLOW)}. Run check_all.py without --fast for those' if fast else None
+
+
 if __name__ == '__main__':
+    if {'-h', '--help'} & set(sys.argv[1:]):
+        print(__doc__)
+        sys.exit(0)
+    if set(sys.argv[1:]) - {'--fast'}:
+        ends.usage(__doc__)
     fast, failed = '--fast' in sys.argv, []
     specs = [f for f in sorted(glob.glob(os.path.join(ROOT, '**', '*.fll'), recursive=True))
              if os.path.exists(f[:-4] + '.report.txt')]
@@ -58,6 +70,7 @@ if __name__ == '__main__':
     if shutil.which('node'):
         jobs += [([sys.executable, os.path.join(ROOT, 'viz', 'test_parse.py')], ROOT)]
         jobs += [([sys.executable, os.path.join(ROOT, 'viz', 'test_explorer.py')], ROOT)]
+        jobs += [([sys.executable, os.path.join(ROOT, 'viz', 'test_storymap.py')], ROOT)]
     else:
         print('skipped: the viewer\'s reader against the checker\'s (node is not installed here)')
     with ThreadPool(4) as pool:
@@ -73,5 +86,7 @@ if __name__ == '__main__':
             print(f'{"FAILED" if bad else "ok    "}  {name:44} {secs:5.0f} s  {last}')
             if bad:
                 failed.append(name); print('\n'.join('    ' + l[:200] for l in tail))
+    if fast:
+        print('\n' + left_out(fast))
     print('\nALL GOOD' if not failed else f'\n{len(failed)} FAILED: ' + ', '.join(failed))
     sys.exit(1 if failed else 0)

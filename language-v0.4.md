@@ -121,6 +121,7 @@ the one above (under a command, the first deeper line starts a rule and lines de
 `else` and `as` end a part of a rule only outside brackets and quotes. `#` starts a comment, except inside a text between quotes. A definition may wrap onto more lines and must end
 with a full stop; its fields follow. In an axiom, the last `about` is followed by names of terms or settings (`about Booking, wip`);
 followed by plain lowercase words without commas, it is just part of the sentence.
+An axiom that begins with `Not:` says what the product does not do, on purpose (`N1 business Not: a Hold never ends by itself. about Hold`).
 
 ## 3. All the keywords
 | Group | Words |
@@ -143,7 +144,7 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
 - The rules of a command have no order; a command is rejected with **all** reasons that apply (every `requires` that
   does not hold, every `refuses` that does), else every `then` whose `when` holds applies. Fields not mentioned keep
   their value (frame rule). `unless R`: not where R applies; R must be on the same command with the same or a higher
-  rank. `new` and `known` in the inputs are rank mandatory.
+  rank. `new` and `known` in the inputs are rank mandatory, and so is `by Clerk`: any guarantee may lean on who may do it.
 - **`new` and `known` are templates**, written in [kernel/templates.fll](kernel/templates.fll): one parameterised
   reject rule per line (`Unique(Thing) on command: mandatory rejects duplicate_{thing} when id is known`; that file
   words it as `rejects … when`). `new Stay id` is `Unique(Stay)`; `known dock` is `Exists(Dock)` when the input is called after its
@@ -250,6 +251,7 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
 | L6 | (note) a meaning that did not come along, and why |
 | G4, G5 | a new thing gets every field; every status value can be reached |
 | G6 | a tree field is optional, of its own term, and the only one of that term |
+| G9 | (note) a guarantee that is not proved, and the one more invariant with which it is |
 | Q2 | a query has the form `name(inputs) gives <result>`; where the result is written `every <Thing> x with <condition>`, the condition is read like a rule's (words and types). Other results are plain words: for the builder and the judge |
 | G8, W1 | who gives a command is a person, and `is a Person` says so |
 | S8 | (note) the inputs that may be left out only because a field of that name is optional |
@@ -268,7 +270,7 @@ broken by book: counterexample with id=Booking 1, room=Room 1, slot=[30, 45), �
 slot [29, 47), …, status active), Room 1 (capacity 1); then: new Booking 1 (room Room 1, …, slot [30, 45), …);
 it no longer holds for Booking 1 and Booking 2`. A person has one name (`Person 1`), also where it is an Employee
 (`Person 1 as Employee`); an input that names a thing that is not there shows as `no Team 1`. The case is a state in
-which every invariant holds; the checker does not say how to get there.
+which every invariant holds, and it may be one that never comes about. `fll check` also looks for the steps that lead there.
 
 The checker itself is tested in four ways: seeded bugs it must catch (`mutations.py`), a second reading of the language
 that must agree with its formulas on every example (`reference.py`), damaged specs that must never crash it

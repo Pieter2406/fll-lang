@@ -86,6 +86,11 @@ class Slice(unittest.TestCase):
             self.assertIn(old, small)
             self.assertTrue(cut.proved(SHOP, small.replace(old, new), ['put'])['put'], old)
 
+    def test_a_meaning_with_a_term_of_more_words_in_its_name_stays(self):
+        """`slot is within Opening hours`: the checker writes the term as one word, the file as two"""
+        f = os.path.join(ROOT, 'examples', 'room-booking.fll')
+        self.assertEqual(one((f, 'book'))[2], [])
+
     def test_unknown_command(self):
         with self.assertRaises(rules.Ask):
             cut.part(SHOP, ['fly'])

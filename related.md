@@ -6,6 +6,8 @@ Others work on the same question: how do you tell an AI what to build, so exactl
 **How far to trust this page.** It rests on abstracts, project pages and articles as a search engine shows them; the full papers were not read and none of the
 tools was run. Numbers are those of their makers. Is something wrong about your project? Open an issue.
 
+The frameworks that teams use to build from text specs (Spec Kit, OpenSpec, BMAD, Kiro) have [a page of their own](frameworks.md).
+
 ## In short
 
 - Everybody finds the same bottleneck: not the code, not the proof, but **whether the spec says what people meant**.

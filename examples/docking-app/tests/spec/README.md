@@ -8,6 +8,7 @@ These files stop a release that breaks a rule of the spec. [FLL](https://github.
 | `kept.json.gz` | the tests, made from the spec |
 | `rules.json` | every rule, and whether a test would notice it broken |
 | `known.json` | what may be otherwise than the spec or without proof, each with why. A person writes these reasons |
+| `bugs/` | the case of each bug that was mended, one file each, made by `fll bug app.fll bug.json -o bugs/one.json`. The check plays them too |
 | `gate.py`, `play.py` | the check. They need Python and nothing else |
 
 Before every release: `python3 gate.py -- <the command that starts the adapter>`. It ends with 1 when the release must stop.

@@ -3,6 +3,7 @@ import itertools
 import z3
 import reader
 from reader import SpecError
+from core.effort import Solver
 from core.expr import Expr
 from core.texts import can_be_read
 from core.effects import Effects
@@ -180,7 +181,7 @@ class Facts(Effects):
     def sat_small(self, facts):
         """a possible case is easier to find in a world of 2, 3 or 4 things of each kind; one found there is a real case"""
         for n in (2, 3, 4):
-            sol = z3.Solver(); sol.set(timeout=5000); sol.add(facts)
+            sol = Solver(5000, facts)
             for name, S in self.w.sorts.items():
                 x = z3.Const(f'small_{name}', S)
                 sol.add(z3.ForAll([x], z3.Or(*[x == z3.Const(f'small_{name}_{i}', S) for i in range(n)])))
@@ -194,7 +195,7 @@ class Facts(Effects):
         self.undecided counts the worlds in which the solver could not tell."""
         w = self.w
         for n in sizes:
-            sol = z3.Solver(); sol.set(timeout=limit); sol.add(facts)
+            sol = Solver(limit, facts)
             small = {}
             for name, S in w.sorts.items():
                 x = z3.Const(f'small_{name}', S)

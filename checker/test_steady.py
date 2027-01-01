@@ -28,7 +28,61 @@ print(seen.hexdigest())
 """
 
 
+BOUNDED = """
+import sys
+sys.path[:0] = [sys.argv[1], sys.argv[1] + '/../apptest']
+import z3
+check, put, loose = z3.Solver.check, z3.Solver.set, set()
+def set_(self, *a, **k):
+    self.work = getattr(self, 'work', None) or (a[1] if a[:1] == ('rlimit',) else k.get('rlimit'))
+    self.clock = k.get('timeout', getattr(self, 'clock', None))
+    return put(self, *a, **k)
+def checked(self, *a):
+    work, clock = getattr(self, 'work', None), getattr(self, 'clock', None)
+    if not work or not clock or clock < 30000:              # the work is not counted, or the clock could come first
+        f = sys._getframe(1)
+        loose.add(f'{f.f_code.co_filename.rsplit("/", 1)[1]}:{f.f_lineno} work {work}, clock {clock}')
+    return check(self, *a)
+z3.Solver.set, z3.Solver.check = set_, checked
+import examples, fllc, gaps, optimize, same, story, unsaid, fuller, shown
+from core import patience
+import core.proofs, core.patience
+for m in list(sys.modules.values()):
+    if hasattr(m, 'spread'):
+        m.spread = lambda what, play, jobs, *a, **k: [play(j) for j in jobs]
+path, one = sys.argv[2:]
+s, ck = fllc.check_text(fllc.read_spec(path), path=path, keep=True, lacking=True)
+optimize.analyse(path)
+old, new, path, _ = story.versions([path, one])
+story.story(old, new, path)
+gaps.Gaps(old, new, path).cases()
+unsaid.unsaid(old, new, path)
+same.compare(old, new, path)
+examples.propose(old)
+print(*sorted(loose), sep='\\n')
+"""
+
+SLOW = """
+import sys
+sys.path.insert(0, sys.argv[1]); sys.argv = ['plainly.py', sys.argv[2]]
+import plainly
+from core import effort
+effort.CLOCK = 0.0001                                        # a computer on which the clock always comes first
+sys.exit(plainly.main(sys.argv[1:]))
+"""
+
+
 class Steady(unittest.TestCase):
+    def test_it_gives_up_by_work_and_not_by_the_clock(self):
+        """every question to the solver has an end that is the same on every computer, and a clock far behind it (F25)"""
+        r = subprocess.run([sys.executable, '-c', BOUNDED, HERE, os.path.join(EXAMPLES, 'docking.fll'), os.path.join(EXAMPLES, 'docking.DOCK-7.fli')], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, ''), r.stderr[-800:])
+
+    def test_a_computer_that_is_too_slow(self):
+        r = subprocess.run([sys.executable, '-c', SLOW, HERE, os.path.join(EXAMPLES, 'docking.fll')], capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout[:1]), (0, '?'), r.stdout + r.stderr)
+        self.assertRegex(' '.join(r.stdout.split()), r'this computer was too slow to answer \d+ of the questions')
+
     def asked(self, *files):
         """what two runs ask and answer: Python orders a set otherwise in each"""
         runs = [subprocess.Popen([sys.executable, '-c', ASKED, HERE, *files], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,

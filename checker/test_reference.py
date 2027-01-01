@@ -47,7 +47,7 @@ def same_after(ch, P, post):
                     z = z3.BoolVal(val) if isinstance(val, bool) else z3.IntVal(val)
                 if fk.rstrip('?') != fk or rec.get(fk + '?', True):      # an empty field's old value says nothing
                     facts.append(fn(mine[i]) == z)
-    base = ch.base() + pins + d['sides'] + [z3.Not(c) for _, c, _ in d['rejects']] + [c for _, c in d['eff']]
+    base = ch.base('texts' in P) + pins + d['sides'] + [z3.Not(c) for _, c, _ in d['rejects']] + [c for _, c in d['eff']]
     ground = examples.grounder(els)
     return examples.entails([b if examples.closed(b) else ground(b) for b in base], z3.And(*facts))
 

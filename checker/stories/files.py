@@ -51,10 +51,33 @@ def versions(args):
 def broken(errors, args):
     """what to tell of a story after which the spec is wrong: what, in short, and how to see it in plain words"""
     said = str(errors)
+    was = re.match(r'the old version has (\d+ errors?), so nothing can be proved about it: (?:\[\w+\] )?(.*?)(?:; the new version has \d+ error.*)?$', said, re.S)
+    if was:                                                    # then the story is not the first thing to look at
+        first = 'the first is: ' if not was[1].startswith('1 ') else ''
+        return f'Without this story the spec has {was[1]} already: {first}{cut(was[2])}\nPut that right first. To see it in plain words: fll check {args[args.index("--from") + 1] if "--from" in args else args[0]}'
     got = re.match(r'the new version has (\d+ errors?), so nothing can be proved about it: (?:\[\w+\] )?(.*)', said, re.S)
     if not got:
         return said
     after = args[args.index('--from') + 2] if '--from' in args else 'next.fll'
     make = '' if '--from' in args else f'fll increments apply {" ".join(args)} -o next.fll && '
     first = 'the first is: ' if not got[1].startswith('1 ') else ''
-    return f'With this story the spec has {got[1]}: {first}{re.split(r": counterexample|; before:", got[2])[0]}\nTo see it in plain words, with a case: {make}fll check {after}'
+    return f'With this story the spec has {got[1]}: {first}{cut(got[2])}\nTo see it in plain words, with a case: {make}fll check {after}'
+
+
+def cut(said):
+    """a finding without its case"""
+    return re.split(r': counterexample|; before:', said)[0]
+
+
+def mistakes(text, path):
+    """what the quick checks find wrong in a spec, no proof is run: [what is said of it]"""
+    return [said for level, _, said in fllc.check_text(text, light=True, path=path).findings if level == 'error']
+
+
+def not_right(old, new, path, args):
+    """[the line that says that the spec is wrong before this story, or with it]: what is told of such a story may not be what it does"""
+    for text, which in ((old, 'the old'), (new, 'the new')):
+        if wrong := mistakes(text, path):
+            said = f'{which} version has {len(wrong)} error{"s" * (len(wrong) > 1)}, so nothing can be proved about it: {wrong[0]}'
+            return ['**Not right yet.** ' + '. '.join(broken(said, args).split('\n')) + '.']
+    return []

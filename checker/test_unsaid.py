@@ -5,6 +5,7 @@ import json, os, re, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fllc, unsaid
+from overlooked import first
 
 OLD = """context Test.Shelf
 uses Kernel.Person
@@ -107,54 +108,58 @@ def BACK(what):
 
 PRINTED = f"""What has the story no place for? Say of each what the product does.
 
-Asked of more than one action. Say it for each of them.
-  1. {SENT}
-     tick, retitle, pad, grow and plan
-  2. {KEPT}
-     tick, retitle, pad, grow and plan
-  3. {LOOKS('note (only that it is there), settings (people) and who does it')}
+Start with these five. On earlier stories such questions most often told something that was missing.
+  1. {TYPED('title is')}
+     retitle
+  2. {LOOKS('note (only that it is there), settings (people) and who does it')}
      tick and plan
-  4. {LOOKS('note (pages), settings (people) and who does it')}
+  3. {BACK('changes note (done)')}
+     tick
+  4. Is there an action in this change that none of these stands for?
+  5. The story takes burn away. Is that gone from the product too?
+
+And then the other 25.
+
+Asked of more than one action. Say it for each of them.
+  6. {SENT}
+     tick, retitle, pad, grow and plan
+  7. {KEPT}
+     tick, retitle, pad, grow and plan
+  8. {LOOKS('note (pages), settings (people) and who does it')}
      pad and grow
-  5. {BACK('changes note (pages)')}
+  9. {BACK('changes note (pages)')}
      pad and grow
 
 Tick
-  6. {TAKES_ONE('note')}
-  7. {BACK('changes note (done)')}
+ 10. {TAKES_ONE('note')}
 
 Retitle
-  8. {LOOKS('note (only that it is there), settings (keepers) and who does it')}
-  9. {TYPED('title is')}
- 10. {TAKES('note and title')}
- 11. {BACK('changes note (title)')}
+ 11. {LOOKS('note (only that it is there), settings (keepers) and who does it')}
+ 12. {TAKES('note and title')}
+ 13. {BACK('changes note (title)')}
 
 Pad
- 12. extra is a percentage. What happens with a number below 0, or one that is not whole?
- 13. {TAKES('note and extra')}
+ 14. extra is a percentage. What happens with a number below 0, or one that is not whole?
+ 15. {TAKES('note and extra')}
 
 Grow
- 14. then more and first are each a count. What happens with a number below 0, or one that is not whole?
- 15. {TAKES('note, then more and first')}
+ 16. then more and first are each a count. What happens with a number below 0, or one that is not whole?
+ 17. {TAKES('note, then more and first')}
 
 Plan
- 16. due and on are each a date. What happens with what is no date (a word, 31 February)?
- 17. at is a moment. What happens with what is no moment (a word, a day without a time)?
- 18. free is a period. What happens with what is no period (a start without an end)?
- 19. cost is an amount. What happens with what is no amount (a word, a third decimal)?
- 20. shift is a whole number. What happens with a number that is not whole?
- 21. share is a percentage. What happens with a number below 0, or one that is not whole?
- 22. kind is one of plain or urgent. What happens with a word that is none of these?
- 23. other is one of plain, odd or none. What happens with a word that is none of these?
- 24. extra is a count. What happens with a number below 0, or one that is not whole?
- 25. mood is one of calm or wild. What happens with a word that is none of these?
- 26. {TYPED('why is')}
- 27. {TAKES('note, due, on, at, free, cost, shift, share, kind, other, sure, why, extra and mood')}
- 28. {BACK('changes note (due)')}
-
-The story
- 29. The story takes burn away. Is that gone from the product too?
- 30. Is there an action in this change that none of these stands for?
+ 18. due and on are each a date. What happens with what is no date (a word, 31 February)?
+ 19. at is a moment. What happens with what is no moment (a word, a day without a time)?
+ 20. free is a period. What happens with what is no period (a start without an end)?
+ 21. cost is an amount. What happens with what is no amount (a word, a third decimal)?
+ 22. shift is a whole number. What happens with a number that is not whole?
+ 23. share is a percentage. What happens with a number below 0, or one that is not whole?
+ 24. kind is one of plain or urgent. What happens with a word that is none of these?
+ 25. other is one of plain, odd or none. What happens with a word that is none of these?
+ 26. extra is a count. What happens with a number below 0, or one that is not whole?
+ 27. mood is one of calm or wild. What happens with a word that is none of these?
+ 28. {TYPED('why is')}
+ 29. {TAKES('note, due, on, at, free, cost, shift, share, kind, other, sure, why, extra and mood')}
+ 30. {BACK('changes note (due)')}
 
 Said in a sentence only (3). No case plays a sentence and no test holds a build to it: what the product refuses, changes
 or keeps in an order is better said in a rule.
@@ -197,7 +202,7 @@ class Unsaid(unittest.TestCase):
         """the story changes a field and no line of the command: the input is of another kind all the same"""
         got = unsaid.unsaid(OLD, OLD.replace('pages count', 'pages number'))
         self.assertEqual([c['command'] for c in got['commands']], ['add_note(id, title, pages, kind)'])           # not pad: its extra is its own
-        self.assertEqual(got['commands'][0]['questions'][3], {'about': ['pages'], 'text': 'pages is a whole number. What happens with a number that is not whole?'})
+        self.assertEqual(got['commands'][0]['questions'][3], {'sort': 'out', 'about': ['pages'], 'text': 'pages is a whole number. What happens with a number that is not whole?'})
         got = unsaid.unsaid(OLD, OLD.replace('kind plain | urgent,', 'kind plain | urgent | late,'))
         self.assertEqual([c['command'] for c in got['commands']], ['add_note(id, title, pages, kind)'])
         self.assertIn('kind is one of plain, urgent or late.', got['commands'][0]['questions'][4]['text'])
@@ -207,7 +212,7 @@ class Unsaid(unittest.TestCase):
 
     def test_every_command_is_asked_what_more_is_sent_and_what_more_it_keeps(self):
         for c in self.got['commands']:
-            self.assertEqual([q for q in c['questions'][:2]], [{'about': [], 'text': SENT}, {'about': [], 'text': KEPT}], c['command'])
+            self.assertEqual([q for q in c['questions'][:2]], [{'sort': 'sent', 'about': [], 'text': SENT}, {'sort': 'kept', 'about': [], 'text': KEPT}], c['command'])
             self.assertEqual((c['questions'][2]['about'], c['questions'][2]['text'][:28]), ([], 'In the story its rules read '), c['command'])
         self.assertEqual(len(self.of['tick']['questions']), 5)             # a thing that is there leaves nothing out
         self.assertEqual(len(self.of['retitle']['questions']), 6)          # nor does a text: that one is asked how it is read
@@ -233,7 +238,7 @@ commands
 """, 1)
         self.assertEqual(asked(extra), ['open_again', 'copy', 'tick', 'retitle', 'pad', 'grow', 'plan'])      # look_at changes nothing
         got = unsaid.unsaid(OLD, extra)['commands'][2]
-        self.assertEqual((got['command'], got['questions'][-1]), ('copy(note)', {'about': [], 'text': BACK('makes a Note and changes Note (pages)')}))
+        self.assertEqual((got['command'], got['questions'][-1]), ('copy(note)', {'sort': 'back', 'about': [], 'text': BACK('makes a Note and changes Note (pages)')}))
         said = extra.replace('    then note.done becomes no  [N90]', '    then note.done becomes no  [N90]\n    undone by tick(note)  [N93]')
         self.assertEqual(asked(said), ['copy', 'tick', 'retitle', 'pad', 'grow', 'plan'])      # tick, which takes another one back, too: it is done by itself as well
         half = said.replace('undone by tick(note)', 'undone when note.pages > 3, by tick(note)')
@@ -337,20 +342,45 @@ commands
             self.assertEqual((r.returncode, r.stdout, r.stderr[:54]), (1, '', '✗ the spec has 1 error after the story, put that right'))
             for wrong in ((), ('--from', os.path.join(d, 'old.fll')), (os.path.join(d, 'old.fll'),)):               # how to call it
                 r = self.run_it(*wrong)
-                self.assertEqual((r.returncode, r.stdout), (1, ''), wrong)
+                self.assertEqual((r.returncode, r.stdout), (2, ''), wrong)
                 self.assertIn('python3 checker/unsaid.py spec.fll [earlier.fli …] story.fli', r.stderr)
             gone = self.run_it('no-such.fll', 'no-such.fli')
-            self.assertEqual((gone.returncode, gone.stdout, gone.stderr[:1]), (1, '', '✗'))
+            self.assertEqual((gone.returncode, gone.stdout, gone.stderr[:1]), (2, '', '✗'))
             with open(os.path.join(d, 'bytes.fll'), 'wb') as f:
                 f.write(b'\xff\xfe no text')
             r = run('bytes')
-            self.assertEqual((r.returncode, r.stdout, r.stderr[:1], 'Traceback' in r.stderr), (1, '', '✗', False))
+            self.assertEqual((r.returncode, r.stdout, r.stderr[:1], 'Traceback' in r.stderr), (2, '', '✗', False))
+
+    def test_the_five_that_come_first(self):
+        """one of a sort in turn, in the order of the counts; every question once, also in a story of two actions with the same questions"""
+        sort = {'a': 'again', 'b': 'yes', 'c': 'yes', 'd': 'typed', 'e': 'looks'}
+        self.assertEqual(first.in_turn(list('abcde'), sort.get), list('dbeac'))
+        self.assertEqual(first.in_turn([], sort.get), [])
+        asked = [(q['sort'], q['text']) for of in ([q for c in self.got['commands'] for q in c['questions']], self.got['words'], self.got['states']) for q in of]
+        self.assertLessEqual({s for s, _ in asked}, set(first.ORDER))
+        heads = unsaid.parts(self.got)
+        told = [q for _, those in heads for q, _ in those]
+        self.assertEqual((len(heads[0][1]), len(told), set(told)), (5, 30, {q for _, q in asked} | set(self.got['story'])))
+        few = unsaid.unsaid(OLD, OLD.replace('retitle(known note, title) by Member', 'retitle(known note, title) by Keeper'))
+        self.assertNotIn(unsaid.START, [head for head, _ in unsaid.parts(few)])             # a few questions: as they stand in the story
+        few['commands'][0]['questions'] = [{'sort': 'out', 'about': [], 'text': str(n)} for n in range(first.FEW - 1)]       # and one of the whole story
+        self.assertNotEqual(unsaid.parts(few)[0][0], unsaid.START)
+        few['commands'][0]['questions'].append({'sort': 'out', 'about': [], 'text': 'one more'})
+        self.assertEqual(unsaid.parts(few)[0], (unsaid.START, [(unsaid.ACTION, []), *((str(n), ['retitle']) for n in range(4))]))
+
+    @unittest.skipUnless(os.path.exists(os.path.join(HERE, '..', 'loop', 'analyst', 'worth.py')), 'the answers are not in this copy')
+    def test_the_counts_that_the_order_rests_on(self):
+        out = subprocess.run([sys.executable, os.path.join(HERE, '..', 'loop', 'analyst', 'worth.py')], capture_output=True, text=True)
+        self.assertEqual((out.returncode, out.stderr), (0, ''))
+        self.assertIn('two unseen stories: 19 of 20 told something, in the order of the story 14', out.stdout)
+        share = [int(m[1]) / int(m[2]) for m in re.finditer(r'(?m)^\w+ +(\d+) of (\d+) ', out.stdout)]          # on the first four stories
+        self.assertEqual((len(share), share[:-1]), (12, sorted(share[:-1], reverse=True)))                       # `again` was counted afterwards
 
     def test_on_the_examples(self):
         ex = lambda *names: [os.path.join(HERE, '..', 'examples', n) for n in names]
         r = self.run_it(*ex('docking.fll', 'docking.DOCK-7.fli'))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual([l for l in r.stdout.splitlines() if l and l[0] != ' '], [PRINTED.splitlines()[0], PRINTED.splitlines()[2], 'Land', 'Move', 'The story', 'An answer goes into the story: as a rule, a field or a word, and as a line under `# Answers`. Then see its cases again:'])
+        self.assertEqual([l for l in r.stdout.splitlines() if l and l[0] != ' '], [PRINTED.splitlines()[0], 'Asked of more than one action. Say it for each of them.', 'Land', 'Move', 'The story', 'An answer goes into the story: as a rule, a field or a word, and as a line under `# Answers`. Then see its cases again:'])
         said, folded = ' '.join(r.stdout.split()), lambda text: ' '.join(text.split())
         self.assertIn(folded(f'  1. {SENT}\n     land and move\n  2. {KEPT}\n     land and move\n\nLand'), said)
         self.assertIn(folded(f'  3. {LOOKS("dock (length), ship (length, cargo), stay (dock, slot, status) and settings (open from)")}\n'
@@ -639,8 +669,8 @@ commands
         got = unsaid.unsaid(without, LOOK)
         self.assertEqual([c['command'] for c in got['commands']], ['stamp(note)', 'write(word)'])
         self.assertEqual([c['questions'][2] for c in got['commands']], [
-            {'about': [], 'text': 'In the story its rules read Note (none of its fields). ' + ELSE},
-            {'about': [], 'text': 'In the story its rules read nothing but what is sent. Does the product look at anything else to decide what happens: a '
+            {'sort': 'looks', 'about': [], 'text': 'In the story its rules read Note (none of its fields). ' + ELSE},
+            {'sort': 'looks', 'about': [], 'text': 'In the story its rules read nothing but what is sent. Does the product look at anything else to decide what happens: a '
                                   'thing that is stored, a state it is in, the time, who does it?'}])
         got = unsaid.unsaid(LOOK.replace('refuses dusty(shelf) or worn(shelf) as bad', 'refuses dusty(shelf) as bad'), LOOK)
         self.assertEqual(got['commands'][0]['questions'][2]['text'], 'In the story its rules read Shelf (none of its fields), Note (pages), words the '
@@ -651,7 +681,7 @@ commands
         else now, and it is asked that one question. With a meaning that reads the same, nothing is asked (gaps.py shows the cases)"""
         roomy = 's is roomy means s.open and not worn(s)'
         got = unsaid.unsaid(LOOK.replace(roomy, 's is roomy means s.open'), LOOK)
-        self.assertEqual(got['commands'], [{'command': 'put(id, shelf, title, pages)', 'questions': [{'about': [], 'text':
+        self.assertEqual(got['commands'], [{'command': 'put(id, shelf, title, pages)', 'questions': [{'sort': 'looks', 'about': [], 'text':
             'In the story its rules read Shelf (open), Note (shelf, done), words the story leaves open (worn), settings (most, people) and who '
             'does it. ' + ELSE}]}])
         self.assertEqual(got['story'], [unsaid.ACTION])
@@ -682,27 +712,27 @@ class Takes(unittest.TestCase):
 
     def test_a_text_as_it_is_typed(self):
         titled = lambda how: OLD.replace('retitle(known note, title) by Member', f'retitle(known note, title{how}) by Keeper')
-        self.assertEqual(self.of(titled('')), [{'about': ['title'], 'text': TYPED('title is')}, {'about': ['note', 'title'], 'text': TAKES('note and title')}])
+        self.assertEqual(self.of(titled('')), [{'sort': 'typed', 'about': ['title'], 'text': TYPED('title is')}, {'sort': 'takes', 'about': ['note', 'title'], 'text': TAKES('note and title')}])
         for how in (' trimmed', ' cut at 80', ' trimmed cut at 80', ' text trimmed', ' optional text cut at 3'):       # the story says what is done to it
-            self.assertEqual(self.of(titled(how)), [{'about': ['note', 'title'], 'text': TAKES('note and title')}], how)
-        self.assertEqual(self.of(titled(' optional text'))[0], {'about': ['title'], 'text': TYPED('title is')})      # one that may be left out too
+            self.assertEqual(self.of(titled(how)), [{'sort': 'takes', 'about': ['note', 'title'], 'text': TAKES('note and title')}], how)
+        self.assertEqual(self.of(titled(' optional text'))[0], {'sort': 'typed', 'about': ['title'], 'text': TYPED('title is')})      # one that may be left out too
         two = titled(', why text, sure yes/no, short text trimmed').replace('[N5]', '[N5]\n    refuses why is empty or short is empty or sure as odd [N50]')
-        self.assertEqual(self.of(two)[0], {'about': ['title', 'why'], 'text': TYPED('title and why are each')})       # not the one that is trimmed
+        self.assertEqual(self.of(two)[0], {'sort': 'typed', 'about': ['title', 'why'], 'text': TYPED('title and why are each')})       # not the one that is trimmed
 
     def test_a_story_that_only_says_what_is_done_to_a_text(self):
         """the command reads another text than before, so it is one that the story writes: it gets its questions, and its tests anew"""
         trimmed = OLD.replace('retitle(known note, title) by Member', 'retitle(known note, title trimmed) by Member')
-        self.assertEqual(self.of(trimmed), [{'about': ['note', 'title'], 'text': TAKES('note and title')}])
-        self.assertEqual(self.of(trimmed.replace('title trimmed', 'title trimmed cut at 80'), trimmed), [{'about': ['note', 'title'], 'text': TAKES('note and title')}])
+        self.assertEqual(self.of(trimmed), [{'sort': 'takes', 'about': ['note', 'title'], 'text': TAKES('note and title')}])
+        self.assertEqual(self.of(trimmed.replace('title trimmed', 'title trimmed cut at 80'), trimmed), [{'sort': 'takes', 'about': ['note', 'title'], 'text': TAKES('note and title')}])
         self.assertEqual(self.of(trimmed.replace('title trimmed', 'title cut at 80'), trimmed.replace('title trimmed', 'title cut at 81')),
-                         [{'about': ['note', 'title'], 'text': TAKES('note and title')}])
+                         [{'sort': 'takes', 'about': ['note', 'title'], 'text': TAKES('note and title')}])
         self.assertIsNone(self.of(trimmed, trimmed.replace('title trimmed', 'title  trimmed')))                      # only its spacing
-        self.assertEqual(self.of(OLD, trimmed)[0], {'about': ['title'], 'text': TYPED('title is')})                  # and taken away again
+        self.assertEqual(self.of(OLD, trimmed)[0], {'sort': 'typed', 'about': ['title'], 'text': TYPED('title is')})                  # and taken away again
 
     def test_is_each_input_sent(self):
-        self.assertEqual(self.of(NEW, cmd='tick'), [{'about': ['note'], 'text': TAKES_ONE('note')}])
+        self.assertEqual(self.of(NEW, cmd='tick'), [{'sort': 'takes', 'about': ['note'], 'text': TAKES_ONE('note')}])
         made = OLD.replace('add_note(new Note id, title, pages, kind) by Member', 'add_note(new Note id, title, pages, kind) by Keeper')
-        self.assertEqual(self.of(made, cmd='add_note')[-1], {'about': ['title', 'pages', 'kind'], 'text': TAKES('title, pages and kind')})   # not the id of what it makes
+        self.assertEqual(self.of(made, cmd='add_note')[-1], {'sort': 'takes', 'about': ['title', 'pages', 'kind'], 'text': TAKES('title, pages and kind')})   # not the id of what it makes
         bare = OLD.replace('axioms\n', '  blank(new Card id)\n    then create Card id with title = ""  [N60]\n\n  wipe()\n    then for every Note n: n.done becomes no  [N61]\n\naxioms\n')
         self.assertEqual((self.of(bare, cmd='blank'), self.of(bare, cmd='wipe')), ([], []))                          # it takes nothing but that id, or nothing
         named = OLD.replace('retitle(known note, title) by Member', 'retitle(known note, title, id count) by Keeper')
@@ -1009,7 +1039,7 @@ class Again(unittest.TestCase):
         self.assertEqual([c['command'] for c in got['commands']], ['fix(booking)'])
         self.assertEqual([q['text'][:28] for q in got['commands'][0]['questions']],
                          [SENT[:28], KEPT[:28], 'In the story its rules read ', 'It changes a Booking. book, ', 'The story lets it take booki', 'It changes Booking (status).'])
-        self.assertEqual(got['commands'][0]['questions'][3], {'about': [], 'text': self.again('fix')})
+        self.assertEqual(got['commands'][0]['questions'][3], {'sort': 'again', 'about': [], 'text': self.again('fix')})
         got = unsaid.unsaid(self.without('look'), ROOMS)                                   # nothing it changes: this question is not asked
         self.assertEqual([[q['text'][:12] for q in c['questions']] for c in got['commands']], [[SENT[:12], KEPT[:12], 'In the story', 'The story le']])
         got = unsaid.unsaid(self.without('book'), ROOMS)                                   # a maker: only the kinds of its inputs

@@ -119,13 +119,49 @@ class Reads(unittest.TestCase):
     def test_no_change_and_mistakes(self):
         a = self.file('a.fll', START)
         self.assertIn('It changes nothing of what the spec says', self.read('--from', a, a)[1])
-        code, out, _ = self.read(a, self.file('S.fli', 'increment S-1 for story "x", based on 000000000000\n  retire B77\n'))
-        self.assertEqual((code, out[0]), (1, '✗'))
+        code, _, out = self.read(a, self.file('S.fli', 'increment S-1 for story "x", based on 000000000000\n  retire B77\n'))
+        self.assertEqual((code, '\n✗ ' in out), (1, True))
         self.assertIn('B77', out)
         got = self.story(STORY.replace('Q2 Can it be opened again?', 'and so on'))
         self.assertIn('This part of the story cannot be read', got)
-        code, out, _ = self.read(a, 'nowhere.fli')
-        self.assertEqual((code, out), (1, '✗ nowhere.fli: No such file or directory\n'))
+        code, _, out = self.read(a, 'nowhere.fli')
+        self.assertEqual((code, out), (2, '✗ nowhere.fli: No such file or directory\n'))
+
+
+class NotRight(unittest.TestCase):
+    """a story or a spec that is wrong is read all the same, and the reader is told so first"""
+    RIGHT = 'context Desk\n\nglossary\n  Tool: a thing.\n    name text, value count\n\ncommands\n  price(known tool, value)\n    then tool.value becomes value  [P1]\n'
+    WRONG = RIGHT.replace('then tool.value', 'then tool.worth')
+    STORY = 'increment A-1 for story "More", based on {}\n  add rule to price: refuses {} as no_price [P2]\n'
+
+    def told(self, spec, cond=None, tool='english'):
+        import increments
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (('app.fll', spec), ('A-1.fli', self.STORY.format(increments.spec_hash(spec), cond))):
+                with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
+                    f.write(text)
+            r = subprocess.run([sys.executable, os.path.join(HERE, tool + '.py'), 'app.fll', *(['A-1.fli'] if cond else [])], capture_output=True, text=True, cwd=d)
+        self.assertNotIn('Traceback', r.stderr)
+        return ' '.join((r.stdout + r.stderr).split())
+
+    def test_all_is_right(self):
+        for said in (self.told(self.RIGHT), self.told(self.RIGHT, 'value = 0')):
+            self.assertNotIn('Not right yet', said)
+
+    def test_the_story_is_wrong(self):
+        said = self.told(self.RIGHT, 'value = nothing_at_all')
+        self.assertIn('**Not right yet.** With this story the spec has 1 error: P2: unknown word "nothing_at_all"', said)
+        self.assertLess(said.index('Not right yet'), said.index('## Changed'))
+
+    def test_the_spec_was_wrong_before(self):
+        said = self.told(self.WRONG, 'value = 0')
+        self.assertRegex(said, r'\*\*Not right yet\.\*\* Without this story the spec has \d errors? already: .*Put that right first\. To see it in plain words: fll check app\.fll\.')
+        for tool in ('unsaid', 'gaps', 'story'):
+            self.assertIn('fll check app.fll', self.told(self.WRONG, 'value = 0', tool), tool)
+        self.assertNotIn('With this story the spec has', self.told(self.WRONG, 'value = 0', 'gaps'))
+
+    def test_a_spec_alone(self):
+        self.assertRegex(self.told(self.WRONG), r'^# Desk \*\*Not right yet\.\*\* The checker finds \d mistakes? .*`fll check app\.fll` tells what to do\. ## Words')
 
 
 if __name__ == '__main__':

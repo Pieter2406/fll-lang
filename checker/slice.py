@@ -18,6 +18,7 @@ same, whichever of the two it was built from.
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, increments, rules, story
+from core.whole import page as save
 
 WORDS = re.compile(r'[A-Za-z_]\w*')
 
@@ -248,8 +249,11 @@ def fitting(text, cmds, path=None):
         left, about = set(out.get('invariants', [])), lambda i: set(WORDS.findall(invs[i])) & set(spec.terms)
         told = [t for w in why.values() for t in w]
         more = {m.group(1) for t in told for m in [re.match(r'(\S+) no longer holds', t)] if m} & left
-        for i in {m for t in told for m in re.findall(r'\[P3\] (\S+) can be broken', t)} & set(invs):
-            near = reach(about(i))
+        for i in {m for t in told for m in re.findall(r'\[P3\] (\S+) can be broken', t)}:
+            of = re.match(r'I0\.(\w+)\.', i)                              # that a field of a thing is given and exists: no line of the file
+            if not of and i not in invs:
+                continue
+            near = reach({of.group(1)} if of else about(i))
             more |= {j for j in left if about(j) & near} or left          # what it leans on may stand further away: then all of them
         if not more:
             lost, won = undone(text, small)                              # won: a command that is not in the part puts such a text there
@@ -271,15 +275,14 @@ def main():
         to = args[i + 1]
         del args[i:i + 2]
     if len(args) < 2:
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     try:
         text = fllc.read_spec(args[0])
         small, _, why = fitting(text, args[1:]) if prove else (*part(text, args[1:]), {})
     except (rules.Ask, OSError, fllc.SpecError, increments.IncError) as e:
         sys.exit(f'✗ {e}')
     if to:
-        with open(to, 'w', encoding='utf-8') as f:
-            f.write(small)
+        save(to, small)
     else:
         print(small)
     for c, w in why.items():

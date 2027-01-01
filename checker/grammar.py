@@ -11,6 +11,8 @@ grammar/grammar.js does for the website. It says whether a sentence is FLL, not 
 proofs are the job of fllc.py. Needs nothing but Python (no z3), about a second for a large spec.
 """
 import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from core import ends
 
 GRAMMAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'grammar', 'fll.grammar')
 MARKS = {'SECTION': '\n§', 'ITEM': '\n•', 'LINE': '\n›'}
@@ -459,7 +461,7 @@ def main(argv):
     trees = '--tree' in argv
     files = [a for a in argv if a != '--tree']
     if not files or any(f.startswith('--') for f in files):
-        print(__doc__); return 2
+        ends.usage(__doc__)
     wrong = 0
     for path in files:
         with open(path, encoding='utf-8') as f:

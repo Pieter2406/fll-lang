@@ -215,12 +215,12 @@ draft ──check──▶ checked ──approve──▶ approved ──apply (
 | Command | What it does |
 |---|---|
 | `hash spec.fll` | the spec's hash, for `based on`. `fll new STORY.fli spec.fll "title"` fills it in, in a small story to start from |
-| `apply spec.fll inc.fli [--by NAME --owners NAMES --commit SHA]` | applies it and records it in `<spec>.history.json` (who, which commit, the text of retired statements). Refuses a non-owner when the increment touches a rank invariant or mandatory statement, or a word or setting that one leans on (below) |
+| `apply spec.fll inc.fli [--by NAME --owners NAMES --commit SHA]` | applies it and records it in `<spec>.history.json` (who, which commit, the text of retired statements). Refuses a non-owner when the increment touches a rank invariant or mandatory statement, or a word or setting that one leans on (below). Into the spec itself it puts only a story that fits: written on this version, or independent of each story that came since (by the history), and with no mistake after it that was not there before. With `-o other.fll` the result is a file to look at; `--anyway` leaves those two checks out |
 | `revert spec.fll inc.fli` | applies the inverse (a retired statement comes back from the history) |
 | `commute spec.fll a.fli b.fli` | the text check: clashes (no order works) and needs (one order only) |
 | `independent spec.fll a.fli b.fli [--examples]` | commute + non-interference, with the grade; `--examples` replays approved examples when a hidden calculation is involved |
 | `backlog spec.fll *.fli` | every pair, the linked groups, snowballs (3 or more), and groups with a clash inside |
-| `toggles spec.fll *.fli` | every combination of toggles in one run (see below) |
+| `toggles spec.fll *.fli` | every combination of toggles in one run (see below). In plain words: `fll toggles spec.fll *.fli` |
 | `gate spec.fll inc.fli applied…` | the hard gate: rebuilds the spec the story was written on, then checks it against every increment applied since |
 | `pin spec.fll` | pins the recorded verdicts (stored judgments) |
 | `… --others <folder>` | with `commute`, `independent`, `backlog`, `toggles` and `gate`: the story is over several spec files, and the folder holds the other files as their part of it leaves them (section 4a) |
@@ -256,13 +256,26 @@ How it is built, and where it differs from the design:
   Every spec in this repository reads and writes back unchanged.
 - A finding is compared by what it is about, without counts ("12 reject rules") or details, so adding a rule doesn't
   count as losing a proof.
+- **What the one run cannot see is looked for mix by mix** (`checker/diffs/mixes.py`). The one proof says that nothing goes wrong, whatever is on.
+  So a rule that can never apply once a toggle is on, or an action that then never succeeds, passes it. The tool makes and reads each mix,
+  and asks the solver for one case of every rule and every action in it. Toggles that have nothing to do with each other are not tried together, so
+  twelve of them take seconds; more than ten that do hang together are refused in words. Wrong before anything is proved: a story outside a toggle that
+  depends on one inside, two toggles that would share one switch, a switch that is a setting already, two toggles in one story, nothing behind a toggle,
+  two stories with one name. A mix that goes wrong is named by the fewest toggles that make it so.
+- **What to put right before a switch is thrown** (`checker/diffs/switching.py`). A guarantee that a toggle brings says nothing of the things that were made
+  while it was off, and one that it takes away comes back over the things made without it. So `toggles` looks for data that is right before
+  the switch and wrong after it, in both directions: `before beta is switched on: what is there may not keep to I60 (…)`. It says nothing when the guarantee
+  held all along. A field that must be filled in and that comes with the toggle is told too: what was made before has none.
 - **All toggle combinations in one run**. Each toggle becomes a switch setting (`toggle_<name> 0`), and every
   change it makes is guarded by it: an added rule gets `toggle_x = 1 and (…)`, an added invariant
   `toggle_x ≠ 1 or (…)`, a retired rule `toggle_x ≠ 1 and (…)`, a condition part `(toggle_x ≠ 1 or <part>)`, an
-  added command a `toggled_off` refusal. fllc proves every rule for every setting value, so one run covers all 2ⁿ
-  combinations. When it finds an error, the tool then names the broken combinations by checking them one at a
-  time (up to 6 toggles). A change with no on/off form (a rank or a reason, a retired word) falls back to checking
-  combination by combination. `toggles … --spec` prints the guarded spec.
+  added command a `toggled_off` refusal, and so has a retired one, the other way round. A changed effect, `requires`, reason, rank or guarantee stands there
+  twice: `[R7]` for off and `[R7_x]` for on. A changed number gets a setting of its own (`max_minutes_x 120`), and each rule and
+  guarantee that reads it stands there twice. fllc proves every rule for every setting value, so one run covers all 2ⁿ
+  combinations. An error is told with the fewest toggles that make it.
+  A change with no on/off form (another kind of field, other inputs, a word that goes, `undone by`, `where` between settings, a number that a word of the glossary reads) makes two runs of its
+  toggle, one with it applied and one without; the other toggles stay behind their switch in both. More than 5 such toggles are refused in
+  words. `toggles … --spec` prints the guarded spec. On a real spec of 480 lines one toggle takes about half as long again as `fllc` itself.
 - Condition parts: `add to R7.when: …` and `remove from R7.when: …` edit one `and`-part of
   what a `refuses` rule refuses. Two stories that change different parts of one condition commute.
 
@@ -288,7 +301,7 @@ another (an edit), and may be planned for retirement by one (`retire_by`). Comma
 ## 10. Still open
 
 1. `retire_statement` still works directly outside an increment. Should it, once a context is released?
-2. Toggle changes with no on/off form (a rank, a reason) are still checked one combination at a time.
+2. Another kind of field or other inputs behind a toggle still take a run of their own.
 
 ## 11. On the site
 

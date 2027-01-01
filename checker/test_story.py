@@ -921,10 +921,7 @@ commands
         class Slow:
             said = []
 
-            def set(self, **_):
-                pass
-
-            def add(self, facts):
+            def __init__(self, limit, facts=()):
                 self.facts = facts
 
             def check(self):
@@ -935,7 +932,7 @@ commands
 
             def model(self):
                 return tuple(self.facts)
-        keep, z3.Solver = z3.Solver, Slow
+        keep, examples.Solver = examples.Solver, Slow
         try:
             for said, found, times in (([z3.unknown], None, 1), ([z3.unsat], None, 0), ([z3.sat], ('b', 'f'), 0)):
                 Slow.said, unsure = said, []
@@ -945,7 +942,7 @@ commands
             Slow.said = [z3.unsat, z3.sat, z3.sat, z3.unsat, z3.sat]                    # the first and the last hold together
             self.assertEqual(examples.case(['b'], ['f'], [['v'], ['w'], ['x']], []), ('b', 'f', 'v', 'x'))
         finally:
-            z3.Solver = keep
+            examples.Solver = keep
 
 
 class Answers(unittest.TestCase):

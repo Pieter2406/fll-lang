@@ -1,23 +1,12 @@
 """Work that can take long says how far it is, and can be told when to stop.
 
 On standard error, so that what a tool prints stays the same: nothing in the first seconds, then a line now and then, also while one
-large piece is being worked on. `--minutes 5` sets an end (`within`): what is not looked at by then is told as not looked at, never as fine. And a reader that stops halfway (`fll gaps … | head`) is no fault."""
-import multiprocessing, os, sys, time
+large piece is being worked on. `--minutes 5` sets an end (`within`): what is not looked at by then is told as not looked at, never as fine."""
+import multiprocessing, sys, time
+from core.ends import Killed
 
 FIRST, EVERY = 10, 20                                          # seconds: before the first line, between two lines
 START, LAST, END = time.time(), [0.0], [None]
-
-
-def _hook(kind, e, tb, then=sys.excepthook):
-    if kind is BrokenPipeError:                                # `… | head`: who reads has seen enough
-        os._exit(141)
-    if kind.__name__ == 'SpecError':                           # what somebody wrote is wrong, not the tool
-        print(f'ERROR {e}', file=sys.stderr)
-        return
-    then(kind, e, tb)
-
-
-sys.excepthook = _hook
 
 
 def within(minutes):
@@ -71,13 +60,15 @@ def spread(what, f, pieces, most=4, how=None):
     # which worker gets which piece is fixed, for what a worker did before has a say in which of many right answers the solver gives
     n = min(most, len(pieces))
     pools = [multiprocessing.get_context(how).Pool(1, _begin, (END[0],)) for _ in range(n)]
+    helpers = [pool._pool[0].pid for pool in pools]            # a pool puts another in the place of one that was killed, and its piece never comes
     try:
         out, coming = [], [pool.imap(f, pieces[k::n], chunksize=1) for k, pool in enumerate(pools)]
         while len(out) < len(pieces):
             try:
                 out.append(coming[len(out) % n].next(timeout=EVERY / 2))
             except multiprocessing.TimeoutError:
-                pass
+                if [pool._pool[0].pid for pool in pools if pool._pool] != helpers:
+                    raise Killed from None
             tell(what, len(out), len(pieces))
         return out
     finally:

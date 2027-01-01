@@ -3,11 +3,14 @@
 the app's own code, and tells what the app then holds. It never sees what must come out. The agreement: ../../../../apptest/README.md."""
 import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-from desk import Desk, No
+from desk import DOES, Desk, No
 
 WORDS = {'arm exists': ['duplicate_dock'], 'ship exists': ['duplicate_ship'], 'visit exists': ['duplicate_stay'], 'no such arm': ['unknown_dock'],
          'no such ship': ['unknown_ship'], 'no such visit': ['unknown_stay'], 'no explosives': ['explosives'], 'ship too long': ['too_long'],
          'ends before it starts': ['no_time'], 'desk is closed': ['closed'], 'arm is taken': ['dock_taken'], 'already gone': ['not_docked']}
+
+CALLED = {'arm': 'add_dock', 'ship': 'register', 'land': 'land', 'move': 'move', 'leave': 'depart', 'board': 'board'}      # what the app can do, as the spec calls it
+DOORS = {door: CALLED.get(door) for door in DOES}              # read from the app itself: what is new there and has no name here is told as unknown
 
 
 def play(t):
@@ -48,7 +51,7 @@ def play(t):
 for line in sys.stdin:
     ask = json.loads(line)
     if 'hello' in ask:
-        answer = {'commands': ['add_dock', 'register', 'land', 'move', 'depart'], 'reasons': 'one', 'words': WORDS}
+        answer = {'commands': ['add_dock', 'register', 'land', 'move', 'depart'], 'reasons': 'one', 'words': WORDS, 'doors': DOORS}
     else:
         try:
             answer = play(ask['play'])

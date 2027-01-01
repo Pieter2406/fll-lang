@@ -10,6 +10,6 @@ fllc: self/repo.fll (context Repository)
   ✓ [P3] I1 is kept by check (proved; relies on K1)
   ✓ [P2] merge: each of its 4 reject rules can apply (no dead rules)
   ✓ [P1] merge: can be accepted, and its effects never contradict
-  ✓ [P3] I1 is kept by merge (proved; relies on G3, G2)
+  ✓ [P3] I1 is kept by merge (proved; relies on G2, G3)
   · [M1] 4 of 9 reject rules are relied on by a proof; the others are only tested by examples
   = 12 proved, 0 errors, 0 warnings, 1 notes

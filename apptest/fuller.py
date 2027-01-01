@@ -249,6 +249,19 @@ def each_choice(checker, t):
                 yield more
 
 
+def switched(checker, t):
+    """[(the same situation with a switch of `fll toggles` the other way, or with all of them on, what it shows)]: also an action that a toggle does not
+    speak of must do the same as before, whatever is on"""
+    on = {n: v for n, v in t.get('settings', {}).items() if n.startswith('toggle_') and v in (0, 1)}
+    out = []
+    for mix in [{**on, n: 1 - v} for n, v in on.items()] + [dict.fromkeys(on, 1)] * (len(on) > 1):
+        new = {**copy.deepcopy(t), 'settings': {**t['settings'], **mix}}
+        then = outcome(checker, new)
+        if then:
+            out.append((new, {('with', ' and '.join(sorted(n for n in mix if mix[n])) or 'every toggle off', *then.get('rejected', ('it is done',)))}))
+    return out
+
+
 def by_chance(checker, t, rnd):
     """one to four steps away from this test; None when a step cannot be made"""
     filler = Filler(checker, t, rnd)
@@ -281,6 +294,7 @@ def _command(piece):
     chosen = [(full, set()) for t in seeds for full in (*each_choice(checker, t), *by_whom(t))]
     if WEEK in text:                                           # a rule may hold on one day of the week and not on another
         chosen += [x for t in seeds for x in each_day(checker, t)]
+    chosen += [x for t in seeds for x in switched(checker, t)]
     seeds = [t for t in seeds if t['then'].get('accepted')]
     for n in range(len(chosen) + TRIES):
         if quiet > QUIET:
@@ -317,7 +331,7 @@ def main():
     command = args[args.index('--') + 1:] if '--' in args else None
     ours = args[:args.index('--')] if '--' in args else args
     if len(ours) != 4 or ours[2] != '-o':
-        sys.exit(__doc__)
+        play.cannot(__doc__)
     with open(ours[1], encoding='utf-8') as f:
         tests = json.load(f)
     more = of(fllc.read_spec(ours[0]), tests, command)

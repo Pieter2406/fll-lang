@@ -2,8 +2,19 @@
 
 **Changing the code?** [`MAP.md`](MAP.md) says which files to open for which change, and which tests to run.
 
-- **The `fll` command** (`pip install .` in the folder above) finds each of these: `fll check` is `plainly.py`, `fll view` and `fll map` are in `../viz/`, `fll play` and
+- **The `fll` command** (`pip install .` in the folder above) finds each of these: `fll check` is `plainly.py`, `fll view`, `fll map` and `fll board` are in `../viz/`, `fll play` and
   `fll pack` in `../apptest/`, and the others have the name of their file. `fll` lists them, `fll <command> --help` says more. Tests: `python3 test_cli.py`.
+- **How a tool ends.** 0: it did its work and nothing is wrong. 1: there is something to mend or to decide in what it read. 2: it could not do its work, because of a file that it cannot
+  read or write, a wrong command, or a fault of its own (then a line says where what is needed to mend that stands). So a pipeline may trust the number. Tests: `python3 test_ends.py`.
+- **A whole repository in one command**: `python3 ci.py [folder]`, or `fll ci`. Every spec as `fll check` does it, with its approved examples and its Answers block. Every story that is not in its
+  spec yet is tried in memory on the spec as it is now: does it fit next to what came since, with the stories it depends on and its parts in other spec files, and is the spec right after it?
+  Which spec a story is about follows from its `based on`. It ends with the worst of them all, and with 2 when there is no spec. `--skip PATH` leaves something out, and that is said;
+  `--strict` ends with 1 for what is not proved or not known, such as a judgment from before a change; `--json` is for another program. In a pipeline, `pip install` this repository and then run `fll ci`. To hold the app itself
+  to its spec is another step: [`../apptest`](../apptest/README.md). Tests: `python3 test_ci.py`, `python3 test_seen.py`.
+- **A file is written whole or not at all** (`core/whole.py`), also when the disk is full or the tool is stopped. Nor over what somebody made: a page has no
+  place where a spec or story stands, and two changes at once wait for each other. Tests: `python3 test_kept.py`, `python3 test_over.py`.
+- **The same answer everywhere.** The solver gives up on a question after so much work, not after so many seconds (`core/effort.py`). Only on a computer that is some ten times too slow a clock
+  stops it, and then that is said. Tests: `python3 test_steady.py`.
 - **Tools that take long say so.** After 10 seconds, and then every 20, one line on the error output tells how far it is. `story.py` and `gaps.py` take
   `--minutes N`: they stop looking after that time and say what was not tried. Nothing that was not tried is ever called proved
   or tested. Tests: `python3 test_patience.py`.
@@ -17,22 +28,35 @@
   `reference.py` (on purpose: a second opinion) and the part of `increments.py` that changes a line and leaves the rest as it was written.
 - `python3 plainly.py ../examples/room-booking.fll` (`fll check`) says first whether there is something to mend, and then of each mistake: what is wrong, the lines it is
   about, a case in which it goes wrong, and what to do. A mistake that may only come from a rule that could not be read is told behind the others. `--all` gives every proof
-  and note, as `fllc.py` does. Its words stand in this file alone (`DO`, `WORDS`); it proves nothing itself. Tests: `python3 test_plainly.py`.
+  and note, as `fllc.py` does. `✓`: everything that it tries to prove is proved. `?`: no
+  mistake, and something that it could not decide; `--strict` ends with 1 then too. Its words stand in this file alone (`DO`, `WORDS`); it proves nothing itself. Tests: `python3 test_plainly.py`.
+- **The line that is missing.** A guarantee can be true and still fail its proof: the proof starts from any situation that the spec allows, also one that can never come about. `core/lacking.py`
+  then looks for the one statement that rules it out, such as `every open Loan l: l.tool.state is out`, and gives it only when it is proved that every action keeps both. Of a kind of thing that no action makes it says nothing: nobody knows how those are. Is more wrong in the spec, then it says to mend that first. Then the
+  advice is to add that line, not a rule that nobody needs. It tries short statements only (what one thing says in one state, two of a kind that share something). Measured on 29 guarantees of
+  real specs that others lean on, each taken out in turn: for 15 it gave a line, and with that line each of these specs was right again. For the others it says that it does not know whether the
+  case can come about. Tests: `python3 test_missing_line.py`.
+- **The steps that lead to a mistake.** Can a guarantee that is not proved really go wrong? `lives.py` plays up to 1,500 lives of the app by plain calculation, each from the first day on and at most nine
+  steps long, and shows the steps of the first one that breaks it, without those that do not matter. What no action makes (people, things of another spec) is there already, and it says how. So does what no rule fills in. The settings are as they stand in the spec. The same spec gives the same steps. Of 29 guarantees
+  that failed when a rule was taken out of one of six specs it found the steps for 19; for the others nobody looked whether there are any. No steps is no proof, and it says so. Tests: `python3 test_lives.py`.
+- **A rule in the words of another language.** `core/written.py` knows about sixty ways in which somebody writes what FLL says otherwise (`then delete loan`, `then loan.count += 1`,
+  `if …, …`, `count(Loan l: …)`, `x between 1 and 5`), and the message then gives the rule, or the part that is wrong, as FLL writes it. Where that could mean something else than what was written it gives no advice. What it gives is read with the grammar first: what is no FLL itself is
+  never told. Tests: `python3 test_hints.py`.
 - `python3 english.py ../examples/room-booking.fll` (`fll read`) writes the whole spec out in plain English, for the person who approves it: words, settings, what each
   command needs, refuses and changes, what always holds. No AI writes it. Every rule stands in it with its id, and a test changes conditions in 1,000 small ways and wants
   another sentence each time. `-o app.md` writes a file; names of commands behind the spec give only those. Tests: `python3 test_english.py`.
   With a story behind the spec (`changes.py`) it tells what the story changes: it writes out both versions and shows every line that is not the same, as it was and as it is now.
-  What the writer assumed in `# Answers` stands at the end. `--from old.fll new.fll` compares two specs. Tests: `python3 test_changes.py`.
+  What the writer assumed in `# Answers` stands at the end. When the quick checks find the spec wrong, alone or with the story, that stands first. `--from old.fll new.fll` compares two specs. Tests: `python3 test_changes.py`.
 - `python3 tidy.py spec.fll` (`fll tidy`) lays a spec out in one way: depth, the ids of the rules under each other, `≤` for `<=`, empty lines, spaces for tabs. It writes only
   after it has read both texts and found that they say the same with the same remarks; `--look` changes nothing and ends with 1 when there is something to do. A story
   names the version it was `based on`, so after tidying a spec that story is told it was written on another version. Tests: `python3 test_tidy.py`.
 - `python3 fllc.py ../examples/room-booking.fll` prints proofs, errors, warnings, notes, one on a line; exits 1 on errors. The stored `.report.txt` files are this.
 - `python3 mutations.py` seeds 11 bugs into room booking and checks each one is caught.
-- Needs `pip install z3-solver` (tested with 5.5.0).
+- Needs the solver, `z3-solver>=5.0,<5.6`: 5.0, 5.3 and 5.5 give every spec of this repository the same report (5.1 too; the largest was not tried with it). Older ones can be two to three times slower. Let a newer one in after
+  `check_all.py` ran with it.
 - Reports: next to each spec, `<spec>.report.txt`; `mutations.report.txt`.
 - What it proves: `../language-v0.4.md` §5; what is still open: §6.
 
-- `python3 examples.py gen spec.fll` makes examples from the rules, for a person to approve; `check` plays the approved ones on the spec as it is now.
+- `python3 examples.py gen spec.fll` makes examples from the rules, for a person to approve; `check` plays the approved ones on the spec as it is now (`approved.py`).
 - `python3 judge.py prompt spec.fll DIR` writes the question for the AI that judges the axioms; `record` checks its answers and stores them
   as `<spec>.verdicts.json`. The judge may not be the model that wrote the spec, and it must quote rules that exist.
 - `python3 scorecard.py` measures the example specs (size, proofs, planted bugs caught) and adds the table to `scorecard.md`.
@@ -83,8 +107,8 @@
 - **Tidying up a spec:** `python3 same.py old.fll new.fll` (or `same.py spec.fll --since main`) proves that two versions
   behave the same: every command refuses the same cases with the same reasons, changes the same things and sends the same
   events, and no guarantee is lost. Ids, order, how rules are split and which glossary words they use may differ. It ends with
-  0 (the same, proved), 1 (different, with a case; or not proved) or 2 (the same, but a definition, axiom, promise or query
-  reads differently: a person looks). After the change, `python3 increments.py repin new.fll old.fll` pins the stored judgments to the new text. Tests:
+  0 (the same, proved) or 1 (different, with a case; not proved; or the same, but a definition, axiom, promise or query
+  reads differently: then a person looks, and the last line says so). After the change, `python3 increments.py repin new.fll old.fll` pins the stored judgments to the new text. Tests:
   `python3 test_same.py` (20 seconds); `python3 test_same.py spec.fll` bends every rule of a spec and lists what goes unnoticed.
 - **What one story changes:** `python3 story.py spec.fll story.fli -o DIR` (or `--from old.fll new.fll`) says for every command and
   query whether its code is `new`, `gone`, must be `rebuild` (with the reason) or can stay: `keep`, proved. It writes the tests
@@ -187,6 +211,20 @@ says so, and not when a rule looks for a note of that shelf: then it asks about 
 only this command sets and that takes the right to do it again from who did it (a row handed to somebody else, who can hand it on)
 reads as a limit too: the trial is played by the same person.
 
+## Stories behind a toggle
+
+A story with a line `toggle beta` can be switched on and off in the app that runs. `python3 toggles.py spec.fll ONE.fli TWO.fli` (`fll toggles`) says whether every mix of
+on and off holds, and names what does not with the toggles that are on, the story that it comes from, a case and what to do. Then what to put right before
+you switch, because the things that are there were made for the other side: `big on: look for what does not keep to I60, and change or remove it first`.
+`-o app.switched.fll` writes one spec with a setting `toggle_beta 0` for each toggle, which every tool reads like any other spec, and from which the [tests of the app](../apptest/README.md#an-app-with-toggles-in-it) are made. It never writes over the spec or a story.
+- **`✓`, `?` or `✗`.** `✓`: every mix is proved. `?`: no mistake was found, but something could not be proved; it stands under "Not known here", and a test of the app has to
+  watch it. `✗`: there is something to mend, and only then the command ends with 1.
+- **Life of a toggle.** As long as it can go either way its stories stay out of the spec: run `fll toggles` with all of them when one changes, or when the spec does.
+  It stays: `fll increments apply` with its stories, and take the switch out of the code. It goes: leave the stories out.
+- **On and off at the same time**: a toggle has one value for everybody. Who gets it is no matter of the switch: write that as a rule about the person.
+- How it is proved, and its limits: [increments-v0.2.md](../increments-v0.2.md#5-spec-toggles-feature-toggles). Tests: `python3 test_toggles.py`, and `python3 test_toggle_life.py` for lives of an app
+  in which people do things and somebody throws the switches, next to one with the stories really applied (`test_toggle_life.py 100 400` plays 300 more).
+
 ## One page for who approves a story
 
 `python3 storypage.py spec.fll story.fli` (`fll page`) writes `ID.html`: the plain reading of `changes.py`, every case of `gaps.py` with "right" and "not right", and every
@@ -235,6 +273,11 @@ The story
 ```
 (A question is one line; the long ones are folded here.)
 
+- **Not, on purpose.** Is the answer "it does not do that, and we chose so", then the story says it: `add axiom N1 business Not: a Stay is never moved by itself. about Stay`. It stands in the
+  spec from then on, in a chapter of its own (`fll read`). A later story that touches a Stay is told of it, and takes it away with `retire N1` when it changes that. `fll bug` shows it when
+  the spec never spoke of a case. Nothing proves such a sentence: the judge of the axioms can. A thing that must never happen is better said as a rule or an invariant.
+- Are there more than fifteen questions, then **five come first**: one of each sort in turn, the sorts that on earlier stories most often told something missing in front
+  (`overlooked/first.py`). The others follow, and on the page of `storypage.py` they are folded. [How that order was made and tried](../frameworks.md#taken-over-few-questions-first).
 - Every command that the story adds, or whose own lines it changes, gets the first three questions. Its own lines are its
   inputs and their kinds (also a kind that an input takes from a field, so a story that makes `pages` a number asks about every
   command that takes pages), who may do it, and what its rules say. Another id, rank or spacing of a rule is no change.
@@ -449,7 +492,8 @@ place where you keep the code guard that file and the specs (on GitHub: a `CODEO
 
 `python3 checker/check_all.py` runs every check of this repository and ends with `ALL GOOD` or the list of what failed:
 the checker on every spec against its stored report, the approved examples, every test file, the seeded bugs, the Quint
-tests (when `quint` is installed). `--fast` leaves out the three slowest test files; run that before every pull request.
+tests (when `quint` is installed). About 10 minutes on 4 cores; `--fast` leaves out the two slowest test files and names them. Run that
+before every pull request.
 
 `python3 checker/snapshot.py spec.fll` prints what the checker understands of a spec as data: every command with its
 inputs and roles, every rule with its command, rank, reason, condition, exception and effects. Two ways to write

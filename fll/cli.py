@@ -8,6 +8,7 @@ TOOLS = {
         'new': ('', 'a small spec to start from: fll new app.fll; a story on it: fll new ONE.fli app.fll'),
         'grammar': ('checker/grammar.py', 'is every line well-formed FLL?'),
         'check': ('checker/plainly.py', 'is the spec right? What is wrong, where, a case that shows it, and what to do'),
+        'ci': ('checker/ci.py', 'the same for a whole repository, with its stories and approved examples: one command for a pipeline'),
         'tidy': ('checker/tidy.py', 'lay a spec out neatly, and change nothing that it says'),
         'read': ('checker/english.py', 'a spec or a story in plain English, for the person who approves it'),
         'examples': ('checker/examples.py', 'examples of the rules, for a person to approve'),
@@ -21,16 +22,19 @@ TOOLS = {
         'page': ('checker/storypage.py', 'one web page for who approves the story: what changes, its cases and its questions'),
         'story': ('checker/story.py', 'which code must be built again, and the tests of the story'),
         'same': ('checker/same.py', 'do two versions of a spec behave the same?'),
+        'toggles': ('checker/toggles.py', 'stories that can be switched on and off: does every mix hold, and what to do before a switch?'),
         'increments': ('checker/increments.py', 'apply a story, take it back, or see which stories get in each other\'s way'),
         'rules': ('checker/rules.py', 'what an AI needs to read to build a story; look a rule up in many specs'),
     },
     'An app': {
         'play': ('apptest/play.py', 'play the tests of a spec on a real app: which rules does it keep?'),
         'pack': ('apptest/pack.py', 'put those tests in the app, as a check that stops a release'),
+        'bug': ('apptest/bug.py', 'something went wrong: is the app wrong, is the spec wrong, or did nobody ever say it?'),
         'drift': ('checker/drift.py', 'limits and words that several apps share, and where they differ'),
     },
     'Look': {
         'view': ('viz/fllviz.py', 'one web page that shows a spec with its proofs: fll view app.fll -o app.html'),
+        'board': ('viz/storymap/board.py', 'one web page to plan and follow the stories of a product: fll board app.fll *.fli -o board.html'),
         'map': ('viz/explorer.py', 'one web page with a map of many specs: fll map *.fll -o map.html'),
     },
 }
@@ -108,7 +112,7 @@ def new_story(args):
             text = f.read()
         read, base = fllc.Spec(text, spec), increments.spec_hash(text)
     except (OSError, UnicodeDecodeError, fllc.SpecError, increments.IncError) as e:
-        return f'✗ {spec}: {getattr(e, "strerror", None) or e}'
+        return f'✗ {spec}: {"it is no text (or not saved as UTF-8)" if isinstance(e, UnicodeDecodeError) else getattr(e, "strerror", None) or e}'
     id = os.path.basename(path)[:-4]
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*', id):
         return f'✗ a story is called after letters, digits and dashes, and starts with a letter: ONE.fli or ROOM-12.fli, not {os.path.basename(path)}'
@@ -164,17 +168,20 @@ def main():
         print(f'✗ fll has no command "{name}"{more}', file=sys.stderr)
         return 2
     if name == 'new' and not {'-h', '--help'} & set(rest):
-        return new(rest)
+        wrong = new(rest)
+        if wrong:
+            print(wrong, file=sys.stderr)
+        return 2 if wrong else 0
     path = os.path.join(home(), *tool[0].split('/'))
     ours = rest[:rest.index('--')] if '--' in rest else rest      # what stands behind `--` is for the adapter
-    if not ours or {'-h', '--help'} & set(ours):
+    if not ours and name != 'ci' or {'-h', '--help'} & set(ours):        # `fll ci` alone: this folder
         if '--all' in ours:
             print(tell(name, path) if tool[0] else tool[1])
         else:
             print(told(name) + (f'\nMore about how it works: fll {name} --help --all' if tool[0] else ''))
         return 0 if ours else 2
     try:
-        return subprocess.call([sys.executable, path, *rest], env={**os.environ, 'PYTHONUTF8': '1'})
+        return subprocess.call([sys.executable, path, *rest], env={**os.environ, 'PYTHONUTF8': '1', 'FLL_HELP': f'✗ {name} is not typed like that\n\n{told(name)}'})
     except KeyboardInterrupt:
         return 130
 

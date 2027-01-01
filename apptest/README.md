@@ -33,6 +33,57 @@ How much it helps, on [docking.fll](../examples/docking.fll) written in C, Rust 
 | with the fuller situations | 463 (73 %) |
 | and all of it with the things in other places | 574 (90 %) |
 
+
+## Something went wrong
+
+A bug is not always a mistake in the app. `fll bug` takes one case of what went wrong and says which it is, before anybody changes anything:
+
+```sh
+fll bug app.fll --start land -o bug.json                         # a case of the action `land`: put in what was there, what was done, what you expected and what came
+fll bug app.fll bug.json                                         # or: python3 apptest/bug.py app.fll bug.json
+fll bug app.fll bug.json -o test.json -- node my-adapter.mjs     # ask the app itself, and keep the case as a test
+fll bug app.fll ONE.fli bug.json                                 # does this story mend it?
+```
+
+| It says | What it means | What to do |
+|---|---|---|
+| The app breaks the spec | the app does something else than the rules say | change the app. No story |
+| The spec says something else than what was expected | a rule decides this case, or speaks of it and leaves this case out | a person says which is right; when it is the spec, a story |
+| Nobody ever said what must happen here | no rule speaks of it | a person decides, and a story writes it down |
+| It went wrong before this | by the rules this situation can never be there | look for what made it so |
+
+```
+✗ The app breaks the spec.
+
+The spec lets it through; the app refuses it as “closed”.
+The spec speaks of it, and this case falls outside:
+  - the time of day of the start of the given slot is at least the setting “open from”. This does not count when M1 applies, so when the
+    given ship’s cargo is medicine. Otherwise: “closed” (R4, business)
+  In this case: “open from” is 06:00
+
+Then: change the app, not the spec. `-o test.json` keeps this case as a test.
+```
+
+Under a rule stands whether a person ever decided it, when the spec keeps its questions (`# Answers`): "Nobody decided this, the writer assumed it". `test.json` is a test as any
+other: `fll play app.fll test.json -- …` plays it.
+
+**A mended bug stays mended.** Write the test beside what `fll pack` made, `-o tests/spec/bugs/night.json`, and the release check of the app plays it every time. When a story later says
+something else of that case, `fll pack` stops and names the bug: was that the meaning, then take the file away.
+
+**Is it right about it?** Tried where the answer was known. With each of the eleven mistakes of [the example app](../examples/docking-app/README.md) in the code it blames the app. With one mistake
+at a time in the spec of that app, and of the rooms app, it never blamed the app in about 200 cases that came out otherwise. Both specs are small.
+
+What it does not do: find the line in the code, or read a bug that is told in words; an AI or you write the case. One action a case: what came before it stands in `given`. Of what an app sends
+only the names are compared. It cannot work out a case that asks for something outside the spec, unless `functions` says what that was.
+
+## An app with toggles in it
+
+`fll toggles app.fll ONE.fli TWO.fli -o app.switched.fll` writes one spec with a setting `toggle_…` for each toggle. Play that one: `fll play app.switched.fll -- …`. Each test says
+in `settings` which toggles are on (1) and off (0), and the adapter hands that to the app. Each rule behind a switch is tested on and off, and every action, also one that no
+toggle speaks of, with each toggle the other way and with all of them on. An action that is not there while its toggle is off must be refused then (`toggled_off`; the
+adapter's `words` say how the app calls that). On the docking app with two toggles built in, all of nine mistakes with a switch are noticed
+(forgotten, always on, never on, the wrong one, another action that breaks): [`test_switches.py`](../checker/test_switches.py).
+
 ## Stop a release that breaks a rule
 
 ```sh
@@ -68,6 +119,9 @@ One line of JSON each time, on the standard input and output of the adapter. Wha
 
 The order in `given` counts: lay down first what comes first. Where the app keeps an order of its own, that is fine too.
 
+`hello` may also give `"doors"`: everything that this app can do, by its own name, with the command or query of the spec that it is. That is what finds
+[code that nobody asked for](#can-the-app-do-more-than-the-spec-says).
+
 - `{"state": {…}, "events": […]}`: accepted, with everything the app then holds, in the form of `given`. A thing the app named itself keeps its own name.
 - `{"refused": ["its-word"], "state": {…}}`: the state too, so that a refusal that leaves something behind is seen.
 - `{"cannot": "why"}`: this situation cannot be made in the app. It counts as not played, never as passed.
@@ -77,6 +131,21 @@ In place of a field, of all things of a kind or of `events` it may say `{"unseen
 the report names it. The form of a situation is that of [the tests of a story](../checker/README.md#the-tests-of-a-story).
 
 **The adapter never gets what must come out**, nor what the test is about. So it cannot be made to agree by accident.
+
+## Can the app do more than the spec says?
+
+The tests go from the spec to the app. So a page, a route or a button that no rule speaks of stays unseen, and nobody ever said what it may do. An adapter that answers `hello` with `doors` shows it:
+
+```json
+{"commands": ["land", "depart"], "reasons": "one",
+ "doors": {"land": "land", "leave": "depart", "board": "board", "health": {"apart": "only says that the app is up"}, "erase": null}}
+```
+
+- A door is a command or a query of the spec (or a list of them), stands `apart` with the reason, or is `null`: nobody knows. `fll play` names those, `fll pack` writes nothing while there is one,
+  and the release check stops at one. A command that no door leads to is named too.
+- **Let the adapter read its doors from the app**: the routes of its router, the public functions of a class, the actions of a menu. With a list typed by hand a new route is as unseen as before.
+  [The example app](../examples/docking-app/tests/spec/adapter.py) takes them from one table in the app, and what has no name in the spec yet becomes `null` by itself.
+- It says that something is there, not what it does. Whether a door does more than its command shows in the tests of that command.
 
 ## What the report says
 
@@ -88,4 +157,5 @@ What it does not say:
   situations go further, by chance. Break the code itself now and then to measure what still slips through.
 - What an app *sends* is compared in the tests of `story.py`, not in the fuller ones.
 - `otherwise` is a difference, not yet a fault of the app. The adapter or the spec can be wrong too: look at each one.
+- What the app can do beside the spec is only known when the adapter tells its `doors`; without them the report says so.
 - Not played yet: queries, what must always hold, sentences in plain words, and the front door (its own screens; and who may use the app, unless the adapter asks as a login would, such as the one of the rooms app).

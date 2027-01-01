@@ -24,10 +24,12 @@ import copy, functools, itertools, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, reader
 from fllc import z3, Expr, SpecError
+from core import ends
+from core.effort import Solver
 from core.patience import spread
 from core.spec import RANKS
 
-LIMIT = 10000          # milliseconds per question to the solver
+LIMIT = 10000          # milliseconds of work per question to the solver
 MAPS = 60              # ways to pair the new things of one version with those of the other that are tried
 
 
@@ -231,7 +233,7 @@ class Pair:
         """True: proved. A model: a case in which it is false. None: the solver could not tell"""
         res = None
         for more in ([], list(hints)) if hints else ([],):
-            s = z3.Solver(); s.set(timeout=LIMIT)
+            s = Solver(LIMIT)
             s.add(facts); s.add(more); s.add(z3.Not(goal))
             got = s.check()
             if got == z3.unsat:
@@ -549,6 +551,8 @@ def compare(old, new, path=None):
 
 def main():
     args = sys.argv[1:]
+    if odd := [a for a in args if a.startswith('-') and a != '--since']:
+        ends.cannot(f'same does not know {", ".join(odd)}')
     try:
         if '--since' in args:
             k = args.index('--since')
@@ -558,14 +562,16 @@ def main():
             here = os.path.dirname(os.path.abspath(path))
             got = subprocess.run(['git', 'show', f'{rev}:./{os.path.basename(path)}'], cwd=here, capture_output=True, text=True)
             if got.returncode:
-                print(f'cannot read {path} at {rev}: {got.stderr.strip()}', file=sys.stderr); sys.exit(1)
+                ends.cannot(f'cannot read {path} at {rev}: {got.stderr.strip()}')
             old, new, names = got.stdout, fllc.read_spec(path), f'{path} at {rev} and now'
         else:
             old, new, path = fllc.read_spec(args[0]), fllc.read_spec(args[1]), args[1]
             names = f'{args[0]} and {args[1]}'
         old = fllc.link(old, path)
-    except (IndexError, OSError, SpecError) as e:
-        print(__doc__ if isinstance(e, IndexError) else e, file=sys.stderr); sys.exit(1)
+    except IndexError:
+        ends.usage(__doc__)
+    except (OSError, UnicodeDecodeError, SpecError) as e:
+        ends.stop(e)
     if old != new:                                    # fllc on both versions at the same time
         try:
             KEPT.update(zip([(old, path), (new, path)], spread('checking both versions', functools.partial(findings, path=path), [old, new])))
@@ -577,7 +583,7 @@ def main():
         print('  ' + t)
     print('  = ' + ('the same behaviour, proved' if code == 0 else 'NOT proved the same' if code == 1 else
                     'the same behaviour, proved; a person must read the words above'))
-    sys.exit(code)
+    sys.exit(1 if code else 0)
 
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-"""What gaps.py is made of: the cases that a story most easily forgets. Each file only uses the ones above it.
+"""What gaps.py and unsaid.py are made of: the cases that a story most easily forgets, and the order of questions. Each file only uses the ones above it.
 
   worlds      small made-up worlds, in which commands are played by plain calculation (../reference.py)
   looks       what the rules of a command look at, count and keep, read from their texts
@@ -8,4 +8,5 @@
   beside      a field that other commands leave alone, or that one command sets and uses
   sequences   commands one after the other
   single      one command by itself: what it does, refuses and lets through
+  first       which questions of unsaid.py come first, when there are many
 """

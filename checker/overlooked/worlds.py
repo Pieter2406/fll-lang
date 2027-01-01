@@ -11,6 +11,7 @@ QUIET = (reference.Skip, reference.Wrong, KeyError, IndexError, TypeError, StopI
 
 class World:
     """small made-up worlds of one spec, in which commands are played by plain calculation (reference.py)"""
+    spans = 30, 60, 90                                         # how long a period is, in minutes
     def __init__(self, spec, types, seed=0):
         self.s, self.types, self.r = spec, types, random.Random(seed)
         nums = {int(n) for r in spec.rules for n in re.findall(r'(?<![\w.])\d+(?![\w:])', r.get('text', ''))}
@@ -52,7 +53,7 @@ class World:
         word = ft.get('word', '')
         if ft['k'] == 'period':
             a = self.now + r.choice([-120, -30, 0, 30, 60, 1440])
-            return [a, a + (LONG if r.random() < .06 else r.choice([30, 60, 90]))]
+            return [a, a + (LONG if r.random() < .06 else r.choice(self.spans))]
         if word == 'date':
             return self.now // 1440 + r.choice([-2, -1, 0, 1, 1, 2, 3])
         if word == 'moment':

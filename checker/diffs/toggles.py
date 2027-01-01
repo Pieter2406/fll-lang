@@ -1,112 +1,20 @@
-"""Increments behind a toggle: one spec with every toggle behind a switch, and the proof for every combination (D6)."""
-import itertools, re
+"""Increments behind a toggle, and the proof for every combination of on and off (D6)."""
+import copy, json, os, re
+import z3
 import fllc
-from .lines import IncError, _append, conjuncts, norm, setting_parts
-from .doc import Doc, fields_of, item_text
-from .apply import _add_under, _apply_op, apply_all
+from core.proofs import solver
+from .lines import IncError
+from .apply import apply_all
 from .commuting import parts_between
+from .guarding import Guarded, Unguardable, toggled_spec                       # noqa: F401
+from .doc import Doc, spec_hash
+from .history import history_path, stored
 from .independence import check_text_raw
+from .mixes import Alive, cannot_exist, check_closure, mistakes, mixes, names_of, order, smallest, switch, told
+from .switching import to_put_right
 
-
-def switch(name):
-    return 'toggle_' + re.sub(r'\W', '_', name)
-
-
-class Unguardable(Exception):
-    pass
-
-
-def _guard(it, sec, make):
-    """write the condition of a rule or invariant anew: make(condition, or None when a rule has none) gives the new one"""
-    f, t = fields_of(sec, it), item_text(it)
-    if 'requires' in f:                                   # as what it refuses, so that the switch can stand in it
-        need, g = f['requires'][0], f.get('if')
-        cond = f'({g[0]}) and not ({need})' if g else f'not ({need})'
-        m = re.match(r'requires\s+.*?(\s+unless \w+)?\s+else (\w+)(\s*\[.*\])$', t)
-        t = f'refuses {make(cond)}{m.group(1) or ""} as {m.group(2)}{m.group(3)}'
-    elif 'then' in f:
-        v, a, b = f['then']
-        g = fllc.split_when(v)
-        t = t[:a] + (f'when {make(g[0])}, {g[1]}' if g else f'when {make(None)}, {v}') + t[b:]
-    elif 'when' in f:
-        v, a, b = f['when']
-        t = t[:a] + make(v) + t[b:]
-    elif sec == 'invariants':
-        v, a, b = f['text']
-        t = t[:a] + make(v) + t[b:]
-    else:
-        raise Unguardable(f'{it["key"]} has no condition to guard')
-    it['lines'] = [' ' * it['indent'] + t]
-
-
-def guard_ops(doc, inc):
-    """apply a toggled increment so that it only acts when its switch setting is 1 (D6: one proof for all
-    combinations, since fllc proves every rule for every setting value). Raises Unguardable for a change that
-    has no on/off form (a rank or reason, a retired word or command)."""
-    on, off = f'{switch(inc.toggle)} = 1', f'{switch(inc.toggle)} ≠ 1'
-
-    def only(it, sec, now, other):
-        """what this rule or invariant says counts only while the switch is `now`"""
-        _guard(it, sec, lambda v: f'{other} or ({v})' if sec == 'invariants' else f'{now} and ({v})' if v else now)
-    for op in inc.changes:
-        found = doc.find(op.target)
-        if op.kind == 'add':
-            _apply_op(doc, op)
-            sec, _, it = doc.find(op.target)
-            if sec in ('rules', 'invariants'):
-                only(it, sec, on, off)
-            elif sec == 'commands':
-                _add_under(doc, {'indent': 4, 'block': op.target, 'key': f'TG_{op.target}',
-                                 'lines': [f'    refuses {off} as toggled_off  [TG_{op.target}]']})
-        elif op.kind == 'retire':
-            if not found or found[0] not in ('rules', 'invariants'):
-                raise Unguardable(f'retire {op.target}')
-            only(found[2], found[0], off, on)
-        elif op.kind == 'set' and op.target == 'settings':
-            _apply_op(doc, op)                             # proofs hold for every setting value anyway
-        elif op.kind == 'set' and op.field == 'when' and (found or [''])[0] != 'glossary':
-            if not found:
-                raise IncError(f'set {op.target}.when: it does not exist')
-            if norm(fields_of(found[0], found[2])['when'][0]) != op.old:
-                raise IncError(f'set {op.target}.when: it is not "{op.old}"')
-            _guard(found[2], found[0], lambda v: f'({on} and ({op.new})) or ({off} and ({v}))')
-        elif op.kind in ('add_part', 'remove_part'):
-            _guard_part(op, found, on, off)
-        elif op.kind == 'add_in' and op.value.startswith('where '):
-            raise Unguardable(f'add setting {op.value}')      # with the switch off, the settings need not keep to it
-        elif op.kind == 'set' and op.field == 'definition' or op.kind == 'add_in':
-            _apply_op(doc, op)                             # there with the switch off as well (see leaks)
-        else:
-            raise Unguardable(f'{op.kind} {op.target}.{getattr(op, "field", "")}')
-
-
-def _guard_part(op, found, on, off):
-    """one of the conditions between the `and`s of a `when` counts only with the switch on (add), or off (remove)"""
-    if not found:
-        raise IncError(f'{op.target}: it does not exist')
-    parts = conjuncts(fields_of(found[0], found[2])['when'][0])
-    if op.kind == 'add_part':
-        _guard(found[2], found[0], lambda v: f'{v} and ({off} or {op.value})')
-        return
-    if op.value not in parts:
-        raise IncError(f'remove from {op.target}.when: "{op.value}" is not one of its parts')
-    rest = ' and '.join(p for p in parts if p != op.value)
-    _guard(found[2], found[0], lambda v: f'{rest} and ({on} or {op.value})')
-
-
-def toggled_spec(text, incs):
-    """one spec holding every toggle behind its switch setting"""
-    names = sorted({i.toggle for i in incs if i.toggle})
-    doc = Doc(apply_all(text, order([i for i in incs if not i.toggle])))
-    st = doc.section('settings', create=True)
-    line = ', '.join(f'{switch(n)} 0' for n in names)
-    if st[2] and setting_parts(st[2][0]):
-        _append(st[2][0], setting_parts(st[2][0]), line)
-    else:
-        st[2].append({'indent': 2, 'lines': ['  ' + line], 'key': 'settings'})
-    for i in order([i for i in incs if i.toggle]):
-        guard_ops(doc, i)
-    return doc.text()
+UNPROVED = ('P0', 'P1', 'P2', 'P3', 'P6', 'P7', 'P8')     # a warning with one of these: a proof that was not found
+MOST = 5                                              # toggles with a change that has no on/off form: 32 runs
 
 
 def leaks(text, incs, path=None):
@@ -124,21 +32,169 @@ def leaks(text, incs, path=None):
 
 
 def toggles_at_once(text, incs, path=None):
-    """D6: every combination in ONE fllc run (one Z3 proof per check, for every value of every switch)"""
-    t = toggled_spec(text, incs)
-    spec, fs = check_text_raw(t, path)
-    bad = leaks(text, incs, path) + [f'[{c}] {m[:140]}' for lv, c, m in sorted(fs) if lv == 'error']
-    return t, sum(1 for f in fs if f[0] == 'ok'), bad
+    """(the spec with its switches, how many proofs, what is wrong)"""
+    r = prove_all(text, incs, path)
+    return r.text, r.proved, [f'{told(on)}: {short(b)}' if on is not None else short(b) for on, b in r.bad]
+
+
+def short(says):
+    """a finding on one line, with only the start of its counterexample"""
+    return says if len(says) <= 145 or 'counterexample' not in says else says[:145]
+
+
+class Result:
+    """text: the spec with its switches (None: there is none). proved: how many proofs. bad: [(the toggles that are on, or None, what is
+    wrong)]. unsure: what was not decided. first: [(toggle, on or off, what to put right before)]. apart: {toggle: its change that has no on/off form}.
+    open: how many of `unsure` may be a mistake in a mix (the others are advice)"""
+    def __init__(self, text=None, proved=0, bad=(), unsure=(), first=(), apart=(), open=0):
+        self.open = open
+        self.text, self.proved, self.bad, self.unsure, self.first, self.apart = text, proved, list(bad), list(unsure), list(first), dict(apart)
+
+
+def prove_all(text, incs, path=None):
+    """D6: every combination in ONE fllc run (one Z3 proof per check, for every value of every switch), then what that run cannot
+    see, mix by mix (mixes.py). A toggle with a change that has no on/off form is really applied or left out: two runs"""
+    bad = mistakes(text, incs)
+    if bad:
+        return Result(bad=[(None, b) for b in bad])
+    bad = [(on, b) for on, bs in cannot_exist(text, incs, path) for b in bs] + [(None, b) for b in leaks(text, incs, path)]
+    if bad:
+        return Result(bad=bad)
+    apart, specs = behind_switches(text, incs)
+    found, unsure, proved, first = [], [], [], []
+    for on, chosen, spec in specs:
+        r = one_run(spec, chosen, path)
+        found += [(on if b_on is None and on else b_on if b_on is None else b_on | on, [b]) for b_on, b in r.bad]
+        unsure += [f'{told(on)}: {u}' if on else u for u in r.unsure]
+        first += r.first
+        proved.append(r.proved)
+    unsure, old = sort_out(list(dict.fromkeys(unsure)), text, incs, path)
+    open_ = len(unsure)
+    if old:
+        unsure.append(f'{old} thing{"s are" if old > 1 else " is"} not proved without these stories either: `fll check` names {"them" if old > 1 else "it"}')
+    unsure += [f'{i.name} was written on another version of this spec: look whether it still says what you want, and then put `based on {spec_hash(text)}` in it'
+               for i in incs if i.base and i.base != spec_hash(text)]
+    names = {i.name for i in incs}
+    unsure += [f'{i.name} depends on {d}, which is not among these stories: is it applied already?'
+               for i in incs for d in i.depends if d not in names | applied(path)]
+    unsure += [f'what is there when {n} is switched: “{apart[n]}” was tried by really applying it and by leaving it out, and not by switching. So look at the data yourself' for n in sorted(apart)]
+    found = once(found)
+    found = once([(o, [b]) for on, b in found for o in (in_which(b, text, incs, path) if on is None else [on])])
+    return Result(specs[0][2].text if not apart else None, min(proved), found, sorted(set(unsure), key=unsure.index), sorted(set(first), key=first.index), apart, open_)
+
+
+def sort_out(unsure, text, incs, path):
+    """(what is news, how many are not): the spec had the same proof missing already, and no story touches what it is about"""
+    changes, doc = [o for i in incs for o in i.changes], Doc(text)
+    where = {o.target: doc.find(o.target) for o in changes}
+    far = any(o.kind in ('set', 'retire', 'add_part', 'remove_part') and (not where[o.target] or where[o.target][0] != 'rules') for o in changes)     # other proofs lean on it
+    if not unsure or far:
+        return unsure, 0
+    near = {w for o in changes for w in [o.target, *re.findall(r'\w+', str((where[o.target] or [0, 0, {}])[2].get('block') or getattr(o, 'item', {}).get('block') or ''))]}
+    before = {f'[{c}] {m}' for lv, c, m in check_text_raw(text, path)[1] if lv == 'warn'}
+    news = [u for u in unsure if u not in before or near & set(re.findall(r'\w+', u))]
+    return news, len(unsure) - len(news)
+
+
+def behind_switches(text, incs):
+    """({toggle: its change that has no on/off form}, [(which of these are on, the stories, their spec with switches)]): one spec when there are none.
+    A story that is really applied can itself take the on/off form from another, by an exception to the rule that this one changes"""
+    apart = {}
+    while True:
+        specs = []
+        try:
+            for on in mixes(sorted(apart)):
+                chosen = [i for i in incs if i.toggle not in apart] + [off_the_switch(i) for i in incs if i.toggle in on]
+                specs.append((on, chosen, Guarded(text, chosen)))
+            return apart, specs
+        except Unguardable as e:
+            if e.toggle is None or e.toggle in apart:      # this would go round for ever
+                raise IncError(f'{e} cannot stand behind a switch, and no toggle is to blame: tell the makers of FLL')
+            apart[e.toggle] = str(e)
+        if len(apart) > MOST:
+            raise IncError(f'{len(apart)} toggles have a change that cannot stand behind a switch ({"; ".join(f"{n}: {apart[n]}" for n in sorted(apart))}): '
+                           f'that is too many to try every mix. Finish some of them first: apply their stories, or drop them')
+
+
+def in_which(says, text, incs, path):
+    """the mixes with the fewest toggles that make this mistake: each is checked by itself, the smallest first, and at most 16 of them"""
+    head = lambda b: b.partition('counterexample')[0]
+    for on in sorted(mixes(names_of(incs)), key=len)[:16] if names_of(incs) else ():
+        chosen = [i for i in incs if not i.toggle or i.toggle in on]
+        _, fs = check_text_raw(apply_all(text, order(chosen)), path)
+        if any(lv == 'error' and head(f'[{c}] {m}') == head(says) for lv, c, m in fs):
+            return [on]
+    return [None]
+
+
+def once(found):
+    """each mistake once, with the fewest toggles; what is wrong in every mix needs none"""
+    known = [(on, bs) for on, bs in found if on is not None]
+    plain = [b for on, bs in found if on is None for b in bs]
+    return [(None, b) for b in dict.fromkeys(plain)] + [(on, b) for on, bs in smallest([(o, [b for b in bs if b not in plain]) for o, bs in known]) for b in bs]
+
+
+def off_the_switch(inc):
+    """a story behind a toggle that is on, as a story without one"""
+    new = copy.copy(inc)
+    new.toggle, new.toggles = None, []
+    return new
+
+
+def one_run(g, incs, path):
+    """the one proof for every value of the switches, and what it cannot see"""
+    try:
+        spec, ch = fllc.check_text(g.text, keep=True, path=path)
+    except fllc.SpecError as e:
+        return Result(g.text, bad=[(None, f'[READ] {e}')])
+    fs = sorted(set(spec.findings))
+    say = lambda m: whose(m, g)
+    dead, open_ = Alive(incs, ch, g).dead()
+    bad = [(on, f'[{c}] {say(m)}') for lv, c, m in fs if lv == 'error' for on in breaks(incs, ch, c, m)] + [(on, say(b)) for on, bs in dead for b in bs]
+    unsure = [f'[{c}] {say(m)}' for lv, c, m in fs if lv == 'warn' and c in UNPROVED] + [f'{told(on)}: {say(b)}' for on, b in open_]
+    return Result(g.text, sum(1 for f in fs if f[0] == 'ok'), bad, unsure, [] if bad else to_put_right(incs, g.text, ch, path, g.numbers))
+
+
+def breaks(incs, ch, code, msg):
+    """the mixes with the fewest toggles in which a guarantee is broken; [None]: that is not known here"""
+    m = re.match(r'(\S+) can be broken by (\w+)', msg) if code == 'P3' else None
+    if not m or not names_of(incs):
+        return [None]
+    d, sw = ch.cmd_data[m.group(2)], {n: ch.w.settings[switch(n)] for n in names_of(incs)}
+    post, side = next((post, side) for inv, _, post, side in ch.ref_invariants() + ch.invariants() if inv['id'] == m.group(1))
+    facts = ch.base() + d['inv_pre'] + d['sides'] + [z3.Not(c) for _, c, _ in d['rejects']] + [c for _, c in d['eff']] + side + [z3.Not(post)]
+    text = ' '.join(f.sexpr() for f in facts)
+    names = [n for n in sw if re.search(rf'\b{switch(n)}\b', ' '.join(f.sexpr() for f in facts[len(ch.base()):]))]
+    if 'abstract_' in text or len(names) > 6:                   # a count: only the proof itself adds it up
+        return [None]
+    sol, out = solver(facts, 10000), []
+    for on in sorted(mixes(names), key=len):
+        if not any(o <= on for o in out) and sol.check([sw[n] == int(n in on) for n in names]) != z3.unsat:
+            out.append(on)
+    return out or [None]
+
+
+def whose(msg, g):
+    """a copy of a changed statement is told by the id that people know, and a switch is 1 or 0"""
+    for id, copies in g.copies.items():
+        for c in copies[1:]:
+            msg = re.sub(rf'\b{re.escape(c)}\b', id, msg)
+    return re.sub(r'\b(toggle_\w+) (?!1\b)\d+', r'\1 0', msg)     # every other number is off
+
+
+def applied(path):
+    """the stories that the history next to the spec has"""
+    hp = history_path(path) if path else ''
+    return {h['increment'] for h in stored(hp)}
 
 
 def toggles(text, incs, path=None):
     """every combination of toggles is checked (D6). Increments without a toggle are always on."""
-    names = sorted({i.toggle for i in incs if i.toggle})
+    names = names_of(incs)
     always = [i for i in incs if not i.toggle]
     errs = check_closure(incs)
     results = []
-    for bits in itertools.product([False, True], repeat=len(names)):
-        on = {n for n, b in zip(names, bits) if b}
+    for on in mixes(names):
         chosen = always + [i for i in incs if i.toggle in on]
         try:
             t = apply_all(text, order(chosen))
@@ -149,31 +205,3 @@ def toggles(text, incs, path=None):
         bad = [f'[{c}] {m[:120]}' for lv, c, m in sorted(fs) if lv == 'error']
         results.append((on, sum(1 for f in fs if f[0] == 'ok'), bad))
     return names, errs, results
-
-
-def check_closure(incs):
-    """a toggle holds every increment that depends on one of its increments"""
-    by = {i.name: i for i in incs}
-    errs = []
-    for i in incs:
-        for d in i.depends:
-            if d in by and by[d].toggle and i.toggle != by[d].toggle:
-                errs.append(f'{i.name} depends on {d} (toggle {by[d].toggle}) but is not in that toggle')
-    return errs
-
-
-def order(incs):
-    """dependency order (a linked group is applied as one increment, D4)"""
-    by, out, seen = {i.name: i for i in incs}, [], set()
-    def visit(i, path=()):
-        if i.name in seen:
-            return
-        if i.name in path:
-            raise IncError(f'dependency cycle: {" -> ".join(path + (i.name,))}')
-        for d in i.depends:
-            if d in by:
-                visit(by[d], path + (i.name,))
-        seen.add(i.name); out.append(i)
-    for i in incs:
-        visit(i)
-    return out

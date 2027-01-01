@@ -27,7 +27,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json, re
 import fllc, increments
-from core import patience
+from core import ends, patience
 from core.texts import low
 from fllc import SpecError
 from spoken import Spoken, tell
@@ -118,9 +118,9 @@ def main():
             k = args.index('-o'); dst = args[k + 1]; del args[k:k + 2]
         old, new, path, name = versions(args)
     except (OSError, UnicodeDecodeError, increments.IncError, SpecError) as e:
-        print(f'✗ {e}', file=sys.stderr); sys.exit(1)
+        ends.stop(e)
     except (IndexError, ValueError):
-        print(__doc__, file=sys.stderr); sys.exit(1)
+        ends.usage(__doc__)
     try:
         got = story(old, new, path)
     except SpecError as e:

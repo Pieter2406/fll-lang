@@ -29,7 +29,7 @@ Commands:
   python3 increments.py pin       spec.fll                       pin the judge's verdicts (stored judgments)
   python3 increments.py repin     new.fll old.fll                after a rewording that same.py calls the same: judgments that
                                                                  were current for old.fll are pinned to the text of new.fll
-  python3 increments.py apply     spec.fll inc.fli [-o out.fll] [--by NAME] [--commit SHA] [--owners a,b]
+  python3 increments.py apply     spec.fll inc.fli [-o out.fll] [--by NAME] [--commit SHA] [--owners a,b] [--anyway]
                                                                  apply once its code is shipped; history next to out
                                                                  what a mandatory rule says, and the words and settings it leans on,
                                                                  only an owner changes: --owners, or FLL_OWNERS, or the names in
@@ -48,7 +48,8 @@ Commands:
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import argparse, json
-from core import contexts
+from core import contexts, ends
+from core.whole import alone, keeps, put
 from diffs.lines import IncError, conjuncts, norm, relations, setting_parts, strip_comment
 from diffs.terms import term_body, term_fields, term_model
 from diffs.doc import Doc, canonical_hash, fields_of, item_text, says_undo, spec_hash
@@ -57,9 +58,14 @@ from diffs.apply import _apply_op, _named, apply, apply_all, revert
 from diffs.commuting import commute, read_errors
 from diffs.judgments import fact_current, pin_verdicts, pins_for, repin, repin_file, spec_doc_of
 from diffs.independence import check_text_raw, findings, independent, touched_ids
-from diffs.toggles import Unguardable, check_closure, leaks, order, toggled_spec, toggles, toggles_at_once
+from diffs.toggles import Unguardable, behind_switches, check_closure, leaks, order, prove_all, short, told, toggled_spec, toggles, toggles_at_once
 from diffs.owners import may_apply, owners_of, weakened
-from diffs.history import backlog, gate, history_path, record, retired
+from diffs.history import backlog, gate, history_path, record, recorded, retired, since, stored
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
 
 
 def show_pair(r):
@@ -89,15 +95,32 @@ def do_pin(a):
 
 
 def do_apply(a):
-    inc = a.incs[0]
-    if inc.base and inc.base != spec_hash(a.text):
-        print(f'! based on {inc.base}, this spec is {spec_hash(a.text)}: run `gate` first')
+    inc, cur = a.incs[0], spec_hash(a.text)
+    if inc.base and inc.base != cur:
+        came = since(a.path, inc.base, cur)
+        ok, problems = gate(a.text, inc, came, a.path) if came else (False, [f'it was written on the version {inc.base}, and this one is {cur}. See whether it still says what you want. '
+                                                                            f'Then write `based on {cur}` in it and apply it again'])
+        if ok:
+            print(f'{inc.name} was written on an earlier version, and gets along with what came since: {", ".join(i.name for i in came)}')
+        elif a.itself and '--anyway' not in a.flags:
+            print('\n'.join([f'✗ {inc.name} is not applied, and {a.path} is as it was', *(f'    {p}' for p in problems)]))
+            return 1
+        else:
+            print(f'! {"; ".join(problems)}')
     return store(a, inc, inc, *apply(a.text, inc))
 
 
 def do_revert(a):
     inc, hp = a.incs[0], history_path(a.path)
-    return store(a, inc, _named(inc, 'revert ' + inc.name), *revert(a.text, inc, json.load(open(hp)) if os.path.exists(hp) else None))
+    return store(a, inc, _named(inc, 'revert ' + inc.name), *revert(a.text, inc, stored(hp) if os.path.exists(hp) else None))
+
+
+def worse(old, new, path):
+    """[a mistake that the new text has and the old one had not], each in short"""
+    from stories.files import cut                              # it reads stories with this file, so not at the top
+    wrong = lambda text: {cut(m) for level, _, m in findings(text, path)[1] if level == 'error'}
+    now = wrong(new)
+    return sorted(now - wrong(old)) if now else []
 
 
 def store(a, inc, told, new, undo):
@@ -107,8 +130,11 @@ def store(a, inc, told, new, undo):
         print(f'✗ {why} (give --by <owner>)')
         return 1
     dst = a.out or a.path
-    open(dst, 'w').write(new)
-    record(dst, told, a.text, new, undo, a.by, a.commit)
+    if a.itself and '--anyway' not in a.flags and (wrong := worse(a.text, new, a.path)):
+        print('\n'.join([f'✗ {told.name} is not done, and {a.path} is as it was: after it the spec has {len(wrong)} mistake{"s" * (len(wrong) > 1)} that it did not have', *(f'    {w}' for w in wrong[:5])])
+              + f'\nTo see {"it" if len(wrong) == 1 else "them"} in plain words: the same command with `-o next.fll`, and then fll check next.fll')
+        return 1
+    put(dict([recorded(dst, told, a.text, new, undo, a.by, a.commit), (dst, new)]), unless=(a.path, a.text))        # the history first: it can do without the change, and not the other way round
     print(f'{a.mode} {inc.name}: {spec_hash(a.text)} -> {spec_hash(new)} ({dst})')
     return 0
 
@@ -145,26 +171,20 @@ def do_backlog(a):
 
 
 def do_toggles(a):
-    names = sorted({i.toggle for i in a.incs if i.toggle})
-    try:
-        t, n, bad = toggles_at_once(a.text, a.incs, a.path)
-        print(f'{"✓" if not bad else "✗"} all {2 ** len(names)} combinations of {len(names)} toggles in one run: '
-              f'{n} proved' + ''.join(f'\n    {b}' for b in bad))
-        if '--spec' in a.flags:
-            print(t)
-        if not bad or len(names) > 6:
-            return 1 if bad else 0
-        print('which combinations break it:')
-    except Unguardable as e:
-        print(f'! {e} has no on/off form: checking combination by combination')
-    names, errs, results = toggles(a.text, a.incs, a.path)
-    for e in errs:
-        print(f'✗ {e}')
-    for on, n, bad in results:
-        label = ', '.join(sorted(on)) or 'all off'
-        print(f'{"✓" if not bad else "✗"} {label}: ' + (f'{n} proved' if n is not None else '') + ''.join(f'\n    {b}' for b in bad))
-    print(f'= {len(names)} toggles, {len(results)} combinations, {sum(1 for r in results if r[2])} with errors')
-    return 1 if errs or any(r[2] for r in results) else 0
+    names, r = sorted({i.toggle for i in a.incs if i.toggle}), prove_all(a.text, a.incs, a.path)
+    print(f'{"✗" if r.bad else "?" if r.open else "✓"} all {2 ** len(names)} combinations of {len(names)} toggles in ' +
+          (f'{2 ** len(r.apart)} runs' if r.apart else 'one run') + f': {r.proved} proved')
+    for n in sorted(r.apart):
+        print(f'  ! {n}: {r.apart[n]} has no on/off form, so {n} is really applied in one run and left out in the other')
+    for on, b in r.bad:
+        print(f'    {told(on) + ": " if on is not None else ""}{short(b)}')
+    for b in r.unsure:
+        print(f'    ? not known: {b}')
+    for t, to, what in r.first:
+        print(f'  before {t} is switched {to}: {what}')
+    if '--spec' in a.flags and r.text:
+        print(r.text)
+    return 1 if r.bad else 0
 
 
 def do_gate(a):
@@ -199,17 +219,27 @@ def main(argv):
     try:
         opt, argv = options(argv)
     except IncError as e:
-        print(f'✗ {e}')
-        return 1
+        ends.cannot(e)
     if len(argv) < 3:
-        print(__doc__)
-        return 2
+        ends.usage(__doc__)
+    odd = [x for x in argv[3:] if x.startswith('-') and x not in ('--anyway', '--examples', '--spec')]
+    if odd:
+        ends.cannot(f'increments does not know {", ".join(odd)}, so nothing was done')
+    if argv[1] in ('apply', 'revert', 'pin', 'repin'):
+        with alone(argv[2], opt['-o']):
+            return read_and_run(argv, opt)
+    return read_and_run(argv, opt)
+
+
+def read_and_run(argv, opt):
     others = opt['--others']                               # the other spec files as their part of the story leaves them
-    a = argparse.Namespace(mode=argv[1], path=argv[2], text=open(argv[2]).read(), out=opt['-o'], by=opt['--by'], commit=opt['--commit'],
+    a = argparse.Namespace(mode=argv[1], path=argv[2], text=read(argv[2]), out=opt['-o'], by=opt['--by'], commit=opt['--commit'],
                            owners=owners_of(argv[2], opt['--owners'] or os.environ.get('FLL_OWNERS')), flags=argv[3:])
+    if a.out:
+        keeps(a.out, ('.fll',)) if os.path.realpath(a.out) != os.path.realpath(a.path) else None
+    a.itself = not a.out or os.path.realpath(a.out) == os.path.realpath(a.path)
     if others and not os.path.isdir(others):
-        print(f'✗ --others {others}: no such folder')
-        return 1
+        ends.cannot(f'--others {others}: no such folder')
     with contexts.beside(others):                          # a word this spec takes is read from a file of that folder first
         try:
             return run(a, [x for x in argv[3:] if not x.startswith('--')])
@@ -221,19 +251,16 @@ def main(argv):
 def run(a, files):
     if a.mode == 'repin':
         if not files:
-            print('✗ repin takes the old spec behind the new one')
-            return 1
+            ends.cannot('repin takes the old spec behind the new one')
         print(f'{repin_file(a.path, files[0])} judgments pinned to the new text')
         return 0
     do, need = MODES.get(a.mode, (None, 0))
     a.incs = [load(f, a.text) for f in files]
     if len(a.incs) < need:
-        print(f'✗ {a.mode} takes {"two stories" if need == 2 else "a story"} behind the spec')
-        return 1
+        ends.cannot(f'{a.mode} takes {"two stories" if need == 2 else "a story"} behind the spec')
     if do:
         return do(a)
-    print(__doc__)
-    return 2
+    ends.usage(__doc__)
 
 
 if __name__ == '__main__':

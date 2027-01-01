@@ -145,7 +145,7 @@ class Tidy(unittest.TestCase):
             said, end = tidy.put_straight(self.path)
         finally:
             tidy.signs = was
-        self.assertEqual(end, 1)
+        self.assertEqual(end, 2)
         self.assertIn('stays as it is', said)
         self.assertEqual(self.text(), UNTIDY)
 

@@ -22,16 +22,16 @@ One command from [examples/docking.fll](examples/docking.fll), the docking desk 
     then when ship.cargo is medicine, emits medics.called(id)                [M1 mandatory]
 ```
 
-The same spec says what must always be true, for example that a docked ship fits its dock (`I2`). `move` needs a rule for that too. Forget it (`V1`), and the checker shows a case:
+The same spec says what must always be true, for example that a docked ship fits its dock (`I2`). `move` needs a rule for that too. Forget it (`V1`), and the checker shows how it goes wrong (a part of what it says):
 
 ```text
 I2 can be broken by move
-     line 45: I2 functional every docked Stay s: s.ship.length ≤ s.dock.length
-     line 33: move(known stay, known dock)
-   For example
-     before:   Stay 1 (dock Dock 2, ship Ship 1), Dock 1 (length 0), Dock 2 (length 1), Ship 1 (length 1)
-     asked:    stay Stay 1, dock Dock 1
-     then:     Stay 1.dock becomes Dock 1
+   It can really come about. From the first day on:
+     1. Add dock: a new dock 1, length 2
+     2. Add dock: a new dock 2, length 1
+     3. Register: a new ship 1, length 2, cargo medicine
+     4. Land: a new stay 1, dock 1, ship 1, slot today at 10:30 to 12:00
+     5. Move: stay 1, dock 2
    What to do: let move refuse this case (`requires … else …`), or change I2 when it asks too much
 ```
 
@@ -39,7 +39,7 @@ I2 can be broken by move
 
 ## Try it
 
-You need Python 3.12 or newer. This gives you the command `fll` (version 0.7). Alone, it lists everything it can do:
+You need Python 3.12 or newer. This gives you the command `fll` (version 0.8). Alone, it lists everything it can do:
 
 ```sh
 pip install git+https://github.com/Pieter2406/fll-lang
@@ -47,9 +47,10 @@ fll new my-app.fll && fll check my-app.fll                 # a small spec to sta
 fll read my-app.fll                                        # in plain English, for who approves it; ONE.fli behind it: only what the story changes
 fll new ONE.fli my-app.fll && fll page my-app.fll ONE.fli  # a first story on it, and one page for who approves it: what changes, cases, questions
 fll play my-app.fll -- node my-adapter.mjs                 # does the app keep the rules? For an app in any language
+fll ci                                                     # a whole repository in one command, for your pipeline
 ```
 
-Or try the example in a copy of this repository, with only the solver installed (`pip install -r requirements.txt`):
+Or try the example in a copy of this repository, with only the solver installed (`pip install -r requirements.txt`). Its story is "Ships may stick out up to 10 metres":
 
 ```sh
 python3 checker/fllc.py examples/docking.fll                                      # 38 proved, 0 errors
@@ -58,19 +59,18 @@ python3 checker/gaps.py examples/docking.fll examples/docking.DOCK-7.fli        
 python3 checker/unsaid.py examples/docking.fll examples/docking.DOCK-7.fli        # and what does it not speak of?
 ```
 
-`examples/docking.DOCK-7.fli` is the story "Ships may stick out up to 10 metres", written as a change to the spec.
-
 ## How it works
 
 1. **Write.** People say what they want, an AI drafts the FLL, a person approves it in plain English (`fll read`) and by examples.
    Every question that was asked stands in the spec with its answer ([`answers.py`](checker/README.md)). `missing.py` lists what it leaves out of an old app.
 2. **Check.** The [grammar](grammar/fll.grammar) says whether every line is FLL, and where not. Then the checker (built on
    the Z3 solver) proves that every command can be accepted, no rule is dead and nothing that must always hold can be broken.
+   Stories behind a toggle are proved for every mix of on and off ([`fll toggles`](checker/README.md#stories-behind-a-toggle)).
 3. **Build.** One AI [picks the spec files](checker/README.md#from-a-story-to-code) that a story is about, one AI reads those whole and builds.
    `story.py` says which commands a story changes: only those are built again. The rest is proved to stay the same.
 4. **Test.** The tests of the story come from the spec, as plain data for any programming language.
    [`apptest/`](apptest/README.md) plays them on a real app and says which rules they show, and stops a release that breaks one.
-   Try it on [a small app](examples/docking-app/README.md) with mistakes to make in it, or on [one app in Go and in PHP](examples/rooms-app/README.md) with one check for both.
+   [`fll bug`](apptest/README.md#something-went-wrong) sorts out what is behind a bug: the app, the spec, or a rule that nobody wrote. Try it on [a small app](examples/docking-app/README.md) with mistakes to make in it, or on [one app in Go and in PHP](examples/rooms-app/README.md) with one check for both.
 5. **Guard.** A rule marked `mandatory` or `integrity`, and every word and setting it leans on, is [changed only by an owner](checker/README.md#owners).
 
 What cannot be proved, such as "decisions are explained", stays plain text. An AI judge weighs it and must quote the rules it read.
@@ -82,7 +82,7 @@ What cannot be proved, such as "decisions are explained", stays plain text. An A
 | Does an AI build a story right the first time from the spec? | [9 of 10](loop/rooms/README.md) on a small room-booking app: five stories, each built by two AI models that did not see the tests |
 | Does the checker catch mistakes in a spec? | [11 of 11](checker/mutations.report.txt) bugs planted in the room-booking example |
 | Does the release check notice a mistake in the app? | [11 of 11](examples/docking-app/README.md) made in the example app (8 before the tests were made better with them). In [635 mistakes](apptest/README.md) planted in compiled code, 90 % |
-| Does FLL hold up on a language as its subject? | FLL's own rules are [written in FLL](self/fll.fll), and the checker proves [630 properties](self/fll.report.txt) of them |
+| Does FLL hold up on a language as its subject? | FLL's own rules are [written in FLL](self/fll.fll), and the checker proves [629 properties](self/fll.report.txt) of them |
 
 These are small measurements, made by the authors of FLL themselves. FLL was also tried on larger, private apps. Those specs are not here, so nobody else can check that.
 [What we learned there](lessons.md): once the spec is right, building goes well; the weak spot is **writing a complete story**, so ask `gaps.py` and `unsaid.py`.
@@ -95,7 +95,7 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 | Read | For |
 |---|---|
 | [VISION.md](VISION.md) | what FLL is for, for whom, and how a change is judged |
-| [lessons.md](lessons.md), [related.md](related.md) | what we learned; FLL next to other tools and research, what it took over and gives back |
+| [lessons.md](lessons.md), [frameworks.md](frameworks.md), [related.md](related.md) | what we learned; FLL next to Spec Kit, OpenSpec, BMAD and Kiro; and next to provers and research: what it took over |
 | [CHANGELOG.md](CHANGELOG.md) | what changed, per version |
 | [language-v0.4.md](language-v0.4.md) | the whole language, and what the checker proves |
 | [increments-v0.2.md](increments-v0.2.md) | stories as changes to a spec |
@@ -112,7 +112,7 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 | [`patterns/`](patterns/README.md) | how each part of a spec is built well in code |
 | [`quint/`](quint/README.md) | promises in time ("answered within 5 days"), checked with Quint |
 | `self/` | FLL written in FLL, and [the rules of this repository](self/repo.fll) |
-| [`viz/`](viz/README.md) | the visualizer shows one spec with its proofs, the explorer draws any set of specs as one map; both open your `.fll` files in your browser |
+| [`viz/`](viz/README.md) | the visualizer shows one spec with its proofs, the explorer draws any set of specs as one map; both open your `.fll` files in your browser. [`fll board`](viz/README.md#the-board-plan-and-follow-the-stories-of-a-product) makes a story map and a board for a product owner |
 | `site/`, `docs/` | the source of [the website](https://pieter2406.github.io/fll-lang/), and the pages that `site/build.sh` makes from it |
 
 ## Change something

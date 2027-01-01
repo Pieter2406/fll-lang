@@ -26,6 +26,8 @@ Ends with 1 while a point is open or a decision is wrong, so a spec is not finis
 import collections, glob, hashlib, json, math, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, grammar
+from core import ends
+from core.whole import put
 from core.plain import sentences
 from rulebook.reading import parts, spaced
 
@@ -229,22 +231,21 @@ def main():
         start = args.pop(i + 1) if i + 1 < len(args) and not args[i + 1].startswith('-') and not os.path.exists(args[i + 1]) else ''
     paths = [a for a in args if a not in ('--list', '--pin', '--json')]
     if len(paths) < 2 or any(p.startswith('-') for p in paths):
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     olds = [f for p in paths[1:] for f in (sorted(glob.glob(os.path.join(p, '**', '*.fll'), recursive=True)) if os.path.isdir(p) else [p])]
     try:
         new, old = read(paths[0]), [read(f) for f in olds]
     except (OSError, UnicodeDecodeError, fllc.SpecError) as e:
-        sys.exit(f'✗ {e}')
+        ends.stop(e)
     pts, lean = compare(new, old)
     if not pts:
-        sys.exit('✗ there is no rule in the old specs')
+        ends.cannot('there is no rule in the old specs')
     keep, wrong = re.sub(r'\.fll$', '', paths[0]) + '.old.txt', []
     if os.path.exists(keep):
         with open(keep, encoding='utf-8') as f:
             wrong, lines = decide(f.read(), pts, statements(new))
         if '--pin' in args:
-            with open(keep, 'w', encoding='utf-8') as f:
-                f.write('\n'.join(lines))
+            put({keep: '\n'.join(lines)})
             wrong, _ = decide('\n'.join(lines), pts, statements(new))
     if '--json' in args:
         print(json.dumps({'points': {n: {k: v for k, v in p.items() if k != 'words'} | {'open': is_open(p)} for n, p in pts.items()},

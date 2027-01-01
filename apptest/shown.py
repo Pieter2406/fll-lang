@@ -18,12 +18,18 @@ the fields that the app does not show. That needs nothing of the language the ap
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'checker'), os.path.join(HERE, '..', 'loop')]
-import cases, fllc, mistakes, reference
+import cases, fllc, mistakes, reader, reference
 from core.patience import spread
 from stories.turns import alone
 import play
 
 CANNOT = (ValueError, KeyError, TypeError, AttributeError, IndexError, StopIteration, reference.Skip, reference.Wrong, reference.Full, fllc.SpecError)
+
+
+def knows(path):
+    """the names of all that this spec speaks of doing or asking: its commands and queries"""
+    spec = fllc.Spec(fllc.read_spec(path))
+    return sorted({*spec.commands, *(reader.query(q)[0] for q in spec.queries)})
 
 
 def situation(checker, t):

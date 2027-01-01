@@ -269,12 +269,12 @@ invariants''')
                 self.assertEqual(f.read(), r.stdout)
             r = run('a.fll', 'boook')
             self.assertEqual(r.returncode, 1)
-            self.assertIn('Did you mean "book"?', r.stdout)
+            self.assertIn('Did you mean "book"?', r.stderr)
             r = run('b.fll')
             self.assertEqual(r.returncode, 1)
-            self.assertIn('✗ b.fll: line 17', r.stdout)
-            self.assertIn('fll check b.fll', r.stdout)
-            self.assertEqual(run('c.fll').returncode, 1)
+            self.assertIn('✗ b.fll: line 17', r.stderr)
+            self.assertIn('fll check b.fll', r.stderr)
+            self.assertEqual(run('c.fll').returncode, 2)
 
 
 class OnTheSite(unittest.TestCase):

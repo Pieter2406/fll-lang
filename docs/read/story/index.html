@@ -10,6 +10,7 @@
 body { margin: 0 auto; max-width: 48rem; padding: 1rem 1rem 6rem; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; overflow-wrap: anywhere }
 h1 { font-size: 1.6rem; line-height: 1.25 } h2 { margin-top: 2.5rem; font-size: 1.3rem } h3 { margin: 1.6rem 0 .5rem; font-size: 1.08rem } h4 { margin: 1.2rem 0 .3rem; font-size: 1rem }
 .soft { color: var(--soft) }
+summary { min-height: 2.75rem; padding: .6rem 0; font-weight: 600; cursor: pointer }
 ul { padding-left: 1.2rem } li { margin: .3rem 0 } ul ul { margin: .2rem 0 }
 fieldset { margin: .8rem 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); min-width: 0 }
 legend { padding: 0 .4rem; font-weight: 600; background: var(--bg); border-radius: .3rem }
@@ -97,18 +98,36 @@ function back(name, asks) {
 // --- the page itself
 const all = [...document.querySelectorAll('[data-what]')], key = 'fll ' + document.body.dataset.key, by = id => document.getElementById(id)
 const read = f => ({ what: f.dataset.what, said: f.querySelector('input:checked')?.value || '', text: f.querySelector('textarea').value })
-const keep = () => { try { localStorage.setItem(key, JSON.stringify(all.map(read))) } catch { } }
+// What somebody said is kept in three places, for none of them is sure. The history of this tab is there at once, also when the page loads again straight after
+// the last key. The two stores of the browser are there in every tab and every next day, but a browser writes them a moment later, and of a page that is a
+// file on a computer it now and then loses what is in the first. The newest of the three counts
+const base = new Promise((yes, no) => { const r = indexedDB.open('fll', 1); r.onupgradeneeded = () => r.result.createObjectStore('said'); r.onsuccess = () => yes(r.result); r.onerror = no })
+base.catch(() => { })
+const in_base = (how, f) => base.then(b => new Promise((yes, no) => { const r = f(b.transaction('said', how).objectStore('said')); r.onsuccess = () => yes(r.result); r.onerror = no }))
+let at = 0, elsewhere = []                                     // when this was said; what was said of cases that are no longer on this page
+const keep = (when = Date.now()) => {
+  const now = { at: at = when, said: [...all.map(read), ...elsewhere] }
+  for (const put of [() => history.replaceState({ [key]: now }, ''), () => localStorage.setItem(key, JSON.stringify(now))]) try { put() } catch { }
+  in_base('readwrite', s => s.put(now, key)).catch(() => { })
+}
+const kept = k => Array.isArray(k) ? { at: 1, said: k } : k?.said ? k : null                // an array: how a page of before kept it
 const count = () => { const n = all.map(read).filter(a => a.said || a.text.trim()).length; by('count').textContent = `${n} of ${all.length} said` }
-try {
-  const kept = new Map((JSON.parse(localStorage.getItem(key)) || []).map(a => [a.what, a]))        // by what it is about, not by its place
+const show = got => {
+  if (!got || got.at <= at) return
+  const said = new Map(got.said.map(a => [a.what, a]))         // by what it is about, not by its place
+  elsewhere = got.said.filter(a => (a.said || a.text) && !all.some(f => f.dataset.what === a.what))
   all.forEach(f => {
-    const a = kept.get(f.dataset.what)
+    const a = said.get(f.dataset.what)
     if (!a) return
     const box = a.said && f.querySelector(`input[value="${a.said}"]`)
     if (box) box.checked = true
     f.querySelector('textarea').value = a.text
   })
-} catch { }
+  keep(got.at)
+  count()
+}
+for (const get of [() => history.state?.[key], () => JSON.parse(localStorage.getItem(key))]) try { show(kept(get())) } catch { }
+in_base('readonly', s => s.get(key)).then(k => show(kept(k))).catch(() => { })
 count()
 document.addEventListener('input', () => { keep(); count() })
 by('copy').addEventListener('click', async () => {

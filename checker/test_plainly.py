@@ -6,6 +6,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..'))
 from fll import cli
+import plainly
+
+ROOT = os.path.dirname(HERE)
 
 GOOD = cli.START.format(name='Rooms', file='rooms.fll')
 BROKEN = GOOD.replace('people count fixed', 'people count').replace('\ninvariants\n', '''
@@ -157,8 +160,39 @@ commands
         self.assertIn('✓ a.fll', r.stdout)
         self.assertIn('✗ b.fll', r.stdout)
         r = run('c.fll')
-        self.assertEqual((r.returncode, r.stdout.startswith('✗ c.fll cannot be read: No such file')), (1, True), r.stdout)
+        self.assertEqual((r.returncode, r.stdout.startswith('✗ c.fll: No such file')), (2, True), r.stdout)
         self.assertEqual(run('--al', 'a.fll').returncode, 2)
+
+    def test_not_proved_is_said_first(self):
+        """a guarantee that the checker could not decide is no advice, and there is no tick above it (F24)"""
+        run = lambda *a: subprocess.run([sys.executable, os.path.join(HERE, 'plainly.py'), *a], capture_output=True, text=True, cwd=self.dir.name)
+        leave = os.path.join(ROOT, 'examples', 'leave.fll')
+        r = run(leave)
+        first, rest = r.stdout.split('\n', 1)
+        self.assertEqual((r.returncode, first), (0, f'? {leave}: no mistakes found, but 3 things are not proved and 3 things are for a person to decide'), r.stdout)
+        self.assertNotIn('✓', r.stdout)
+        part = rest.split('Not proved here, so a test of your app has to watch it:\n')[1].split('\n\n')[0]
+        self.assertEqual(part.count('  - '), 3, part)
+        self.assertIn('I4', part)
+        self.assertNotIn('I4', rest.partition('Worth a look, not wrong:')[2].split('\n\n')[0])
+        self.assertEqual(run('--strict', leave).returncode, 1)
+        with open(os.path.join(self.dir.name, 'good.fll'), 'w') as f:
+            f.write(GOOD)
+        r = run('--strict', 'good.fll')
+        self.assertEqual((r.returncode, r.stdout[:1]), (0, '✓'), r.stdout)
+        self.assertNotIn('Not proved here', r.stdout)
+
+    def test_no_answer_in_time_is_not_proved(self):
+        """whatever the solver gave up on counts, not only a guarantee"""
+        text, spec = plainly.fllc.prove(os.path.join(ROOT, 'examples', 'docking.fll'))
+        for code, msg in (('P1', 'land: the solver could not decide whether its effects contradict'), ('P2', 'R1: the solver could not decide whether it can apply'),
+                          ('P3', 'I2 with move: the solver could not decide (timeout)'), ('P6', 'Stay.ship with move: the solver could not decide')):
+            spec.findings.append(('warn', code, msg))
+        lines = list(plainly.Report('docking.fll', text, spec).lines())
+        self.assertEqual(lines[0], '? docking.fll: no mistakes found, but 4 things are not proved')
+        spec.findings = [f for f in spec.findings if f[0] != 'warn'] + [('warn', 'P3', 'I2 with move: the solver could not decide (timeout)'), ('error', 'P2', 'R1: can never apply')]
+        lines = list(plainly.Report('docking.fll', text, spec).lines())
+        self.assertEqual(lines[0], '✗ docking.fll: one thing to mend, and one thing is not proved')
 
     def test_the_fll_command_uses_it(self):
         self.check(GOOD)

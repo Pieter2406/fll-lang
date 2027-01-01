@@ -43,6 +43,8 @@ For the story as a whole: is there an action that none of its commands stands fo
 the product?
 And the sentences (axioms) that the story adds or rewrites: no case plays a sentence and no test holds a build to it, so what the product
 refuses, changes or keeps in an order is better said in a rule.
+Are there more than fifteen questions, then five come first: one of a sort in turn, and the sorts by how often an answer told something that the
+story did not have (overlooked/first.py). Who has little time answers those. The others are all there too.
 This reads the lines of the story and proves nothing. A command that only behaves differently through a word of the glossary or a
 setting, and reads the same things, is not asked about (the word is): gaps.py shows that one. A spec that has errors, before or after the story, is refused: a command that
 cannot be read would be left out without a word. That is by the quick checks of fllc.py; no proof is run."""
@@ -50,8 +52,11 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, increments, story as st
 from fllc import SpecError, z3
+from core import ends
+from core.plain import left_out, will_not
 from core.proofs import solver
 from core.texts import low, says, sentence, split_when
+from overlooked.first import FEW, FIRST, in_turn
 from overlooked.looks import spelled_out
 from reader import SIGNS
 from spoken import Spoken, plain, short, tell
@@ -82,6 +87,10 @@ STATES = '{}. {} at every {}, whatever its {}: {}. Is it so in the product{}, or
 SORTED = '{}. {} at the {}: {}. Does a {} that is {} count there or not? Say it for each: what is not named in a rule falls on one side without a word.'
 ACTION = 'Is there an action in this change that none of these commands stands for?'
 NO_COMMAND = 'Is there an action in this change? The story has no command for one.'
+START = 'Start with these five. On earlier stories such questions most often told something that was missing.'
+DECIDED = ('Decided before: the product does not do this, on purpose. Does the story change that? Then it takes the sentence away: `retire` and its id.')
+ON_PURPOSE = ('  It does not do that, on purpose? Then the story says so, and nobody takes it for forgotten:\n'
+              '  add axiom <id> <rank> Not: <what the product does not do>.')
 OUT = {                                                        # kind: (what it is, what it cannot hold and can still be sent)
     'count': ('a count', 'a number below 0, or one that is not whole'),
     'percent': ('a percentage', 'a number below 0, or one that is not whole'),
@@ -118,7 +127,7 @@ def checked(text, path, when):
     wrong = [f'[{code}] {said}' for level, code, said in spec.findings if level == 'error']
     if wrong:
         raise SpecError(f'the spec has {len(wrong)} error{"s" if len(wrong) > 1 else ""} {when} the story, put {"those" if len(wrong) > 1 else "that"} '
-                        f'right first: {wrong[0]}')
+                        f'right first: {wrong[0]}' + (f'\nTo see it in plain words: fll check {path}' if when == 'before' and path else ''))
     return spec, ck
 
 
@@ -314,17 +323,17 @@ ON_LIST = re.compile(r'\w+ in \w+')                            # `p in people`: 
 
 
 def words(old, new):
-    """[(word, question)] for every word of the glossary that the story adds or gives another meaning"""
+    """[(word, sort of question, question)] for every word of the glossary that the story adds or gives another meaning"""
     said = lambda how, what, args: (how, tokens(what), args)
     before, out = {key: said(how, what, args) for key, _, how, what, args in meanings(old)}, []
     for key, sign, how, what, args in meanings(new):
         if before.get(key) == said(how, what, args) or key not in before and ON_LIST.fullmatch(what):
             continue
         if how == 'means':
-            out.append((sign, MEANT.format(sign, what)))
+            out.append((sign, 'meant', MEANT.format(sign, what)))
             continue
         (open_, there), where = YES if what == 'yes/no' else VALUE, asked_in(new, key[:-1])
-        out.append((sign, open_.format(sign, what) + (there.format(says(where)) if where else '')))
+        out.append((sign, 'yes' if what == 'yes/no' else 'value', open_.format(sign, what) + (there.format(says(where)) if where else '')))
     return out
 
 
@@ -384,56 +393,75 @@ def through(spec, ck, T, f, looks):
 
 
 def states(old, new, ck):
-    """[(field, question)] for every new state that some rule goes past, or that rules sort by a value they were not written for"""
+    """[(field, sort of question, question)] for every new state that some rule goes past, or that rules sort by a value they were not written for"""
     out = []
     for T, f, what, more in new_states(old, new):
         if by := through(new, ck, T, f, False):
-            out.append((f'{T}.{f}', STATES.format(what, 'These look' if len(by) > 1 else 'This looks', T, f, '; '.join(by), ', each of them' if len(by) > 1 else '')))
+            out.append((f'{T}.{f}', 'states', STATES.format(what, 'These look' if len(by) > 1 else 'This looks', T, f, '; '.join(by), ', each of them' if len(by) > 1 else '')))
         if more and (by := through(new, ck, T, f, True)):
-            out.append((f'{T}.{f}', SORTED.format(what, 'These look' if len(by) > 1 else 'This looks', f, '; '.join(by), T, says(more, 'or'))))
+            out.append((f'{T}.{f}', 'sorted', SORTED.format(what, 'These look' if len(by) > 1 else 'This looks', f, '; '.join(by), T, says(more, 'or'))))
     return out
 
 
+def touched(b, ck, got):
+    """the words of the glossary that what the story changes is about"""
+    out = {f.split('.')[0] for f in got['fields'] + [s['field'] for s in got['states']]}
+    lines = ' '.join(w['word'] for w in got['words'])
+    for name in (c['command'].split('(')[0] for c in got['commands']):
+        out |= {ft['T'] for ft, _ in ck.input_types[name].values() if ft['k'] == 'ref'}
+        lines += ' ' + ' '.join(r['text'] for r in b.rules if r['cmd'] == name)
+    return out | set(re.findall(r'\b[A-Z]\w*', lines)) & set(b.terms)
+
+
+def decided(a, b, ck, got):
+    """[{'id', 'text'}]: what was decided before not to do, on purpose, about a word that the story touches; one that names no word is always there"""
+    stays, on = {(x['id'], will_not(x['text'])) for x in b.axioms}, touched(b, ck, got)
+    return [{'id': id, 'text': said} for id, said, about in left_out(a) if (id, said) in stays and (not (names := {*about, *re.findall(r'\b[A-Z]\w*', said)} & set(a.terms)) or names & on)]
+
+
 def unsaid(old, new, path=None):
-    """{'commands': [{'command', 'questions': [{'about': [input], 'text'}]}], 'words': [{'word', 'text'}],
-    'states': [{'field', 'text'}], 'fields': [what a thing that was there has more], 'story': [question],
-    'sentences': [{'id', 'was': 'new' | 'changed', 'text'}], 'gone': [command]}"""
+    """{'commands': [{'command', 'questions': [{'sort', 'about': [input], 'text'}]}], 'words': [{'word', 'sort', 'text'}],
+    'states': [{'field', 'sort', 'text'}], 'fields': [what a thing that was there has more], 'story': [question],
+    'sentences': [{'id', 'was': 'new' | 'changed', 'text'}], 'gone': [command]}, and what was decided before not to do, when there is
+    something: 'on_purpose': [{'id', 'text'}]"""
     (a, ca), (b, cb) = checked(old, path, 'before'), checked(new, path, 'after')
     commands = []
     for cmd, d in b.commands.items():
         got, made = read(b, cb, cmd), since(b, cb, cmd)
         same = cmd in a.commands and own(a, ca, cmd) == own(b, cb, cmd)     # then only other lines can make it read something else
-        ask = [] if same else [{'about': [], 'text': SENT}, {'about': [], 'text': KEPT}]
+        ask = [] if same else [{'sort': 'sent', 'about': [], 'text': SENT}, {'sort': 'kept', 'about': [], 'text': KEPT}]
         if not same or read(a, ca, cmd) != got:                             # a word of the glossary with another meaning
-            ask.append({'about': [], 'text': LOOKS.format(says(looks(b, got))) if looks(b, got) else LOOKS_AT_NOTHING})
+            ask.append({'sort': 'looks', 'about': [], 'text': LOOKS.format(says(looks(b, got))) if looks(b, got) else LOOKS_AT_NOTHING})
         if same:                                                            # only what a maker of what it changes refuses on now, and did not
             was, now = since(a, ca, cmd, fields=True), since(b, cb, cmd, fields=True)
             made = {k: more for k, v in made.items() if (more := {r: w for r, w in v.items() if now[k][r] - was.get(k, {}).get(r, set())})}
         if made:
-            ask.append({'about': [], 'text': again(b, cb, made)})
+            ask.append({'sort': 'again', 'about': [], 'text': again(b, cb, made)})
         for names, what, left in [] if same else kinds(cb, cmd):
-            ask.append({'about': names, 'text': f'{says(names)} {"is" if len(names) == 1 else "are each"} {what}. What happens with {left}?'})
+            ask.append({'sort': 'out', 'about': names, 'text': f'{says(names)} {"is" if len(names) == 1 else "are each"} {what}. What happens with {left}?'})
         for names in [] if same else [typed(cb, cmd)]:
             if names:
-                ask.append({'about': names, 'text': TYPED.format(f'{says(names)} {"is" if len(names) == 1 else "are each"}')})
+                ask.append({'sort': 'typed', 'about': names, 'text': TYPED.format(f'{says(names)} {"is" if len(names) == 1 else "are each"}')})
         for names in [] if same else [taken(b, cb, cmd)]:
             if names:
-                ask.append({'about': names, 'text': (TAKES if len(names) > 1 else TAKES_ONE).format(says(names))})
+                ask.append({'sort': 'takes', 'about': names, 'text': (TAKES if len(names) > 1 else TAKES_ONE).format(says(names))})
         said = [u for u in b.undone if u['cmd'] == cmd]
         if not same and does(b, cb, cmd) and otherwise(cb, cmd, said):
             whens = ', or when '.join(when_of(u) for u in said)
-            ask.append({'about': [], 'text': BACK.format(does(b, cb, cmd)).replace('. Can ', '. ' + ELSE.format(whens) + 'can ' if said else '. Can ', 1)})
+            ask.append({'sort': 'back', 'about': [], 'text': BACK.format(does(b, cb, cmd)).replace('. Can ', '. ' + ELSE.format(whens) + 'can ' if said else '. Can ', 1)})
         if ask:
             commands.append({'command': f'{cmd}({", ".join(n for n, _ in d["args"])})', 'questions': ask})
     before = {x['id']: x['text'] for x in a.axioms}
     sentences = [{'id': x['id'], 'was': 'changed' if x['id'] in before else 'new', 'text': x['text']}
-                 for x in b.axioms if before.get(x['id']) != x['text']]
+                 for x in b.axioms if before.get(x['id']) != x['text'] and not will_not(x['text'])]
     gone = [cmd for cmd in a.commands if cmd not in b.commands]
     story = [f'The story takes {says(gone)} away. Is that gone from the product too?'] if gone else []
     story += [ACTION] if commands else [NO_COMMAND] if sentences or gone else []
-    return {'commands': commands, 'words': [{'word': w, 'text': q} for w, q in words(a, b)],
-            'states': [{'field': f, 'text': q} for f, q in states(a, b, cb)], 'fields': [f'{T}.{f}' for T in b.records for f in b.records[T]['fields'] if T in a.records and f not in a.records[T]['fields']],
+    out = {'commands': commands, 'words': [{'word': w, 'sort': s, 'text': q} for w, s, q in words(a, b)],
+            'states': [{'field': f, 'sort': s, 'text': q} for f, s, q in states(a, b, cb)], 'fields': [f'{T}.{f}' for T in b.records for f in b.records[T]['fields'] if T in a.records and f not in a.records[T]['fields']],
             'story': story, 'sentences': sentences, 'gone': gone}
+    kept = decided(a, b, cb, out)
+    return {**out, 'on_purpose': kept} if kept else out
 
 
 def main():
@@ -442,9 +470,9 @@ def main():
         old, new, path, _ = st.versions(args)
         got = unsaid(old, new, path)
     except (OSError, UnicodeDecodeError, increments.IncError, SpecError) as e:
-        sys.exit(f'✗ {e}')
+        ends.stop(e)
     except (IndexError, ValueError):
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     if '--json' in sys.argv:
         print(json.dumps(got, indent=1, ensure_ascii=False))
         return
@@ -458,35 +486,49 @@ def main():
 
 
 def parts(got):
-    """[(heading, [(question, actions)])]: one that is asked of more actions stands once, with these behind it"""
-    asked = {}                                              # {question: the actions it is asked of}
+    """[(heading, [(question, actions)])]: one that is asked of more actions stands once, with these behind it. When there are many, the five
+    that bring most come first (overlooked/first.py), each with its action behind it, and the others follow in the order of the story"""
+    asked, sort = {}, {}                                    # {question: the actions it is asked of}, {question: of which sort it is}
     for c in got['commands']:
         for q in c['questions']:
             asked.setdefault(q['text'], []).append(low(c['command'].split('(')[0]))
+            sort[q['text']] = q['sort']
+    sort.update({q['text']: q['sort'] for q in got['words'] + got['states']})
+    sort.update({q: 'action' if q in (ACTION, NO_COMMAND) else 'gone' for q in got['story']})
     out = [('Asked of more than one action. Say it for each of them.', [(q, of) for q, of in asked.items() if len(of) > 1])]
     out += [(sentence(low(c['command'].split('(')[0])), [(q['text'], []) for q in c['questions'] if len(asked[q['text']]) == 1]) for c in got['commands']]
-    return out + [('The words of the glossary', [(w['text'], []) for w in got['words']]),
-                  ('What a thing can be from now on', [(q['text'], []) for q in got['states']]), ('The story', [(q, []) for q in got['story']])]
+    out += [('The words of the glossary', [(w['text'], []) for w in got['words']]),
+            ('What a thing can be from now on', [(q['text'], []) for q in got['states']]), ('The story', [(q, []) for q in got['story']])]
+    if len(sort) <= FEW:
+        return out
+    first = in_turn(list(sort), sort.get)[:FIRST]
+    return [(START, [(q, asked.get(q, [])) for q in first])] + [(head, [(q, of) for q, of in those if q not in first]) for head, those in out]
 
 
 def show(got, say, args):
     """the questions, numbered"""
-    n = 0
+    n, those = 0, parts(got)
     print('What has the story no place for? Say of each what the product does.')
-    for head, questions in parts(got):
+    for i, (head, questions) in enumerate(those):
+        if i == 1 and those[0][0] == START:
+            print(f'\nAnd then the other {sum(len(q) for _, q in those[1:])}.')
         print(f'\n{head}' if questions else '', end='\n' if questions else '')
         for q, of in questions:
             n += 1
             tell(say(q), f'{n:3}. ')
             if of:
                 tell(says(of), ' ' * 5)
+    if got.get('on_purpose'):
+        print(f'\n{DECIDED}')
+    for x in got.get('on_purpose', []):
+        tell(' '.join(x['text'].split()), f'   {x["id"]}: ')
     if got['sentences']:
         print(f'\nSaid in a sentence only ({len(got["sentences"])}). No case plays a sentence and no test holds a build to it: what the product '
               'refuses, changes\nor keeps in an order is better said in a rule.')
     for x in got['sentences']:
         print(f'   {x["id"]} ({x["was"]}): {short(x["text"])}')
     if '--from' not in args:
-        print(f'\nAn answer goes into the story: as a rule, a field or a word, and as a line under `# Answers`. Then see its cases again:\n  fll gaps {" ".join(args)}')
+        print(f'\nAn answer goes into the story: as a rule, a field or a word, and as a line under `# Answers`. Then see its cases again:\n  fll gaps {" ".join(args)}\n{ON_PURPOSE}')
 
 
 if __name__ == '__main__':

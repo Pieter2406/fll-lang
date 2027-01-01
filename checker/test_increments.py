@@ -370,7 +370,10 @@ class Groups(unittest.TestCase):
         self.assertIn('refuses toggle_t = 1 and (attendees > 40) as big [R50 business]', t)
         self.assertIn('refuses toggle_t ≠ 1 and (date(slot.start) - today > max_days_ahead) as too_far', t)
         with self.assertRaises(I.Unguardable):
-            I.toggled_spec(TEXT, [make('  toggle t\n  set R7.rank to integrity, was business', 'B')])
+            I.toggled_spec(TEXT, [make('  toggle t\n  set Booking.attendees to "optional count", was count', 'B')])
+        t = I.toggled_spec(TEXT, [make('  toggle t\n  set R7.rank to integrity, was business', 'B')])            # a rank: the rule stands there twice
+        self.assertIn('refuses toggle_t ≠ 1 and (slot.end - slot.start > max_minutes) as too_long [R7 business]', t)
+        self.assertIn('refuses toggle_t = 1 and (slot.end - slot.start > max_minutes) as too_long [R7_t integrity]', t)
         # a rule that says what must hold, and effects, behind a switch: both readings are proved in one run
         b = make('  toggle u\n  add rule to cancel: requires booking.attendees < 9 if actor is a Member else big  [R51]\n'
                  '  add rule to cancel: then booking.attendees becomes 1  [R52]\n  retire R3', 'B')
@@ -1114,8 +1117,8 @@ class WordsBetweenFiles(unittest.TestCase):
 
     def cli(self, *args):
         got = subprocess.run([sys.executable, os.path.join(HERE, 'increments.py'), *args], capture_output=True, text=True)
-        self.assertEqual(got.stderr, '')
-        return got.returncode, got.stdout
+        self.assertEqual('' if got.returncode == 2 else got.stderr, '')
+        return got.returncode, got.stdout + got.stderr
 
     def other(self, tmp, base=''):
         p = os.path.join(tmp, 'CARD-2.fli')
@@ -1207,12 +1210,12 @@ class WordsBetweenFiles(unittest.TestCase):
         proved = (0, '✓ CARD-1 × CARD-2: independent, proved\n')
         self.assertEqual(self.cli('--others', tmp, 'independent', spec, one, two), proved)             # an option may stand anywhere
         self.assertEqual(self.cli('independent', '--others', tmp, spec, one, two), proved)
-        self.assertEqual(self.cli('independent', spec, one, two, '--others', tmp, '--others', tmp), (1, '✗ --others is given twice\n'))
-        self.assertEqual(self.cli('independent', spec, one, two, '--others', ''), (1, '✗ --others needs a value behind it\n'))
-        self.assertEqual(self.cli('independent', spec, one, '--others', tmp), (1, '✗ independent takes two stories behind the spec\n'))
-        self.assertEqual(self.cli('commute', spec, one), (1, '✗ commute takes two stories behind the spec\n'))
-        self.assertEqual(self.cli('gate', spec), (1, '✗ gate takes a story behind the spec\n'))
-        self.assertEqual(self.cli('apply', spec), (1, '✗ apply takes a story behind the spec\n'))
+        self.assertEqual(self.cli('independent', spec, one, two, '--others', tmp, '--others', tmp), (2, '✗ --others is given twice\n'))
+        self.assertEqual(self.cli('independent', spec, one, two, '--others', ''), (2, '✗ --others needs a value behind it\n'))
+        self.assertEqual(self.cli('independent', spec, one, '--others', tmp), (2, '✗ independent takes two stories behind the spec\n'))
+        self.assertEqual(self.cli('commute', spec, one), (2, '✗ commute takes two stories behind the spec\n'))
+        self.assertEqual(self.cli('gate', spec), (2, '✗ gate takes a story behind the spec\n'))
+        self.assertEqual(self.cli('apply', spec), (2, '✗ apply takes a story behind the spec\n'))
         bad = os.path.join(tmp, 'bad.fll')
         with open(bad, 'w') as f:
             f.write(open(spec).read().replace('status out | back', 'status out |'))
@@ -1237,8 +1240,8 @@ class WordsBetweenFiles(unittest.TestCase):
         self.assertEqual((code, out.split(':')[0], 'does not publish' in out), (0, '✓ all 1 combinations of 0 toggles in one run', False))
         code, out = self.cli('toggles', spec, one, two)
         self.assertEqual((code, f'[L2] {self.NOT}' in out), (1, True))
-        self.assertEqual(self.cli('independent', spec, one, two, '--others', 'nowhere'), (1, '✗ --others nowhere: no such folder\n'))
-        self.assertEqual(self.cli('independent', spec, one, two, '--others'), (1, '✗ --others needs a value behind it\n'))
+        self.assertEqual(self.cli('independent', spec, one, two, '--others', 'nowhere'), (2, '✗ --others nowhere: no such folder\n'))
+        self.assertEqual(self.cli('independent', spec, one, two, '--others'), (2, '✗ --others needs a value behind it\n'))
         empty = os.path.join(tmp, 'empty')                    # a folder without the file: the word is not looked for around it
         os.mkdir(empty)
         self.assertEqual(self.cli('independent', spec, one, two, '--others', empty),
@@ -1253,7 +1256,7 @@ class WordsBetweenFiles(unittest.TestCase):
         spec = os.path.join(home, 'loans.fll')
         base = f', based on {I.spec_hash(open(spec).read())}'
         two = self.other(home, base)
-        self.assertEqual(self.cli('apply', spec, os.path.join(TWO, 'CARD-1.loans.fli'))[0], 0)
+        self.assertEqual(self.cli('apply', spec, os.path.join(TWO, 'CARD-1.loans.fli'), '--others', tmp)[0], 0)
         self.assertEqual(self.cli('gate', spec, two, os.path.join(TWO, 'CARD-1.loans.fli'), '--others', tmp)[1].split('\n')[0],
                          '✓ may be applied: CARD-2')
         self.assertEqual(self.cli('gate', spec, two, os.path.join(TWO, 'CARD-1.loans.fli')), (1, f'✗ CARD-1: {self.NOT}{self.HINT}\n'))

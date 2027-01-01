@@ -10,6 +10,8 @@ them all again. --stories: a folder with one file per story, so that the app can
 
 It writes nothing and ends with 1 when
 - the app does something else than the spec, for a reason that FOLDER/known.json does not name under "differences";
+- the spec says something else now than the case of a bug that was mended (FOLDER/bugs/*.json, made by bug.py);
+- the app can do something that no spec speaks of (`doors` in README.md);
 - a rule that is new or changed is not shown by a test, and known.json does not name it under "gaps". An old gap may stay; when its rule changes it may not.
 What stands in known.json says why, in words that a person can judge. What is no longer so is taken out here.
 The tests it made are kept for the next run (in the folder for temporary files), so what stopped it is mended and tried again in a minute.
@@ -17,7 +19,7 @@ The tests it made are kept for the next run (in the folder for temporary files),
 import gzip, hashlib, json, os, re, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'checker')]
-import fuller, gate, places, play, shown
+import cause, fuller, gate, places, play, shown
 import fllc
 from diffs.doc import spec_hash
 from stories.making import tests_for
@@ -33,6 +35,7 @@ These files stop a release that breaks a rule of the spec. [FLL](https://github.
 | `kept.json.gz` | the tests, made from the spec |
 | `rules.json` | every rule, and whether a test would notice it broken |
 | `known.json` | what may be otherwise than the spec or without proof, each with why. A person writes these reasons |
+| `bugs/` | the case of each bug that was mended, one file each, made by `fll bug app.fll bug.json -o bugs/one.json`. The check plays them too |
 | `gate.py`, `play.py` | the check. They need Python and nothing else |
 
 Before every release: `python3 gate.py -- <the command that starts the adapter>`. It ends with 1 when the release must stop.
@@ -98,6 +101,27 @@ def lost(rules, texts, kept):
     return [t if t['id'].startswith('before-') else {**t, 'id': 'before-' + t['id']} for t in kept['tests'] if t['when']['command'] in of]
 
 
+def turned(text, folder):
+    """[a bug that was mended, and what the spec says of its case now is not what it said then]"""
+    out = []
+    for t in gate.bugs(folder):
+        case = {k: v for k, v in t.items() if k in cause.KEYS}
+        try:
+            now, was = cause.Cause(text, {**case, 'expected': {'accepted': True}}).test()['then'], t['then']
+        except cause.Unread as e:
+            out.append(f'{t["id"]}: {t["about"]}\n      the spec cannot read it any more: {e}')
+            continue
+        if not play.same(told(t, now), told(t, was)):
+            out.append(f'{t["id"]}: {t["about"]}\n      the spec says otherwise now. Was that the meaning, then take this file away; else mend the spec')
+    return out
+
+
+def told(t, then):
+    """what must come out, and a field that is empty in a new thing left out: a field that came to the spec since says nothing about the bug"""
+    return {**then, 'after': {T: {i: rec if i in t['given'].get(T, {}) else {f: v for f, v in rec.items() if v is not None} for i, rec in its.items()}
+                              for T, its in then.get('after', {}).items()}}
+
+
 def open_ends(rules, texts, kept, known):
     """[a rule without proof that may not be left so], and the gaps that stay: {rule: why}"""
     out, gaps = [], {}
@@ -119,18 +143,20 @@ def open_ends(rules, texts, kept, known):
 def main():
     args = sys.argv[1:]
     if '--' not in args:
-        sys.exit(__doc__)
+        play.cannot(os.environ.get('FLL_HELP') or __doc__)
     ours, command = args[:args.index('--')], args[args.index('--') + 1:]
     stories = ours.pop(ours.index('--stories') + 1) if '--stories' in ours else None
     every, ours = '--all' in ours, [a for a in ours if a not in ('--stories', '--all')]
     if len(ours) != 2 or not command:
-        sys.exit(__doc__)
+        play.cannot(os.environ.get('FLL_HELP') or __doc__)
     text, folder = fllc.read_spec(ours[0]), ours[1]
     kept, known = gate.read(folder)
+    if back := turned(text, folder):
+        sys.exit('\n'.join(f'  ✗ {w}' for w in back) + '\nNothing is written')
     try:
         adapter = play.Adapter(command)
     except play.Broken as e:
-        sys.exit(f'✗ the tests could not be played: {e}')
+        play.cannot(f'✗ the tests could not be played: {e}')
     now, old, made = tests_now(text, kept, command, adapter.hello['commands'], every)
     tests = sorted(old + made, key=lambda t: t['when']['command'])
     played = play.play(tests, adapter)
@@ -146,6 +172,8 @@ def main():
     adapter.close()
     wrong = {gate.cause(t, said): t for t, how, said, *_ in played if how == 'otherwise'}
     stops = [f'{c}\n      test {t["id"]}: {t["about"]}' for c, t in wrong.items() if c not in known['differences']]
+    knows = shown.knows(ours[0])
+    stops += gate.beside({'knows': knows}, adapter.hello)
     ends, gaps = open_ends(rules, texts, kept, known)
     count = {k: sum(r['is'] == k for r in rules) for k in ('tested', 'partly', 'at the door', 'otherwise', 'no proof', 'no test')}
     print(f'{len(tests)} tests; {len(rules)} rules: ' + ', '.join(f'{n} {k}' for k, n in count.items()))
@@ -153,7 +181,7 @@ def main():
         print('\n'.join(f'  ✗ {w}' for w in stops + ends))
         sys.exit(f'Nothing is written. Mend the app, the spec or the adapter; what may stay so goes into {os.path.join(folder, "known.json")} with why')
     write(folder, {'spec': spec_hash(text), 'file': gate.mark(ours[0]), 'stories': sorted(os.path.splitext(f)[0] for f in os.listdir(stories) if f.endswith('.fli')) if stories else [],
-                   'made_of': now, 'cannot': [t['id'] for t, how, *_ in played if how == 'cannot'],
+                   'made_of': now, 'knows': knows, 'cannot': [t['id'] for t, how, *_ in played if how == 'cannot'],
                    'rules': {rule_name(r): {'is': r['is'], 'text': texts.get(rule_name(r), '')} for r in rules}, 'tests': tests},
           {'differences': {c: why for c, why in known['differences'].items() if c in wrong}, 'gaps': gaps})
 

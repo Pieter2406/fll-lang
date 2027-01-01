@@ -19,9 +19,11 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import z3
 import grammar, reader
+from core import effort, ends
 from core.hints import told
 from reader import SpecError
 from core.checker import Checker
+from core.lacking import Lacking
 from core.plain import not_proved
 from core.spec import Spec
 # what other tools take from here, besides check_text, Checker and Spec; what they change (OTHERS, TEMPLATES) stands in core.contexts and core.spec
@@ -34,23 +36,31 @@ uncomment = grammar.uncomment
 file = reader.file
 
 
-def check_text(text, keep=False, finite=None, light=False, path=None, without=()):
-    """without: ids of invariants to leave out (same.py: what is proved without the help of these?)"""
+def check_text(text, keep=False, finite=None, light=False, path=None, without=(), lacking=False):
+    """without: ids of invariants to leave out (same.py: what is proved without the help of these?). lacking: also look for a statement that is missing"""
     spec = Spec(text, path)
     spec.invariants = [i for i in spec.invariants if i['id'] not in without]
     ch = Checker(spec, finite, light)
+    if lacking:
+        ch.kept_for = {}, []
+    before = effort.LATE[0]
     ch.run()
+    spec.lacking = Lacking(ch).look() if lacking and ch.kept_for[1] else {}      # where a guarantee needs one more: core/lacking.py
+    if late := effort.LATE[0] - before:
+        spec.f('warn', 'C0', f'the solver could not decide {late} question{"s" * (late > 1)}, for this computer was too slow: the same spec may get a better answer with less beside it')
     return (spec, ch) if keep else spec
 
 
-def judged(findings, verdicts):
-    """the findings with what the LLM judge said about each axiom in place of "to be judged" """
+def judged(findings, verdicts, holds=lambda v: True):
+    """the findings with what the LLM judge said about each axiom in place of "to be judged". holds: is what was judged still the same text?"""
     said, out = {v['axiom']: v for v in verdicts}, []
     for level, code, msg in findings:
         m = re.match(r'([\w.]+) \(axiom', msg) if code == 'J1' else None
         v = said.get(m.group(1)) if m else None
         if v is None:
             out.append((level, code, msg))
+        elif not holds(v):
+            out.append(('warn', 'J1', f'{m.group(1)}: what it is about changed since {v["judge_model"]} judged it, so that says nothing now: judge it again'))
         elif v['answer'] == 'satisfied':
             out.append(('ok', 'J1', f'{m.group(1)} judged satisfied by {v["judge_model"]} (cites {", ".join(v.get("citations", []))})'))
         elif v['answer'] == 'violated':
@@ -94,34 +104,40 @@ def prove(path):
         with open(path, encoding='utf-8') as f:
             text = f.read()
     except (OSError, UnicodeDecodeError) as e:
-        raise Unread(f'{path} cannot be read: {getattr(e, "strerror", None) or "it is no text"}')
+        raise Unread(ends.said(e) if isinstance(e, OSError) else f'{path}: it is no text (or not saved as UTF-8)', 2)
     if re.search(r'^\s*increment\b', re.sub(r'(?m)^\s*#.*$', '', text)):
-        raise Unread(f'{path} is a story, not a spec. A story goes behind its spec: fll gaps app.fll {os.path.basename(path)}, and so for fll unsaid and fll story')
+        raise Unread(f'{path} is a story, not a spec. A story goes behind its spec: fll gaps app.fll {os.path.basename(path)}, and so for fll unsaid and fll story', 2)
     wrong = grammar.check(text)                                # is it FLL at all? (grammar/fll.grammar)
     if wrong:
         raise Unread('not well-formed', 1, text, wrong)
     try:
-        spec = check_text(text, path=path)
+        spec = check_text(text, path=path, lacking=True)
     except SpecError as e:
         raise Unread(str(e))
-    except (z3.Z3Exception, KeyError, IndexError, AttributeError, TypeError, ValueError) as e:
-        raise Unread(f'the checker could not read this spec ({type(e).__name__}: {e}); this is a fault in fllc, please report it', 2)
     verdicts = re.sub(r'\.fll$', '.verdicts.json', path)       # what the LLM judge said, kept next to the spec
     if os.path.exists(verdicts):
-        with open(verdicts, encoding='utf-8') as f:
-            spec.findings = judged(spec.findings, json.load(f))
+        from diffs.judgments import Doc, fact_current          # it reads specs with this file, so not at the top
+        try:
+            with open(verdicts, encoding='utf-8') as f:
+                said = json.load(f)
+            if not isinstance(said, list):
+                raise TypeError('no list')
+            doc = Doc(link(text, path))
+            spec.findings = judged(spec.findings, said, lambda v: fact_current(v, doc))
+        except (ValueError, TypeError, KeyError, AttributeError) as e:
+            spec.f('error', 'J1', f'{os.path.basename(verdicts)} is damaged, so nobody knows what was judged ({type(e).__name__})')
     return text, spec
 
 
 def main():
     if len(sys.argv) != 2:
-        sys.exit(__doc__)
+        ends.usage(__doc__)
     path = sys.argv[1]
     try:
         text, spec = prove(path)
     except Unread as e:
         if not e.wrong:
-            print(f'ERROR {e}')
+            print(f'✗ {e}', file=sys.stderr)
             return e.ends
         print(f'fllc: {path}')
         wrong = told(e.wrong, e.text)

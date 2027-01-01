@@ -22,7 +22,8 @@ class Increment:
                                                              for n, c, m in told(story.wrong, text)))
         self.name, self.story, self.base = story.id, story.title, story.base
         self.depends = [d for c in story.changes if c['do'] == 'depends' for d in c['on']]
-        self.toggle = next((c['target'] for c in story.changes if c['do'] == 'toggle'), None)
+        self.toggles = [c['target'] for c in story.changes if c['do'] == 'toggle']
+        self.toggle = self.toggles[0] if self.toggles else None
         self.ops = [self._op(c) for c in story.changes]
 
     def _op(self, c):
