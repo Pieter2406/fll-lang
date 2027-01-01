@@ -678,6 +678,36 @@ for _ in range(4000):
         break
 check('... and is told by its words', '(label "heavy glass"' in told and 'refused' in told, told)
 
+# ---- a limit of the spec is looked at again only when its things changed, and that gives the same worlds
+class Every(worlds.World):
+    """looks at every limit every time"""
+    def broken(self, P, holds=None):
+        return super().broken(P)
+
+
+made, other, looks_of = 0, [], []
+for name in ('docking', 'leave', 'room-booking'):
+    path = os.path.join(HERE, '..', 'examples', f'{name}.fll')
+    spec, ch = fllc.check_text(fllc.read_spec(path), keep=True, path=path)
+    for seed in range(12):
+        got, asked = [], [0]
+        for kind in (worlds.World, Every):
+            w, before = kind(spec, ch.input_types, seed), worlds.reference.Reading.run
+            def counted(self, text, env, want, before=before):
+                asked[0] += 1
+                return before(self, text, env, want)
+            worlds.reference.Reading.run, asked[0] = counted, 0
+            try:
+                got.append((w.state(set(spec.records)), asked[0]))
+            finally:
+                worlds.reference.Reading.run = before
+        made += got[0][0] is not None
+        other += [(name, seed)] * (got[0][0] != got[1][0])
+        looks_of.append((got[0][1], got[1][1]))
+check('the same worlds, one by one', made > 12 and not other, (made, other))
+few, many_ = (sum(x[k] for x in looks_of) for k in (0, 1))
+check('... with fewer looks', few < many_, (few, many_))
+
 # ---- the same every time; nothing to say; the command line
 each, cases, _ = look(OLD.replace('spec shelf v1', 'spec shelf v2'))
 check('a story that changes nothing: nothing to show', not each and not cases, (each, cases))

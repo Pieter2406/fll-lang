@@ -9,17 +9,24 @@ Usage: python3 ci.py [folder or file …]        everything from here down, or f
 Of a spec: what `fll check` proves, the examples that a person approved, and its answers when it keeps those. Of a story: does it still fit the
 spec as it is now, next to what came since, and is the spec right after it? That is tried in memory, and no file is changed.
 It ends with the worst of them all: 0 nothing wrong, 1 something to mend or to decide, 2 when a file could not be read or checked, or there is no
-spec at all. One file that fails does not keep it from the others. Each file gets a process of its own, as many at once as there are processors.
+spec at all. Of what stands beside the specs: are both ends of each relation there, does every label mean something, and does the record of
+deployments still match git? One file that fails does not keep it from the others. Each file gets a process of its own, as many at once as there are processors.
 """
 import json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from multiprocessing.pool import ThreadPool
-import answers, approved, fllc, grammar, increments, plainly
-from core import contexts, ends, patience
+import answers, approved, fllc, grammar, increments, live, plainly
+from core import contexts, ends, patience, proved
 from core.hints import told
+from diffs import standing
+from rulebook import index, laws, relations
+from rulebook.reading import Ask, below
 from stories.files import cut
 
 MARK = {'not read': '✗', 'to mend': '✗', 'not proved': '?', 'not known': '?', 'right': '✓', 'in the spec': '✓'}      # the worst first
+PARTLY = ('no history tells whether it was ever applied. All that it brings stands in the spec, but some of it in other words. A later story changed those: then nothing is wrong. '
+          'Or another story brought them, and this one is still to come: then give it names of its own, and `fll increments apply` it')
+WAITS = 'Is it still to come, and does it still say what you want? Then write `based on` with the version of now in it: `fll increments hash SPEC.fll` tells that. Is it in the spec in other words by now? Then nothing is wrong'
 ENDS = {'not read': 2, 'to mend': 1}
 OPEN = ('not proved', 'not known')                             # no mistake, and no tick either
 
@@ -163,6 +170,33 @@ def apart(job):
         job['said'] = ' '.join(l.strip(' ✗') for l in r.stderr.split('\n') if l.strip() and not l.startswith('  …')) or 'it was stopped before it was done'
 
 
+# ---- what stands beside the specs
+
+def beside_them(places, skip):
+    """[what there is to say of each folder with relations, laws or deployments in it]: these speak of several specs, so the folder is looked at as a whole"""
+    out, gone = [], [os.path.realpath(s) for s in skip]
+    passed = lambda f: any(os.path.realpath(f) == s or os.path.realpath(f).startswith(s + os.sep) for s in gone)
+    for place in places:
+        there = [f for end in (relations.END, laws.END, live.FILE) for f in below(place, end) if os.path.isdir(place) and not passed(f) and not {'node_modules'} & set(f.split(os.sep))]
+        for f in there:
+            if f.endswith(laws.END):
+                try:
+                    laws.load(f)
+                except Ask as e:
+                    out.append((f, [str(e).removeprefix(f'{f}: ')]))
+            elif os.path.basename(f) == live.FILE:
+                said, end = live.check(os.path.dirname(f) or '.')
+                out.append((f, [l.removeprefix('✗ ') for l in said] if end else []))
+        if any(f.endswith(relations.END) for f in there):
+            try:
+                db = index.build(place, passed=passed)
+                bad = [(os.path.join(place, f), says) for f, says in relations.wrong(db)]
+                out += [(os.path.normpath(f), [s for g, s in bad if os.path.normpath(g) == os.path.normpath(f)]) for f in there if f.endswith(relations.END)]
+            except (Ask, fllc.SpecError, increments.IncError) as e:
+                out.append((place, [f'the relations beside the specs cannot be looked at yet: {e}']))
+    return [{'file': os.path.normpath(f), 'kind': 'beside', 'result': 'to mend' if said else 'right', 'found': [finding('to mend', 'BESIDE', s) for s in said]} for f, said in out]
+
+
 # ---- the whole
 
 def homes(specs):
@@ -188,6 +222,7 @@ def homes(specs):
 def place(stories, specs):
     """a job for each story, or what there is to say of it without one: {file: job or result}"""
     at, out, parts, needs = homes(specs), {}, {}, {}
+    texts = {h[0]: increments.read(h[0]) for h in at}
     near = lambda path: lambda h: (-len(os.path.commonpath([os.path.abspath(h[0]), os.path.abspath(path)])), h[0])
     for path in stories:
         try:
@@ -208,17 +243,28 @@ def place(stories, specs):
             odd = f'{own} holds this story, and {twin}, which has the same context, does not' if twin else '' if same else f'{own} holds this story, and with other words than stand here'
             out[path] = {'spec': own, 'result': 'not known' if odd else 'in the spec', 'found': [finding('not known', 'FIT', odd)] if odd else []}
             continue
+        if mine and inc and base != mine[0][1] and increments.since(mine[0][0], base, mine[0][1]) is None and standing.by_words(texts[mine[0][0]], inc) == standing.SAME:
+            out[path] = {'spec': mine[0][0], 'result': 'in the spec', 'found': []}   # its history does not tell what came after that version
+            continue
         if mine:
             out[path] = {'kind': 'story', 'file': path, 'spec': mine[0][0], 'beside': [], 'first': []}
             parts.setdefault((name, os.path.dirname(path)), []).append(path)
             needs[path] = (name, inc.depends if inc else [])
+            continue
+        close = sorted((near(path)(h), h[0]) for h in at)
+        how = {own: standing.by_words(texts[own], inc) for (far, _), own in close if far == close[0][0][0]} if inc else {}
+        if own := next((own for own in how if how[own] == standing.SAME), None):
+            out[path] = {'spec': own, 'result': 'in the spec', 'found': []}          # applied before there was a history here
+            continue
+        if own := next((own for own in how if how[own] == standing.THERE), None):
+            out[path] = {'spec': own, 'result': 'not known', 'found': [finding('not known', 'FIT', PARTLY)]}
             continue
         try:
             wrong = told(grammar.check(increments.read(path)), increments.read(path)) if not inc else []
         except (increments.IncError, fllc.SpecError):
             wrong = []
         out[path] = {'result': 'not known', 'found': [finding('to mend', 'SY', m, line) for line, _, m in wrong] or [
-            finding('not known', 'FIT', f'based on {base}, and no spec here is or was that version' if base else 'it does not say on which version of a spec it is based')]}
+            finding('not known', 'FIT', f'based on {base}, and no spec here is or was that version. {WAITS}' if base else 'it does not say on which version of a spec it is based')]}
         if wrong:
             out[path]['result'] = 'to mend'
     for together in parts.values():                            # one story over several spec files: each part is looked at with the others in place
@@ -273,6 +319,11 @@ def look(files):
     return [{'file': f, 'kind': 'spec' if f.endswith('.fll') else 'story', **out[f]} for f in files]
 
 
+def alike(f):
+    """of two files with the same key, all there is to say is the same. A hash is another one in each story, and says nothing to a person"""
+    return (f['result'], f.get('spec'), tuple((x['line'], x['code'], re.sub(r'\bbased on \w{12}, and no spec here is or was that version', 'based on a version that no spec here is or was', x['says'])) for x in f['found'] if x['kind'] != 'worth a look'))
+
+
 def tell(got):
     """the lines for a person: the outcome, then each file that asks for something, then the others in short"""
     files = got['files']
@@ -286,16 +337,27 @@ def tell(got):
         yield f'? no mistakes found in {whole}, but {n_of(len(unsure), "file is", "files are")} not sure'
     else:
         yield f'✓ no mistakes found in {whole}'
+    groups, cut_short = {}, False
     for f in sorted(bad + unsure, key=lambda f: list(MARK).index(f['result'])):
-        those = [x for x in f['found'] if x['kind'] != 'worth a look']
+        groups.setdefault(alike(f) if f['kind'] == 'story' else f['file'], []).append(f)
+    for key, those in groups.items():                          # what holds for many is said once
+        f = those[0]
+        if len(those) > 1:
+            found, head = [{'line': line, 'code': code, 'says': says} for line, code, says in key[2]], f'{len(those)} stories: {plainly.names((x["file"] for x in those), 5 if f["result"] in OPEN else len(files))}'
+            cut_short = cut_short or f['result'] in OPEN and len(those) > 7
+        else:
+            found, head = [x for x in f['found'] if x['kind'] != 'worth a look'], f['file']
         yield ''
-        yield f'{MARK[f["result"]]} {f["file"]}' + (f', on {f["spec"]}' if 'spec' in f else '')
-        for x in those[:5]:
+        yield plainly.fold(f'{MARK[f["result"]]} {head}' + (f', on {f["spec"]}' if 'spec' in f else ''), '', '  ')
+        for x in found[:5]:
             yield plainly.fold(f'{x["says"]}  ({x["code"]})', f'    line {x["line"]}: ' if x['line'] else '    ', '      ')
-        if len(those) > 5:
-            yield f'    and {len(those) - 5} more'
+        if len(found) > 5:
+            yield f'    and {len(found) - 5} more'
         if f['kind'] == 'spec' and f['result'] != 'not read':
             yield f'    More: fll check {f["file"]}'
+    if cut_short:
+        yield ''
+        yield 'All names: fll ci --json'
     good = many('right')
     held = sum(f.get('examples', 0) for f in files)
     if (bad or unsure) and good:
@@ -324,6 +386,7 @@ def options(argv):
 
 
 def main(argv):
+    proved.use()
     if argv[:1] == ['--one']:
         print('\n' + json.dumps(one(json.loads(argv[1]))))
         return 0
@@ -331,7 +394,7 @@ def main(argv):
     files, over, closed = find(places or ['.'], skip)
     if not any(f.endswith('.fll') for f in files):
         ends.cannot(f'no spec (a file that ends in .fll) in {", ".join(places) or "this folder"}, so nothing was checked' + (f'. Passed over: {", ".join(over)}' if over else ''))
-    got = look(files) + [{'file': c, 'kind': 'folder', 'result': 'not read', 'found': [finding('not read', 'READ', 'this folder may not be read, so nobody knows what is in it')]} for c in closed]
+    got = look(files) + beside_them(places or ['.'], skip) + [{'file': c, 'kind': 'folder', 'result': 'not read', 'found': [finding('not read', 'READ', 'this folder may not be read, so nobody knows what is in it')]} for c in closed]
     end = max(ENDS.get(f['result'], 1 if '--strict' in argv and f['result'] in OPEN else 0) for f in got)
     got = {'ends': end, 'files': got, 'passed over': over}
     print(json.dumps(got, indent=1, ensure_ascii=False) if '--json' in argv else '\n'.join(tell(got)))

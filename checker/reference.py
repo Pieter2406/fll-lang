@@ -155,7 +155,7 @@ class Reading:
 
     def each(self, T, names, status, body_at):
         """every way to give the names a thing of kind T; yields the body's value for each"""
-        n = len(self.P['state'].get(T, []))
+        there = [i for i in range(len(self.P['state'].get(T, []))) if self.exists(T, i)]
         saved, end = dict(self.env), None
 
         def go(k, picked):
@@ -167,7 +167,7 @@ class Reading:
                     end = self.i
                     yield picked, v
                 return
-            for i in range(n):
+            for i in there:
                 self.env[names[k]] = (ty('ref', T), i)
                 yield from go(k + 1, picked + [i])
         out = list(go(0, []))

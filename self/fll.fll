@@ -269,6 +269,8 @@ axioms
     brought it. What was changed without a story is told too. It never says that nothing changed when it could not look.
   F35 business Examples to approve in plain words: a tool tells every example that a person is asked to approve as a case in plain words: what is there and makes a difference, what is asked, what
     comes out. One command says of it that it is right, or that it is not. When an approved example comes out otherwise later, both are told.
+  F36 business Proved once: what a tool proved of a spec it keeps on that computer, and the tools that look at a story take it from there. It counts only for the same words of the spec and of the specs it
+    builds on, by the same version of the tools and of the solver. The command that says whether a spec is right proves it every time.
 queries
   report(context) gives every Statement of context with its rank, status and Evidence, errors first
   glossary(context) gives the approved Terms of context and of the shared kernel, by name

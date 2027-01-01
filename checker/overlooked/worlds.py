@@ -9,6 +9,21 @@ SLOTS, KEEP = 5, 2                                             # places per kind
 QUIET = (reference.Skip, reference.Wrong, KeyError, IndexError, TypeError, StopIteration, ValueError, ZeroDivisionError, AttributeError)
 
 
+class Watched(dict):
+    """a state that keeps which kinds of things were looked at"""
+    def __init__(self, state):
+        super().__init__(state)
+        self.looked = set()
+
+    def __getitem__(self, T):
+        self.looked.add(T)
+        return super().__getitem__(T)
+
+    def get(self, T, other=None):
+        self.looked.add(T)
+        return super().get(T, other)
+
+
 class World:
     """small made-up worlds of one spec, in which commands are played by plain calculation (reference.py)"""
     spans = 30, 60, 90                                         # how long a period is, in minutes
@@ -83,19 +98,21 @@ class World:
             kinds |= more
             more = {ft['T'] for T in kinds for ft in self.s.records[T]['fields'].values() if ft['k'] == 'ref' and ft['T'] in self.s.records} - kinds
         two = lambda T: [dict(self.thing(T), exists=T in kinds and i < KEEP and self.r.random() < .85 or self.s.records[T]['person'] and T not in self.born) for i in range(SLOTS)]
-        out = {T: two(T) for T in self.s.records}
+        out, holds = {T: two(T) for T in self.s.records}, {}
         for _ in range(60):                                    # another try for the kind whose limit does not hold
-            self.mend(out)
-            broken = self.broken(self.situation(out, None, {}, 0))
+            other = self.mend(out)
+            holds = {i: kinds for i, kinds in holds.items() if not kinds & other}           # the others say what they said
+            broken = self.broken(self.situation(out, None, {}, 0), holds)
             if not broken:
                 return out
             T, i = broken, self.r.randrange(KEEP)
+            holds = {i: kinds for i, kinds in holds.items() if T not in kinds}
             out[T] = [rec if j != i and self.r.random() < .8 else new for j, (rec, new) in enumerate(zip(out[T], two(T)))]
         return None
 
     def mend(self, state):
-        """what is there points to things that are there"""
-        again = True
+        """what is there points to things that are there. Gives the kinds that it changed"""
+        again, other = True, set()
         while again:
             again = False
             for T, recs in state.items():
@@ -106,6 +123,7 @@ class World:
                     for j, rec in enumerate(recs):
                         there = [i for i in alive if i > j] if ft['T'] == T and ft.get('opt') else alive       # no circles
                         if rec['exists'] and rec[f]['i'] not in there:
+                            other.add(T)
                             if there:
                                 rec[f] = dict(rec[f], i=self.r.choice(there))
                             elif not rec.get(f + '?', True):
@@ -114,6 +132,7 @@ class World:
                                 rec[f + '?'] = False
                             else:
                                 rec['exists'], again = False, True
+        return other
 
     def as_known(self, P):
         """this situation in the words of this (older) spec, or None when it could not exist or be asked there"""
@@ -218,15 +237,20 @@ class World:
                     pass
         return out
 
-    def broken(self, P):
-        """a kind of things for which a limit of the spec does not hold in this state"""
+    def broken(self, P, holds=None):
+        """a kind of things for which a limit of the spec does not hold in this state. holds: {a limit that is known to hold: the kinds that it looks at}, which grows here"""
+        holds = {} if holds is None else holds
         for i in self.s.invariants:
+            if i['id'] in holds:
+                continue
             m = re.match(r'(?:every|no two|no|some) (?:[a-z]\w* )?([A-Z]\w*)', i['text'])
             if not m or m.group(1) not in self.s.records or i['id'] in self.unread:
                 continue
             try:
-                if not reference.Reading(self.s, P, {}).run(i['text'], {}, 'cond'):
+                state = Watched(P['state'])
+                if not reference.Reading(self.s, dict(P, state=state), {}).run(i['text'], {}, 'cond'):
                     return m.group(1)
+                holds[i['id']] = state.looked
             except QUIET:
                 self.unread.add(i['id'])                       # plain calculation cannot read this one: the case may break it
         return None

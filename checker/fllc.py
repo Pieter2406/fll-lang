@@ -19,7 +19,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import z3
 import grammar, reader
-from core import effort, ends
+from core import effort, ends, proved
 from core.hints import told
 from reader import SpecError
 from core.checker import Checker
@@ -36,9 +36,14 @@ uncomment = grammar.uncomment
 file = reader.file
 
 
-def check_text(text, keep=False, finite=None, light=False, path=None, without=(), lacking=False):
-    """without: ids of invariants to leave out (same.py: what is proved without the help of these?). lacking: also look for a statement that is missing"""
+def check_text(text, keep=False, finite=None, light=False, path=None, without=(), lacking=False, known=False):
+    """without: ids of invariants to leave out (same.py: what is proved without the help of these?). lacking: also look for a statement that is missing.
+    known: what an earlier command proved of this spec will do (core/proved.py); then only the findings are there"""
     spec = Spec(text, path)
+    kept, first = None if light or finite or keep else proved.place(spec, without), len(spec.findings)
+    if known and kept and (found := proved.get(kept)):
+        spec.findings += found
+        return spec
     spec.invariants = [i for i in spec.invariants if i['id'] not in without]
     ch = Checker(spec, finite, light)
     if lacking:
@@ -48,6 +53,8 @@ def check_text(text, keep=False, finite=None, light=False, path=None, without=()
     spec.lacking = Lacking(ch).look() if lacking and ch.kept_for[1] else {}      # where a guarantee needs one more: core/lacking.py
     if late := effort.LATE[0] - before:
         spec.f('warn', 'C0', f'the solver could not decide {late} question{"s" * (late > 1)}, for this computer was too slow: the same spec may get a better answer with less beside it')
+    if kept:
+        proved.put(kept, spec.findings[first:])
     return (spec, ch) if keep else spec
 
 
@@ -134,6 +141,7 @@ def prove(path):
 
 
 def main():
+    proved.use()
     if len(sys.argv) != 2:
         ends.usage(__doc__)
     path = sys.argv[1]

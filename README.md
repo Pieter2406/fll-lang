@@ -39,7 +39,7 @@ I2 can be broken by move
 
 ## Try it
 
-You need Python 3.12 or newer. This gives you the command `fll` (version 0.10). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
+You need Python 3.12 or newer. This gives you the command `fll` (version 0.11). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
 
 ```sh
 pip install git+https://github.com/Pieter2406/fll-lang
@@ -61,8 +61,7 @@ python3 checker/unsaid.py examples/docking.fll examples/docking.DOCK-7.fli      
 
 ## How it works
 
-1. **Write.** People say what they want, an AI drafts the FLL, a person approves it in plain English (`fll read`) and by examples.
-   Every question that was asked stands in the spec with its answer ([`answers.py`](checker/README.md)). `missing.py` lists what it leaves out of an old app.
+1. **Write.** People say what they want, an AI drafts the FLL, a person approves it in plain English (`fll read`) and by examples. Every question that was asked stands in the spec with its answer ([`answers.py`](checker/README.md)). `missing.py` lists what it leaves out of an old app.
 2. **Check.** The [grammar](grammar/fll.grammar) says whether every line is FLL, and where not. Then the checker (built on
    the Z3 solver) proves that every command can be accepted, no rule is dead and nothing that must always hold can be broken.
    Stories behind a toggle are proved for every mix of on and off ([`fll toggles`](checker/README.md#stories-behind-a-toggle)).
@@ -72,6 +71,7 @@ python3 checker/unsaid.py examples/docking.fll examples/docking.DOCK-7.fli      
    [`apptest/`](apptest/README.md) plays them on a real app and says which rules they show, and stops a release that breaks one.
    [`fll bug`](apptest/README.md#something-went-wrong) sorts out what is behind a bug: the app, the spec, or a rule that nobody wrote. Try it on [a small app](examples/docking-app/README.md) with mistakes to make in it, or on [one app in Go and in PHP](examples/rooms-app/README.md) with one check for both.
 5. **Guard.** A rule marked `mandatory` or `integrity`, and every word and setting it leans on, is [changed only by an owner](checker/README.md#owners).
+6. **Look back, at any size.** With [very many specs](checker/scale.md) a script finds the files of a story, `fll history` tells what a rule said on a day, `fll live` which specs were deployed then, and `fll law` how far each article of a law is carried out.
 
 What cannot be proved, such as "decisions are explained", stays plain text. An AI judge weighs it and must quote the rules it read.
 

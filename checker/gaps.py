@@ -21,7 +21,7 @@ Nothing here is an error. Who knows what is wanted (or what the product does) sa
 import json, os, sys, textwrap
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import increments, story as st
-from core import ends, patience
+from core import ends, patience, proved
 from fllc import SpecError
 from core.texts import low, says, sentence
 from overlooked.sequences import Sequences
@@ -45,7 +45,8 @@ class Gaps(Sequences):
         global GAPS
         GAPS = self                                            # (the workers are forks: they have it already)
         at = lambda what, kind, jobs: patience.spread(what, play, [(kind, j) for j in jobs], how='fork')
-        self.each = at('playing each command by itself', 'plain', self.touched)          # first: this is what a person needs most
+        self.each = at('playing each command by itself', 'plain', sorted(self.touched, key=lambda c: c in self.was))   # first: what a person needs most
+        self.each.sort(key=lambda c: 'the_same' in c)          # and the new ones before the changed ones
         answers = at('playing one command after another', 'after', pairs)
         undoes = [p for p, (_, u, _) in zip(pairs, answers) if u]
         jobs = [(x, v, z) for x, z in undoes for v in self.b.commands if v not in (x, z) and self.now[v][1] & (self.now[z][0] | self.now[z][1])]
@@ -145,8 +146,15 @@ def untried(g):
 def show(g, cases, every, again):
     """again: the names behind the command, for the line that says what comes next"""
     print(NOTHING if not g.each and not cases else 'Is this what you want? Say of each case: right, or not. The things and people in it are made up.')
+    same = [c for c in g.each if c.get('the_same') and not c['unshown'] and not c['unread']]
+    short = len(same) < len(g.each) and not every              # there is something else to look at first
     for c in g.each:
-        show_command(g, c)
+        if not (short and c in same):
+            show_command(g, c)
+    if short and same:
+        how = state(g, same[0]).replace('it does', 'it does' if len(same) == 1 else 'they do')
+        print()
+        told(f'{sentence(says([low(c["command"]) for c in same]))} ({how}). {"Its" if len(same) == 1 else "Their"} cases: --all.', '')
     shown = cases if every else [q for q in cases if q['kind'] != 'again'][:SHOWN]
     if shown:
         print('\nEasily overlooked')
@@ -163,6 +171,7 @@ def show(g, cases, every, again):
 
 
 def main():
+    proved.use()
     flags = {f for f in ('--all', '--json') if f in sys.argv}
     try:
         args = patience.taken([a for a in sys.argv[1:] if a not in flags])

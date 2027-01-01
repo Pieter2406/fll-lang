@@ -24,7 +24,7 @@ import copy, functools, itertools, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, reader
 from fllc import z3, Expr, SpecError
-from core import ends
+from core import ends, proved
 from core.effort import Solver
 from core.patience import spread
 from core.spec import RANKS
@@ -52,7 +52,7 @@ def findings(text, path=None, without=()):
     """what fllc says about a version (kept, so that one text is checked once)"""
     key = (text, path, *sorted(without))
     if key not in KEPT:
-        KEPT[key] = fllc.check_text(text, path=path, without=without).findings
+        KEPT[key] = fllc.check_text(text, path=path, without=without, known=True).findings
     return KEPT[key]
 
 
@@ -489,8 +489,8 @@ class Pair:
             return z3.Or(*hide, c)
         mine = first.post_state(first.assigns)
         seen = {plain(c) for _, c in mine}
-        for rid, goal in second.post_state(second.assigns, visible):
-            if plain(goal) in seen or self.apart(second.reads(goal)):
+        for (_, whole), (rid, goal) in zip(second.post_state(second.assigns), second.post_state(second.assigns, visible)):
+            if plain(whole) in seen or plain(goal) in seen or self.apart(second.reads(goal)):      # (the whole holds, so what one can see of it does)
                 continue
             res = self.prove(known + [c for _, c in mine], goal)
             if res is not True:
@@ -550,6 +550,7 @@ def compare(old, new, path=None):
 
 
 def main():
+    proved.use()
     args = sys.argv[1:]
     if odd := [a for a in args if a.startswith('-') and a != '--since']:
         ends.cannot(f'same does not know {", ".join(odd)}')

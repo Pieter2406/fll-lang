@@ -1,6 +1,36 @@
 # What changed
 
-The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 to 0.10 ask for no change in your specs; 0.6 asked for one, its first point.
+The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 to 0.11 ask for no change in your specs; 0.6 asked for one, its first point.
+
+## 0.11.0
+
+For a large app, and for a company with more specs than anybody can read. No command ends with another number than
+before, except that `fll ci` and `fll answers` call fewer things a mistake, as told below.
+
+For very many specs. All of it is explained in [Very many specs](checker/scale.md). What you have today works as before, but an index that `fll rules index` made is to be made again.
+
+- **The files of a story among thousands.** `fll rules pick` shows the best files when the index of all is too long to read, with the rest of those apps and the files that are related.
+- **Relations between rules of different specs,** in a small file beside the spec. `fll rules relations` and `fll ci` fail when one of the two ends is gone, and a builder sees the related rules.
+- **Shared rules say when they apply and who handles them.** Only what is for the builder goes along with a story.
+- **What did a rule say on that day? `fll history`.** Every version of every rule, from git, with the change that brought it. Search works in what is gone, too.
+- **Which specs were live then? `fll live`.** A deployment writes down the fingerprint of its specs; later you ask for a day, and see what a rule said in what was live.
+- **Is a law carried out? `fll law`.** Article by article: an AI proposes which rules do, a person approves, and another text of the article or the rule asks to look again.
+
+Tried on a real app with a large spec:
+
+- **A story on a large spec is looked through three to four times faster.** On a real spec with 118 actions, `fll gaps` took 14 minutes for a story of one field and one action, and takes 4 now, with the
+  same answer to the letter. What stands there in the same words before and after the story is no longer asked of the solver, and a limit is only looked at again when its things changed.
+- **What is proved once is not proved again by the next command.** `fll gaps`, `unsaid`, `page`, `story` and `same` take what an earlier command proved of the same spec, as long as not a letter of it, of
+  the specs it builds on and of the tools is another one. It lies in `~/.cache/fll` (`XDG_CACHE_HOME`), 50 specs at most, and may be thrown away at any time. `fll check` and `fll ci` prove every time.
+- Questions in `# Answers` may be numbered on from one spec or story into the next. `fll ci` and `fll answers` called every number that stands in another file missing; now only one that stands nowhere,
+  once, and in short: `Q171 to Q179`.
+- An answer that led to a rule which a later story took away is no mistake any more. `fll answers` says which story took it away, also when it went with its action
+  or when that story was taken back.
+- A story that is in the spec already is told as such, by `fll gaps`, `unsaid`, `page`, `story`, `read` and `fll increments apply`. They said to write a newer number in it. Without a
+  history beside the spec, the words tell it, also in `fll ci`, when all that the story brings stands there word for word. When some of it has other words, `fll ci` says that it is not sure, and what
+  the two reasons can be.
+- `fll ci` says once what holds for many stories, with their number, and what to do about it. On the same app that is 30 lines instead of 520.
+- `fll gaps` shows the new action first, and names an action that is only built again in one line (`--all` shows its cases).
 
 ## 0.10.0
 

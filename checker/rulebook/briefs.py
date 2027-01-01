@@ -1,7 +1,8 @@
 """What a builder reads: the specs that a story in words is about (`pick`, `build`), or the spec of a story in FLL (`brief`)."""
-import glob, os, re, subprocess
+import os, re, subprocess
 import fllc, increments
-from .reading import Ask, Reader, raw, specs
+from . import beside
+from .reading import Ask, Reader, below, raw, specs
 
 CONTRACT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'loop', 'CONTRACT.md')
 POINTER = '- What the language means: `language-v0.4.md`, sections 2 to 4.'          # the builder gets no other file, so it is said here:
@@ -14,24 +15,30 @@ READING = """## How to read the specs
 - `[ABC1]` is the id of a rule and `# …` a remark. `p is a Member means …` says who a Member is."""
 
 
-def app_specs(app):
-    """{name: (Spec, text with the words it takes written out)} of one app; specs/shop is specs/shop.fll and all below specs/shop"""
+def paths_of(app):
+    """{name: path} of the specs of one app, or of a folder with many; specs/shop is specs/shop.fll and all below specs/shop"""
     app = os.path.normpath(app)
     if os.path.isfile(app):
         paths, base = [app], os.path.dirname(app)
     else:
-        paths = glob.glob(os.path.join(app, '**', '*.fll'), recursive=True)
-        beside = os.path.isfile(app + '.fll')
-        paths, base = paths + [app + '.fll'] * beside, os.path.dirname(app) if beside else app
+        side = os.path.isfile(app + '.fll')
+        paths, base = below(app) + [app + '.fll'] * side, os.path.dirname(app) if side else app
+    if not paths:
+        raise Ask(f'there is no spec in {app}')
+    return {os.path.relpath(f, base or '.').replace(os.sep, '/'): f for f in sorted(paths)}
+
+
+def app_specs(app, only=None):
+    """{name: (Spec, text with the words it takes written out)} of these specs. only: no more than these names"""
     out = {}
-    for f in sorted(paths):
+    for name, f in paths_of(app).items():
+        if only is not None and name not in only:
+            continue
         text = fllc.read_spec(f)
         try:
-            out[os.path.relpath(f, base or '.').replace(os.sep, '/')] = fllc.whole(text, f), text
+            out[name] = fllc.whole(text, f), text
         except fllc.SpecError as e:
             raise Ask(f'{f} has an error: {e}')
-    if not out:
-        raise Ask(f'there is no spec in {app}')
     return out
 
 
@@ -43,24 +50,40 @@ def told(path):
     return text
 
 
-def pick(app, story):
-    """the brief for who names the spec files that a story changes: the story, and of each file its things and commands, no rules"""
+TOO_LONG = 200_000                                             # characters, about 50,000 tokens: then `pick` shows a part of the index
+
+
+def shown(name, s, text):
+    """what `pick` shows of one spec file: its things and its commands, no rules"""
+    out = [f'### {name}: {s.context}', '', 'Things:']
+    for T, d in s.terms.items():
+        said = ' '.join(d['def'].split())
+        out.append(f'- {T}: ' + (said if len(said) <= 240 else said[:240] + ' …') + (f' Fields: {", ".join(d["fields"])}.' if d['fields'] else ''))
+    out += ['', 'Commands:']
+    for it in (increments.Doc(text).section('commands') or [0, 0, []])[2]:
+        head = increments.strip_comment(it['lines'][0]).strip()
+        if '(' in head:
+            out.append('- ' + head)
+    return '\n'.join(out)
+
+
+def pick(app, story, db=None):
+    """the brief for who names the spec files that a story changes: the story, and of each file its things and commands, no rules.
+    db: the index of many specs; of those only the files that fit the story best are shown, when all of them are too long to read"""
+    said, more = told(story), ''
+    if db is None:
+        files = [shown(name, s, text) for name, (s, text) in app_specs(app).items()]
+    else:
+        from .shortlist import short
+        files, more = short(db, said, TOO_LONG)
     out = ['# Which spec files does this story change?', '',
            'You decide what a developer has to read for a story. Below are the story and an index of the app: per spec file its things and its '
            'commands, without the rules. Read both from the first to the last line.', '',
            'The files that the story changes are those with a command that the story adds or changes, or with a thing that gets a new field. '
            'The developer will read these files whole and no other, so name every file that is needed and none that is not. '
-           'Answer with the names of the files, one per line, and nothing else.', '', '## The story', '', told(story), '', '## The index']
-    for name, (s, text) in app_specs(app).items():
-        out += ['', f'### {name}: {s.context}', '', 'Things:']
-        for T, d in s.terms.items():
-            said = ' '.join(d['def'].split())
-            out.append(f'- {T}: ' + (said if len(said) <= 240 else said[:240] + ' …') + (f' Fields: {", ".join(d["fields"])}.' if d['fields'] else ''))
-        out += ['', 'Commands:']
-        for it in (increments.Doc(text).section('commands') or [0, 0, []])[2]:
-            head = increments.strip_comment(it['lines'][0]).strip()
-            if '(' in head:
-                out.append('- ' + head)
+           'Answer with the names of the files, one per line, and nothing else.' + more, '', '## The story', '', said, '', '## The index']
+    for f in files:
+        out += ['', f]
     return '\n'.join(out) + '\n'
 
 
@@ -75,14 +98,15 @@ def chosen(app, have, names):
         raise Ask(f'name the spec files that the story changes, or let an AI name them with `rules.py pick {app} STORY`')
     for n in said:
         if n not in have:
-            raise Ask(f'{app} has no spec file {n}; it has: ' + ', '.join(have))
+            raise Ask(f'{app} has no spec file {n}; it has: ' + ', '.join([*have][:20]) + (f' and {len(have) - 20} more' if len(have) > 20 else ''))
     return [n for n in have if n in said]
 
 
 def build_brief(app, story, names=(), contract=CONTRACT):
     """the brief for the one developer: the story, the contract, and the picked spec files whole, as they are before the story"""
-    have = app_specs(app)
-    files = chosen(app, have, names)
+    paths = paths_of(app)
+    files = chosen(app, paths, names)
+    have = app_specs(app, files)
     for n in files:
         bad = [m for lv, _, m in have[n][0].findings if lv == 'error']
         if bad:
@@ -96,13 +120,21 @@ def build_brief(app, story, names=(), contract=CONTRACT):
            'Before the code of each command put a line `//// file: the_spec_file.fll command: its_name`: the spec file that the command belongs to. '
            'Every spec file has its own state, and two files may have a command of the same name. Read your code over once against the rules.', '',
            '## The story', '', told(story), '']
-    duty = {o['id']: o for n in files for o in have[n][0].inherited + have[n][0].obligations}
+    duty = list(dict.fromkeys(l for n in files for l in beside.duties_told(beside.sorted_out(paths[n], have[n][0].inherited + have[n][0].obligations))))
     if duty:
-        out += ['## What binds every app', '', *(f'- **{o["id"]}** ({o["rank"]}): {o["text"]}' for o in duty.values()), '']
+        out += ['## What binds every app', '', *duty, '']
     out += ['## The contract', '', told(contract).replace(POINTER, '').rstrip(), '', READING, '']
     for n in files:
         out += [f'## The spec {n}', '', '```fll', strip(have[n][1]), '```', '']
+    out += related(app, {have[n][0].context for n in files})
     return '\n'.join(out)
+
+
+def related(root, contexts, ids=None):
+    """the lines on rules of other specs that belong to rules of these. ids: only those of these rules"""
+    from .relations import around
+    got = around(root, contexts, ids)
+    return ['## Related rules in other specs', '', 'You change nothing there. Does the story make one of these untrue, then say so.', '', *got, ''] if got else []
 
 
 def commit(root):
@@ -203,17 +235,22 @@ def brief(root, context, stories=(), others=()):
                 + (f'Commands that go away: {", ".join(f"`{c}`" for c in gone)}. ' if gone else '')
                 + (f'It changes what always holds ({", ".join(always)}): every command keeps that. ' if always else '')
                 + 'What the others do is not asked to change; `checker/story.py` proves it.', '']
-    duty = [o for o in s.inherited] + [o for o in s.obligations]
-    if duty:
+    groups = beside.sorted_out(f, s.inherited + s.obligations)
+    duty = [o for o, _ in groups['builder']]
+    lines = dict(zip([o['id'] for o in duty], beside.duties_told(groups)))
+    if any(groups[k] for k in beside.HANDLES):
         out += ['## What binds every app', '']
         for kind, title in (('behaviour', 'In what the app does'), ('build', 'In how it is built and run')):
             rows = [o for o in duty if (o.get('kind') or 'behaviour') == kind]
             if rows:
-                out += [f'{title}:', *(f'- **{o["id"]}** ({o["rank"]}): {o["text"]}' for o in rows), '']
+                out += [f'{title}:', *(lines[o['id']] for o in rows), '']
+        if rest := beside.duties_told(groups)[len(duty):]:
+            out += [*rest, '']
     out += ['## The spec', '', '```fll', whole, '```', '']
     for c in others:
         a, g, o, t = read[c]
         out += [f'## What {c} shows to others', '', f'It belongs to {a}: call its commands, never copy or change its data.', '', '```fll', face(o, t), '```', '']
+    out += related(root, {context}, ids)
     rules = lambda c: [r['id'] for r in s.rules + s.undone if r['cmd'] == c and '@' not in r['id']]
     own = [a for a in s.axioms if not a.get('inherited')]
     out += ['## Ids to satisfy', '', 'Say of each one where the code does it, or that it is open.', '',

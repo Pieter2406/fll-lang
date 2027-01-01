@@ -6,11 +6,16 @@
   python3 checker/rules.py build APP story.md FILE.fll … [--contract FILE] -o build.md
                                                            step 2, for one AI: story, contract and those files whole. In place of the names:
                                                            a .txt file with the answer of step 1
+  APP may also be a folder with the specs of many apps, or its index (rules.db). When their index is too long to read, `pick` shows the
+  files that fit the story best, with the rest of those apps and every related file. `build` then gets the folder.
 
   python3 checker/rules.py index FOLDER -o rules.db        every rule, word, limit and command of the specs, and what speaks of what
   python3 checker/rules.py rule rules.db ID                what a rule, word, limit or command says, and where it stands
   python3 checker/rules.py uses rules.db ID                who speaks of it, directly or through a word: what to look at when it changes
   python3 checker/rules.py find rules.db WORDS             search; for looking around, never to pick the rules that bind a task
+  python3 checker/rules.py relations FOLDER                are the relations beside the specs right? Exit 1 when one is not (rulebook/beside.py)
+  python3 checker/rules.py relations FOLDER --missing      what looks like a relation and stands in no such file: somebody decides
+  python3 checker/rules.py shared FOLDER CONTEXT           which shared rules apply to this app, and who handles each
   python3 checker/rules.py brief FOLDER CONTEXT [story.fli …] [--with CONTEXT …] [-o brief.md]
                                                            what an AI (or a person) gets before it builds something in CONTEXT
   python3 checker/rules.py pin FOLDER CONTEXT … [-o pinned.json]
@@ -33,9 +38,10 @@ import collections, json, re
 import drift, fllc, increments, sqlite3
 from core import ends
 from core.whole import keeps, page as save
+from rulebook import beside, relations
 from rulebook.reading import Ask, Reader, spaced, specs
 from rulebook.index import build
-from rulebook.briefs import CONTRACT, app_specs, brief, build_brief, face, pick, strip
+from rulebook.briefs import CONTRACT, TOO_LONG, app_specs, brief, build_brief, face, paths_of, pick, strip   # noqa: F401
 from rulebook.pinned import behind, pin
 
 
@@ -47,10 +53,15 @@ def source(where):
         raise Ask(f'there is no {where}')
     db = sqlite3.connect(f'file:{os.path.abspath(where)}?mode=ro', uri=True)
     try:
-        db.execute('select 1 from item limit 1')
+        db.execute('select 1 from item, file limit 1')
     except sqlite3.DatabaseError:
-        raise Ask(f'{where} is no index made by `rules.py index`')
+        raise Ask(f'{where} is no index made by this version of `rules.py index`')
     return db
+
+
+def too_long(app):
+    """is there so much that `pick` may not show all? One app (specs/shop with specs/shop.fll) is always shown whole"""
+    return os.path.isdir(app) and not os.path.isfile(os.path.normpath(app) + '.fll') and sum(os.path.getsize(f) for f in paths_of(app).values()) > TOO_LONG
 
 
 # ---------------------------------------------------------------- questions
@@ -101,6 +112,8 @@ def uses(db, name):
                 out[-1] += f'\n  {title}:'
             for y in sorted(group, key=lambda y: (y.context, y.kind, y.line, y.name)):
                 out[-1] += '\n    ' + where(y)
+        if rel := relations.of(db, x.id, lambda i: where(Item(*db.execute(f'select {FIELDS} from item where id = ?', (i,)).fetchone()))):
+            out[-1] += '\n  related:\n    ' + '\n    '.join(rel)
     return '\n\n'.join(out)
 
 
@@ -111,6 +124,32 @@ def find(db, text, most=20):
     got = db.execute(f'select {", ".join("item." + f for f in FIELDS.split(", "))} from words join item on item.id = words.rowid where words match ? '
                      'order by bm25(words) limit ?', (' OR '.join(f'"{w}"' for w in ws), most))
     return '\n'.join(where(x) + '\n    ' + drift.cell(' '.join(x.text.split()), 160) for x in (Item(*r) for r in got)) or 'nothing found'
+
+
+def related(place, missing):
+    """(the lines of `relations`, how it ends)"""
+    if missing:
+        got = relations.may_be(specs(place))
+        return '\n'.join(f'{at}\n    {says}' for at, says in got) or 'nothing that looks like a relation is missing', 0
+    db = source(place)
+    bad = relations.wrong(db)
+    n = relations.told(db)
+    return '\n'.join([f'✗ {f}: {says}' for f, says in bad] + [f'{"✗" if bad else "✓"} {sum(k for _, k in n)} relations are right' + (': ' + ', '.join(f'{k} {kind}' for kind, k in n) if n else '')
+                                                            + (f'; {len(bad)} things are wrong' if bad else '')]), 1 if bad else 0
+
+
+def shared(root, context):
+    """who handles which shared rule of an app"""
+    got = next(((f, s) for _, f, s, _ in specs(root) if s.context == context), None)
+    if not got:
+        raise Ask(f'there is no context {context}')
+    f, s = got
+    groups, out = beside.sorted_out(f, s.inherited + s.obligations), []
+    for by, title in (('builder', 'For who builds a story'), ('release check', 'For the check before a release'), ('platform', 'The platform takes care'), ('does not apply', 'Does not apply')):
+        if groups[by]:
+            out.append(f'{title}:')
+            out += [f'  {o["id"]}: {o["text"]}' + (f'\n      {"not so" if by == "does not apply" else "nobody said of this app whether it is so"}: {", ".join(why)}' if why else '') for o, why in groups[by]]
+    return '\n'.join(out) or f'no shared rule binds {context}'
 
 
 def main():
@@ -134,6 +173,12 @@ def main():
             print({'rule': rule, 'uses': uses}[mode](source(place), rest[0]))
         elif mode == 'find' and rest:
             print(find(source(place), ' '.join(rest)))
+        elif mode == 'relations' and rest in ([], ['--missing']):
+            text, end = related(place, bool(rest))
+            print(text)
+            sys.exit(end)
+        elif mode == 'shared' and len(rest) == 1:
+            print(shared(place, rest[0]))
         elif mode == 'brief' and rest:
             text, hint = brief(place, rest[0], rest[1:], opts['--with'])
             if hint:
@@ -143,8 +188,9 @@ def main():
             else:
                 print(text)
         elif mode == 'pick' and len(rest) == 1 or mode == 'build' and rest:
-            text = pick(place, rest[0]) if mode == 'pick' else build_brief(place, rest[0], rest[1:], (opts['--contract'] or [CONTRACT])[-1])
-            if mode == 'pick' and len(app_specs(place)) == 1:
+            many = mode == 'pick' and (os.path.isfile(place) and not place.endswith('.fll') or too_long(place))
+            text = pick(place, rest[0], source(place) if many else None) if mode == 'pick' else build_brief(place, rest[0], rest[1:], (opts['--contract'] or [CONTRACT])[-1])
+            if mode == 'pick' and not many and len(paths_of(place)) == 1:
                 print('this app has one spec file: there is nothing to pick, go on with `rules.py build`', file=sys.stderr)
             if opts['-o']:
                 save(opts['-o'][-1], text)

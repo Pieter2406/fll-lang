@@ -30,7 +30,12 @@ TOOLS = {
         'toggles': ('checker/toggles.py', 'stories that can be switched on and off: does every mix hold, and what to do before a switch?'),
         'increments': ('checker/increments.py', 'apply a story, take it back, or see which stories get in each other\'s way'),
         'merge': ('checker/merging.py', 'two branches that each changed a spec: put them together, or say why that cannot be'),
-        'rules': ('checker/rules.py', 'what an AI needs to read to build a story; look a rule up in many specs'),
+        'rules': ('checker/rules.py', 'what an AI needs to read to build a story; look a rule up in many specs, with what is related to it'),
+    },
+    'Many specs': {
+        'history': ('checker/history.py', 'what did a rule say on a day, from when until when, and which change brought it?'),
+        'live': ('checker/live.py', 'which specs were live at a certain time: a fingerprint, and a record in git'),
+        'law': ('checker/law.py', 'is a law carried out, article by article? An AI proposes, a person approves'),
     },
     'An app': {
         'adapter': ('apptest/starter.py', 'the start of the program that connects your app to the tests of its spec'),

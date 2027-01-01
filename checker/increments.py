@@ -60,6 +60,7 @@ from diffs.judgments import fact_current, pin_verdicts, pins_for, repin, repin_f
 from diffs.independence import check_text_raw, findings, independent, touched_ids
 from diffs.toggles import Unguardable, behind_switches, check_closure, leaks, order, prove_all, short, told, toggled_spec, toggles, toggles_at_once
 from diffs.owners import may_apply, owners_of, weakened
+from diffs import standing
 from diffs.history import backlog, gate, history_path, record, recorded, retired, since, stored
 
 
@@ -97,6 +98,9 @@ def do_pin(a):
 def do_apply(a):
     inc, cur = a.incs[0], spec_hash(a.text)
     if inc.base and inc.base != cur:
+        if standing.stands(a.text, inc, a.path):
+            print(f'✗ {standing.already(inc, a.path)}')
+            return 1
         came = since(a.path, inc.base, cur)
         ok, problems = gate(a.text, inc, came, a.path) if came else (False, [f'it was written on the version {inc.base}, and this one is {cur}. See whether it still says what you want. '
                                                                             f'Then write `based on {cur}` in it and apply it again'])

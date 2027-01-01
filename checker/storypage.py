@@ -12,7 +12,7 @@ import hashlib, os, re, sys
 from html import escape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import changes, fllc, gaps, increments, story as st, unsaid
-from core import ends, patience
+from core import ends, patience, proved
 from core.whole import page as save
 from core.texts import low, says, sentence
 from fllc import SpecError
@@ -174,6 +174,7 @@ def page(args):
 
 
 def main(args):
+    proved.use()
     try:
         patience.taken(args)
         out = args.pop(args.index('-o') + 1) if '-o' in args else None

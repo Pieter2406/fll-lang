@@ -9,6 +9,7 @@ GUIDES = {
     'app': ('apptest/README.md', None, 'try the rules on an app in any language, and stop a release that breaks one'),
     'tests': ('checker/README.md', ('The tests of a story',), 'the tests that come from a spec, as data'),
     'owners': ('checker/README.md', ('Owners',), 'the rules that only an owner changes'),
+    'many': ('checker/scale.md', None, 'very many specs: find the right ones, the history of a rule, what was live, and is a law carried out'),
     'grammar': ('grammar/fll.grammar', None, 'the whole syntax, with an example at every rule'),
     'example': ('examples/docking.fll', None, 'a whole spec; fll guide example > docking.fll keeps it'),
     'example-story': ('examples/docking.DOCK-7.fli', None, 'a story on that spec'),

@@ -1,6 +1,6 @@
 """Pieces of a text of FLL, for tools that change or search one without its tree: split at commas, find a word outside brackets
 and quotes, cut into words. And what a command makes of a text that is sent to it (`trimmed`, `cut at 80`)."""
-import re
+import functools, re
 from reader import SpecError
 
 
@@ -61,6 +61,11 @@ def split_when(body):
 
 
 def tokenize(s):
+    return list(_tokens(s))
+
+
+@functools.lru_cache(4096)
+def _tokens(s):
     s = s.strip()
     pos, out = 0, []
     while pos < len(s):

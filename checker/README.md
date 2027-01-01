@@ -101,6 +101,7 @@
   function), so a rule counts as changed when only its limit did. The app's own tests check that each rule has a passing test,
   without this repo or the network. `behind ../examples/two-files pinned.json` says what changed
   since and exits 1 when something did. That a new field of a word makes a rule mean something else is not seen.
+- Very many specs: relations between rules, labels on shared rules, `history.py`, `live.py` and `law.py` are explained in [scale.md](scale.md).
 - `python3 slice.py SPEC.fll COMMAND … --prove -o part.fll` writes only what these commands need of a spec: their rules, the words,
   meanings and settings those name, the invariants about what they change. `--prove` lets the prover of `story.py` compare each command
   in the part with the same command in the whole spec, adds the invariants it asks for, and exits 1 when one is not proved the same.

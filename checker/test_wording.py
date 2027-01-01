@@ -117,6 +117,19 @@ class Reports(unittest.TestCase):
         self.assertIn('Add room (built again, but no case came up in which it does something else than before)', said)
         self.assertNotIn('(changed)', said)
 
+    def test_what_is_new_comes_first(self):
+        out = self.run_('gaps.py')
+        self.assertLess(out.index('\nCancel (new)'), out.index('\nBook (changed)'))
+        spec = SPEC.replace('note optional text', 'note optional text, kind small | large').replace('note = none', 'note = none, kind = small')
+        said = self.small('gaps.py', ('small | large', 'small | large | huge'), ('  put_note(', '  zap(known room)\n    then room.kind becomes huge   [Z1]\n\n  put_note('), spec=spec)
+        self.assertLess(said.index('Zap (new)'), said.index('Add room (built again'))
+
+    def test_a_new_refusal_that_no_case_shows(self):
+        """then the action is not one that does the same as before"""
+        said = self.small('gaps.py', ('    requires people ≤ room.seats', '    refuses count of (Booking b: b.room = room) ≥ 40 as full_up [X2]\n    requires people ≤ room.seats'),
+                          ('  put_note(', '  zap(known room)\n    then emits room.zapped(room)   [Z1]\n\n  put_note('))
+        self.assertIn('Also new, but no case came up: refused, “full up”', said)
+
     def test_a_rule_as_it_is_now(self):
         """what an action does is told as the story leaves it, not as it was"""
         spec = SPEC.replace('\ninvariants', '\n  empty_all(known room)\n    then for every Booking b with b.room = room: b.people becomes 0   [E1]\n\ninvariants')

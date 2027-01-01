@@ -3,6 +3,7 @@ import os, re, sys
 import fllc, increments
 from fllc import SpecError
 from core import contexts
+from diffs import standing
 
 
 def versions(args):
@@ -27,6 +28,8 @@ def versions(args):
     for p in args[1:] or [args[1]]:
         inc = increments.load(p, new)
         if inc.base not in versions:
+            if standing.stands(new, inc, path):
+                raise SpecError(standing.already(inc, path))
             print(f'! {inc.name} was not written on this version of {os.path.basename(path)}: it says "based on {inc.base}", and this one is {versions[0]}. It is read on the spec as it '
                   f'is. See whether it still says what you want, then write {versions[0]} there', file=sys.stderr)
         old, (new, _) = new, increments.apply(new, inc)

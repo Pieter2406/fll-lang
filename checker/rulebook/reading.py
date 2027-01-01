@@ -72,10 +72,17 @@ class Reader:
         return out
 
 
-def specs(root, changed=None):
-    """[(app, path, Spec, text as it stands)]; changed: {path: text} instead of the file"""
+def below(root, end='.fll'):
+    """the files with this ending in a folder and all below it"""
+    return sorted(glob.glob(os.path.join(glob.escape(root), '**', '*' + end), recursive=True))
+
+
+def specs(root, changed=None, passed=lambda f: False):
+    """[(app, path, Spec, text as it stands)]; changed: {path: text} instead of the file. passed: is this file passed over?"""
     out = []
-    for f in sorted(glob.glob(os.path.join(root, '**', '*.fll'), recursive=True)):
+    for f in below(root):
+        if passed(f):
+            continue
         text = (changed or {}).get(os.path.abspath(f))
         if text is None:
             with open(f, encoding='utf-8') as h:

@@ -6,7 +6,7 @@ import contextlib, copy, itertools, json, multiprocessing, os, re, subprocess, s
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import examples, fllc, increments, mistakes, same, scorecard, story
 from fllc import z3
-from stories import making, situation, texts
+from stories import compare, making, situation, texts
 from stories.turns import AT_ODDS
 from test_same import SPEC, change
 
@@ -198,6 +198,24 @@ commands
         m = re.compile(r' else (\w+)').search(old, i)
         got, _ = self.do(old, old[:m.start(1)] + 'too_late_now' + old[m.end(1):])
         self.assertEqual([c for c, d in got.items() if d != 'keep'], ['cancel'])
+
+    def test_nothing_is_asked_twice(self):
+        """what stands there in the same words before and after the story, is no question for the solver. On a spec of 118 actions those questions took eight minutes"""
+        new, asked = change(SPEC, [('since date', 'since date, colour optional count')]), []
+
+        class Counted(compare.Story):
+            def after(self, cmd, facts):
+                self.at = cmd
+                super().after(cmd, facts)
+                self.at = None
+
+            def prove(self, facts, goal, hints=()):
+                if getattr(self, 'at', None):
+                    asked.append(self.at)
+                return super().prove(facts, goal, hints)
+        got = Counted(SPEC, new).run().commands
+        self.assertEqual((got['keep'][0], got['empty'][0], got['place'][0]), ('keep', 'keep', 'rebuild'))
+        self.assertLessEqual(len(asked), 2 * len(got), 'at most what happens to the new field and whether it is there, for each action')
 
 
 # ---------------------------------------------------------------- a small product, and what plays the tests on it

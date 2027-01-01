@@ -52,7 +52,7 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, increments, story as st
 from fllc import SpecError, z3
-from core import ends
+from core import ends, proved
 from core.plain import left_out, will_not
 from core.proofs import solver
 from core.texts import low, says, sentence, split_when
@@ -465,6 +465,7 @@ def unsaid(old, new, path=None):
 
 
 def main():
+    proved.use()
     args = [a for a in sys.argv[1:] if a != '--json']
     try:
         old, new, path, _ = st.versions(args)

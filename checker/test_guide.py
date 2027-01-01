@@ -18,6 +18,7 @@ def fll(*args, cwd=None):
 class Guide(unittest.TestCase):
     def test_all_of_them_are_there(self):
         code, said, _ = fll('guide')
+        self.assertIn('checker/scale.md', [file for file, *_ in guide.GUIDES.values()], 'the README sends people there')
         self.assertEqual(code, 0)
         for name in guide.GUIDES:
             with self.subTest(name):

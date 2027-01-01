@@ -52,6 +52,86 @@ def block(text):
     return out
 
 
+def beside(path):
+    """(is it a spec, its text) of every spec and story in the repository of this spec; without one, in its folder and the folders in it"""
+    at = top = os.path.dirname(os.path.abspath(path))
+    while not os.path.exists(os.path.join(top, '.git')) and top != os.path.dirname(top):
+        top = os.path.dirname(top)
+    for folder, inside, files in os.walk(top if os.path.exists(os.path.join(top, '.git')) else at):
+        inside[:] = sorted(d for d in inside if not d.startswith('.') and d != 'node_modules')
+        for f in sorted(files):
+            if f.endswith(('.fll', '.fli')):
+                try:
+                    with open(os.path.join(folder, f), encoding='utf-8') as h:
+                        yield f.endswith('.fll'), h.read()
+                except (OSError, UnicodeDecodeError):
+                    continue                                   # said where that file is looked at
+
+
+def missing(text, path=None):
+    """the numbers between 1 and the last one that no question has. One interview can be written down in several files, so that the numbers run on from
+    one into the next: then a number that stands there is not missing, and one that stands nowhere is told once: in the spec with the first question after it. Another
+    file is of the same interview when at most one in ten of its numbers is another question here"""
+    ask = lambda text: {n: line.split(' | ')[0].strip() for n, line in block(text)}
+    mine = ask(text)
+    holes = set(range(1, max(mine, default=0) + 1)) - set(mine)
+    others, specs = {}, set(mine)
+    for spec, other in beside(path) if holes and path else ():
+        try:
+            theirs = ask(other) if other != text else {}
+        except SpecError:                                      # said where that file is looked at
+            continue
+        if 10 * sum(mine.get(n, t) != t for n, t in theirs.items()) <= min(len(mine), len(theirs)):
+            others.update(theirs)
+            specs |= set(theirs) if spec else set()
+    return sorted(n for n in holes - set(others) if min(k for k in specs if k > n) in mine)
+
+
+def ids(lines):
+    """the ids of the rules in these lines"""
+    return {m for l in lines for m in re.findall(r'\[(\w+)(?: \w+)?\]', fllc.uncomment(l))}
+
+
+def taken_away(text, path):
+    """{what is out of this spec: why}, by the history beside the spec, and by the stories there that put something in this spec. A rule goes along with its action"""
+    out = {}
+    try:
+        sources = {}
+        for h in increments.stored(increments.history_path(path)):
+            name = h['increment']
+            if name.startswith('revert '):
+                out.update({x: f'went when story {name[7:]} was taken back' for x in ids(sources.get(name[7:], ()))})
+                continue
+            sources[name] = (h.get('source') or '').split('\n')
+            for x in ids(sources[name]):                       # it is there again
+                out.pop(x, None)
+            for gone, item in (h.get('retired') or {}).items():
+                out.update({x: f'story {name} took away' for x in {gone} | ids(item.get('lines') or ())})
+    except increments.IncError:                                # said by who checks the history
+        pass
+    flat = lambda t: ' '.join(t.split())
+    now = flat(text)
+    for spec, story in beside(path):
+        lines = [flat(x).split(' ', 2) for x in story.split('\n')]
+        name = next((x[1] for x in lines if x[0] == 'increment' and len(x) > 2), None)
+        if not spec and name and any(x[0] == 'add' and len(x) > 2 and len(x[2]) > 20 and x[2] in now for x in lines):
+            for x in lines:
+                if x[0] == 'retire' and len(x) > 1:
+                    out.setdefault(x[1], f'story {name} took away')
+    return out
+
+
+def in_short(numbers):
+    """Q3, Q7 to Q12"""
+    rows = []
+    for n in numbers:
+        if rows and rows[-1][1] == n - 1:
+            rows[-1][1] = n
+        else:
+            rows.append([n, n])
+    return ', '.join(f'Q{a}' if a == b else f'Q{a}, Q{b}' if b == a + 1 else f'Q{a} to Q{b}' for a, b in rows)
+
+
 def state(answer):
     low = answer.lower()
     return 'open' if low in ('', 'open') else 'assumed' if low.startswith('assumed') else 'answered'
@@ -90,12 +170,12 @@ def statements(spec):
 
 
 def answers(old, new, text, path=None):
-    """{'questions': [{'q', 'question', 'answer', 'state', 'where'}], 'wrong': [line], 'unasked': [{'name', 'says'}]};
+    """{'questions': [{'q', 'question', 'answer', 'state', 'where'}], 'wrong': [line], 'left': [{'q', 'name', 'by'}], 'unasked': [{'name', 'says'}]};
     `old`: the spec before the story, or None"""
     names, asks = statements(fllc.whole(new, path))
     before = statements(fllc.whole(old, path))[0] if old else {}
     gone = set(before) - set(names)
-    out, wrong, seen, used = [], [], set(), set()
+    out, wrong, seen, used, left, away = [], [], set(), set(), [], None
     for n, line in block(text):
         parts = [p.strip() for p in line.split(' | ')] if ' | ' in line else [line]
         parts = [p.strip('| ') for p in parts]
@@ -109,7 +189,12 @@ def answers(old, new, text, path=None):
         how = state(answer)
         places = [w for w in re.split(r'[,\s]+', where) if w]
         for w in places:
-            if w not in names and w not in gone:
+            if w in names or w in gone:
+                continue
+            away = taken_away(new, path) if away is None and path else away or {}
+            if w in away:
+                left.append({'q': n, 'name': w, 'why': away[w]})
+            else:
                 wrong.append(f'Q{n} points to {w}, and the spec has no such thing')
         if how != 'open':
             used.update(places)
@@ -118,10 +203,10 @@ def answers(old, new, text, path=None):
         out.append({'q': n, 'question': ask, 'answer': answer, 'state': how, 'where': places})
     if not out:
         wrong.append('there is no Answers block with a question in it')
-    if seen and (missing := sorted(set(range(1, max(seen) + 1)) - seen)):
-        wrong.append(f'missing: {", ".join(f"Q{n}" for n in missing)} (a question that was asked stays, also when it no longer matters)')
+    if nowhere := missing(text, path):
+        wrong.append(f'missing: {in_short(nowhere)} (a question that was asked stays, also when it no longer matters)')
     unasked = [{'name': n, 'says': says} for n, says in asks.items() if n not in used and before.get(n) != names[n]]
-    return {'questions': out, 'wrong': wrong, 'unasked': unasked}
+    return {'questions': out, 'wrong': wrong, 'left': left, 'unasked': unasked}
 
 
 def main():
@@ -149,6 +234,8 @@ def main():
             print(f'? Q{q["q"]} is open: {q["question"]}')
         for q in chosen:
             print(f'· Q{q["q"]} was not answered by a person: {q["question"]} {q["answer"]}')
+        for x in got['left']:
+            print(f'· Q{x["q"]} led to {x["name"]}, which {x["why"]}')
         if got['unasked']:
             print('No question led to these. Tell the person, or ask:')
             for u in got['unasked']:

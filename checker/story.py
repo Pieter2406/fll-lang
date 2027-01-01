@@ -27,7 +27,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json, re
 import fllc, increments
-from core import ends, patience, whole
+from core import ends, patience, proved, whole
 from core.texts import low
 from fllc import SpecError
 from spoken import Spoken, tell
@@ -110,6 +110,7 @@ def show(got, say):
 
 
 def main():
+    proved.use()
     args = sys.argv[1:]
     dst = None
     try:

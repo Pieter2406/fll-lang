@@ -46,6 +46,23 @@ class Repository(unittest.TestCase):
         self.assertEqual(got['ends'], code)
         return code, {f['file']: f for f in got['files']}, got
 
+    def test_what_stands_beside_the_specs(self):
+        self.write('app.fll', APP)
+        self.write('app.meta.json', json.dumps({'relations': [{'from': 'book', 'kind': 'reacts to', 'to': 'Gone.rule'}]}))
+        code, files, _ = self.data()
+        self.assertEqual((code, files['app.meta.json']['result'], files['app.fll']['result']), (1, 'to mend', 'right'))
+        self.assertIn('there is no Gone.rule', files['app.meta.json']['found'][0]['says'])
+        self.assertIn('✗ app.meta.json\n    book reacts to Gone.rule', self.fll('ci')[1])
+        self.write('app.meta.json', json.dumps({'app': {'website': True}}))
+        self.write('LAW.law.json', '{"title": "x"}')
+        code, files, _ = self.data()
+        self.assertEqual((code, files['app.meta.json']['result'], files['LAW.law.json']['result']), (1, 'right', 'to mend'))
+        self.write('old/app.fll', APP)                             # the same context twice: fine when one of them is passed over
+        self.write('old/app.meta.json', '{')
+        os.remove(os.path.join(self.dir, 'LAW.law.json'))
+        self.assertEqual(self.fll('ci', '--skip', 'old')[0], 0)
+        self.assertEqual(self.fll('ci')[0], 1)
+
     def test_all_right(self):
         self.write('app.fll', APP)
         self.write('deep/er/other.fll', APP)
@@ -151,6 +168,39 @@ class Repository(unittest.TestCase):
         code, files, _ = self.data()
         self.assertEqual({x['result'] for x in files.values()}, {'right'}, files)
         self.assertEqual(code, 0)
+
+    def test_what_holds_for_many_is_said_once(self):
+        self.write('app.fll', APP)
+        for n in range(20):
+            self.write(f'stories/S-{n:02}.fli', f'increment S-{n:02} for story "x", based on {n:012x}\n{ONE.replace("floor", f"floor{n}")}\n')
+        code, out, _ = self.fll('ci')
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count('no spec here is or was'), 1, out)
+        self.assertIn('\n? 20 stories: stories/S-00.fli, stories/S-01.fli', out)
+        self.assertIn('20 files are not sure', out)
+        self.assertIn('fll increments hash', out)                  # what to do
+        self.assertIn('All names: fll ci --json', out)
+        self.assertLess(len(out.split('\n')), 16, out)
+        self.assertEqual(sum(f['result'] == 'not known' for f in json.loads(self.fll('ci', '--json')[1])['files']), 20)
+
+    def test_every_file_to_mend_is_named(self):
+        self.write('app.fll', APP)
+        for n in range(20):
+            self.story(f'S-{n:02}.fli', '  add field to Nothing: floor count')
+        code, out, _ = self.fll('ci')
+        self.assertEqual(code, 1)
+        for n in range(20):
+            self.assertIn(f'S-{n:02}.fli', out)
+        self.assertEqual(out.count('Nothing'), 1, out)
+
+    def test_what_differs_is_said_apart(self):
+        self.write('app.fll', APP)
+        for n in range(3):
+            self.story(f'S-{n}.fli', f'  add field to Nothing{n}: floor count')
+        out = self.fll('ci')[1]
+        for n in range(3):
+            self.assertIn(f'✗ S-{n}.fli, on app.fll', out)
+            self.assertIn(f'Nothing{n}', out)
 
     def test_what_is_passed_over_is_said(self):
         self.write('app.fll', APP)

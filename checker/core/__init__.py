@@ -15,6 +15,7 @@
   values           one value in a formula
   expr             a condition or expression as a Z3 formula
   world            the state before and after, the settings, counts and sums
+  proved           what was proved of a spec, kept for the next command
   then the checker itself, in layers, each a class on top of the one before:
   commands         the inputs of a command, who may give it, when a rule refuses it
   effects          what an accepted command changes, and that all else stays

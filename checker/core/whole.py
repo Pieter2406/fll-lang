@@ -5,7 +5,7 @@ try:
 except ImportError:                                            # Windows: there only `unless` in `put` is left
     fcntl = None
 
-OURS = ('.fll', '.fli', '.history.json', '.examples.json', '.verdicts.json')       # what people write and decide
+OURS = ('.fll', '.fli', '.history.json', '.examples.json', '.verdicts.json', '.meta.json', '.law.json', 'live.jsonl')       # what people write and decide
 
 
 def keeps(path, but=()):

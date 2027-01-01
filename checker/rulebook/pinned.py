@@ -1,6 +1,7 @@
 """The pinned copy of the rules for an app's own repo, and what has changed since."""
 import os
 import fllc, increments
+from . import beside
 from .reading import Ask, Reader, specs
 from .briefs import commit
 
@@ -45,9 +46,10 @@ def pin(root, contexts):
         if bad:
             raise Ask(f'{f} has an error: {bad[0]}')
         r, values, rules_ = Reader(s), limits(s, text), {}
+        who = {o['id']: by for by, those in beside.sorted_out(f, s.inherited).items() for o, _ in those}
         for group, kind in ((s.rules + s.undone, None), (s.invariants, 'invariant'), (s.promises, 'promise'), (s.axioms, 'axiom'), (s.obligations + s.inherited, 'obligation')):
             for x in group:
-                if '@' in x['id'] or x.get('inherited') and kind == 'axiom':
+                if '@' in x['id'] or x.get('inherited') and (kind == 'axiom' or who[x['id']] == 'does not apply'):
                     continue
                 into = out['shared'] if x.get('inherited') else rules_
                 one = into.get(x['id'])
@@ -57,6 +59,8 @@ def pin(root, contexts):
                 said = ' '.join(x['text'].split())
                 into[x['id']] = one = {'kind': kind or {'reject': 'refusal', 'does': 'effect', 'undone': 'undo'}[x['kind']], 'rank': x['rank'],
                                        'commands': [x['cmd']] if kind is None else [], 'text': said}
+                if x.get('inherited') and who[x['id']] != beside.HANDLES[0]:
+                    one['by'] = who[x['id']]
                 if not x.get('inherited'):
                     one['with'] = leans_on(s, r, values, said, kind in ('axiom', 'obligation'))
         out['contexts'][c] = {'spec': increments.spec_hash(text), 'rules': rules_}
@@ -79,6 +83,6 @@ def behind(root, pinned):
         if a is None or b is None:
             out.append(f'{i} is {"new" if a is None else "gone"}: {(a or b)["text"]}')
         elif a != b:
-            before, after = ([x['text'], *(f'{k}: {v}' for k, v in (x.get('with') or {}).items()), x['rank'], x['kind'], *x.get('commands', [])] for x in (a, b))
+            before, after = ([x['text'], *(['by: ' + x['by']] if 'by' in x else []), *(f'{k}: {v}' for k, v in (x.get('with') or {}).items()), x['rank'], x['kind'], *x.get('commands', [])] for x in (a, b))
             out.append(f'{i} changed\n  was {"; ".join(t for t in before if t not in after) or "(less)"}\n  now {"; ".join(t for t in after if t not in before) or "(less)"}')
     return out

@@ -12,7 +12,7 @@ fllc.py does the proving; this file only tells what it found.
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc
-from core import ends as ending
+from core import ends as ending, proved
 from core.hints import mend
 from lives import Lives
 
@@ -358,6 +358,7 @@ def main(argv):
     paths, strict = [a for a in argv if a not in ('--all', '--strict')], '--strict' in argv
     if not paths or strict and '--all' in argv or any(p.startswith('-') for p in paths):
         ending.usage(__doc__)
+    proved.use()
     ends = 0
     for i, path in enumerate(paths):
         if '--all' in argv:

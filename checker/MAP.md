@@ -9,7 +9,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what may be written in FLL | `../grammar/fll.grammar` first, then `reader.py` (what it means); `grammar.py` only follows the grammar | `test_grammar.py`, `test_notation.py`, `../viz/test_parse.py` |
 | the way to mend a mistake: "Did you mean …?", how a line is written | `core/hints.py`; `core/written.py` for a rule in the words of another language | `test_hints.py` |
 | what `fll check` says of all that, in plain words | `plainly.py` | `test_plainly.py` |
-| the check of a whole repository (`fll ci`) | `ci.py` | `test_ci.py`, `test_seen.py` |
+| the check of a whole repository (`fll ci`) | `ci.py` (`beside_them`: what stands beside the specs) | `test_ci.py`, `test_seen.py` |
 | the plain English of a spec (`fll read`) | `english.py` | `test_english.py` |
 | what changed in the specs since a version (`fll read --since`) | `since.py` | `test_since.py` |
 | the plain English of a story (`fll read app.fll ONE.fli`) | `changes.py` | `test_changes.py` |
@@ -23,7 +23,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what can never happen, starting from nothing | `core/reached.py` | `test_reached.py` (with a second reading of its own) |
 | what a spec says outright: who is a person, how settings relate, what may be left out | `core/spec.py`, `check_relations` and `may_be_left_out` in `core/checker.py` | `test_outright.py` |
 | words from another spec file, rule templates | `core/contexts.py`, `core/spec.py` | `test_words.py`, `test_templates.py` |
-| how a story changes a spec: applying, undoing, independence | `diffs/`, `increments.py` (the command) | `test_increments.py` |
+| how a story changes a spec: applying, undoing, independence | `diffs/`, `increments.py` (the command) | `test_increments.py`, `test_standing.py` (in the spec already?) |
 | two branches put together (`fll merge`) | `merging.py`, `core/repo.py` (git) | `test_merging.py` |
 | toggles: every mix of stories that are on or off (`fll toggles`) | `toggles.py`, `diffs/toggles.py`, `diffs/guarding.py`, `diffs/mixes.py`, `diffs/switching.py` | `test_toggles.py`, `test_toggle_life.py` (lives of an app at random) |
 | whether two versions behave the same | `same.py` | `test_same.py` |
@@ -38,6 +38,10 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | an example in plain words, and what a person says of it (`fll examples`) | `showing.py`, `approved.py` | `test_examples.py` |
 | hints for a shorter or safer spec | `optimize.py` | `test_optimize.py` |
 | what a builder gets to read, the rules of many specs | `rulebook/`, `rules.py`; one command only: `slice.py` | `test_rules.py`, `test_slice.py` |
+| what stands beside a spec: relations, facts of an app, who handles a shared rule; the files among very many that fit a story | `rulebook/beside.py`, `rulebook/relations.py`, `rulebook/shortlist.py` | `test_beside.py` |
+| what a rule said on a day (`fll history`) | `history.py` | `test_history.py` |
+| which specs were live when, the fingerprint (`fll live`) | `live.py` | `test_live.py` |
+| whether a law is carried out (`fll law`) | `law.py`, `rulebook/laws.py` | `test_law.py` |
 | limits and words that several apps share | `drift.py` | `test_drift.py` |
 | questions and answers kept in a spec | `answers.py` | `test_answers.py` |
 | what a new spec leaves out of the old app | `missing.py` | `test_missing.py` |
@@ -51,6 +55,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what a tool says when it cannot go on, and the number it ends with (0, 1 or 2) | `core/ends.py` | `test_ends.py` |
 | how a file is written again, what goes into a spec only when it fits | `core/whole.py`, `store` in `increments.py` | `test_kept.py`, `test_over.py` |
 | how a tool that takes long tells how far it is, `--minutes`; a field that becomes another kind | `core/patience.py` | `test_patience.py` |
+| what was proved of a spec, kept for the next command | `core/proved.py` | `test_proved.py` |
 | measuring, what the checker understands of a spec | `scorecard.py`, `snapshot.py`, `mutations.py` | themselves |
 | the `fll` command that is installed, the version (`../fll/`, `../pyproject.toml`) | `../fll/cli.py`, `../fll/help.py` (what `--help` says), `../fll/guide.py` (`fll guide`), `../fll/setting_up.py` (`fll setup`), `../fll/__init__.py` | `test_cli.py`, `test_guide.py`, `test_setup.py` |
 | every check at once, the GitHub page | `check_all.py`, `test_page.py` | `test_everything.py`, `check_all.py --fast` |
