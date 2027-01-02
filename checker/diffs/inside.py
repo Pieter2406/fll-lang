@@ -1,7 +1,9 @@
 """One part of a term (a field, a value, a meaning) or one setting, added or taken away."""
+import re
 from core.hints import like, meant
 from .lines import IncError, _append, _cut, _drop, _indent, norm, relations, setting_parts, strip_comment
 from .terms import _checked, _set_type, field_named, spaced, term_body, term_fields, term_model, type_of, values_of
+from .doc import item_text
 from .increment import Op
 from .shared import _apply_published, _apply_use
 
@@ -14,6 +16,8 @@ def _apply_inside(doc, op):
         _setting(doc, op, add, say)
     elif op.what == 'use':
         _apply_use(doc, op, add)
+    elif op.what == 'refusal':
+        _refusal(doc, op, add)
     elif op.what in ('published', 'published field'):
         _apply_published(doc, op, add)
     else:
@@ -27,6 +31,52 @@ def _apply_inside(doc, op):
         else:
             _value(found[2], op, add, say)
     return Op('remove_in' if add else 'add_in', target=op.target, field=op.field, value=op.value, what=op.what)
+
+
+def _refusal(doc, op, add):
+    """`late before closed`: one reason gets its place in the order, or leaves it. A reason that another story put between the two is no
+    hindrance when an `add` is taken back (op.loose)"""
+    what, side, by = op.value.split()
+    sec = doc.section('refusals')
+    it = sec[2][0] if sec and sec[2] else None
+    if not it:
+        raise IncError(f'{"add to" if add else "remove from"} refusals: {op.value}: the spec has no order yet. Write the whole of it: add refusals {", ".join([what, by] if side == "before" else [by, what])}')
+    now = [x.strip() for x in item_text(it).split(',')]
+    say = f'{"add to" if add else "remove from"} refusals: {op.value}'
+    for r in [by] if add else [by, what]:
+        if r not in now:
+            raise IncError(f'{say}: {r} has no place in the order' + like(r, now))
+    if add and what in now:
+        raise IncError(f'{say}: {what} has a place already ({", ".join(now)})')
+    first, last = (what, by) if side == 'before' else (by, what)
+    if not add and (now.index(last) < now.index(first) if getattr(op, 'loose', False) else now.index(last) != now.index(first) + 1):
+        raise IncError(f'{say}: the order is {", ".join(now)} (written against another spec)')
+    for k, line in enumerate(it['lines']):
+        code = strip_comment(line)
+        m = re.search(rf'(?<!\w){by if add else what}(?!\w)', code)
+        if m and add:
+            it['lines'][k] = line[:m.start()] + f'{first}, {last}' + line[m.end():]
+            return
+        if m:
+            after = re.match(r'\s*,\s*', code[m.end():])
+            before = re.search(r'\s*,\s*$', code[:m.start()])
+            a, b = (m.start(), m.end() + after.end()) if after else (before.start(), m.end()) if before else m.span()
+            if code[:a].strip() or code[b:].strip():
+                it['lines'][k] = line[:a] + line[b:] if line[b:].strip() else line[:a].rstrip()
+            else:                                              # it stood alone on its line
+                it['lines'].pop(k)
+            if not after:                                      # the last of all: no comma is left behind the one before it
+                _no_comma(it)
+            return
+
+
+def _no_comma(it):
+    for k in reversed(range(len(it['lines']))):
+        code = strip_comment(it['lines'][k])
+        if code.strip():
+            end = len(code.rstrip())
+            it['lines'][k] = code[:end].rstrip(',') + it['lines'][k][end:]
+            return
 
 
 def _setting(doc, op, add, say):

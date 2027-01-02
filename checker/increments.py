@@ -20,6 +20,7 @@ An increment is a partial, reversible function spec -> spec, written in controll
     add meaning to Booking: b is live means b.status is not cancelled
     add setting early_minutes 15
     set Booking.attendees to "optional count", was count
+    add to refusals: too_late before closed           where a new reason stands in the order; `remove from` takes the same words
     add use of Household: Owner                       a word of another spec file; `remove use of` takes the same words
     add published Booking(room, slot)                 a word that other spec files may take, with the fields they may read
     add published field to Booking: status            one more field of a word that is published already

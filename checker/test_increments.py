@@ -399,6 +399,90 @@ class Groups(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(any('I3 can be broken' in p for p in problems))
 
+class WhatIsWrittenBelow(unittest.TestCase):
+    """a comment below an item is about what follows: it stays when the item goes (two teams lost their Answers block this way)"""
+    SPEC = """context Shop
+glossary
+  Box: a box.
+    size count
+  # a lid is not a box
+  Lid: a lid.
+    size count
+
+commands
+  # boxes
+  add(new Box id, size)
+    requires size ≥ 1 else small  [R1]
+    # the box itself
+    then create Box id with size  [R2]
+
+  grow(known box, size)
+    then box.size becomes size  [R3]  # as it was asked
+    # never smaller: open
+
+queries
+  one(id) gives the box
+  all() gives every box
+    # in the order of id
+
+# Answers
+#   Q1 How small may a box be? | 1 | R1
+"""
+
+    def gone(self, name):
+        new, undo = I.apply(self.SPEC, make(f'  retire {name}'))
+        back, _ = I.revert(new, make(f'  retire {name}'), history(undo, 'T'))
+        self.assertEqual(back, self.SPEC, name)
+        return new
+
+    def test_the_answers_stay_when_the_last_item_goes(self):
+        new = self.gone('all')
+        self.assertTrue(new.endswith('  one(id) gives the box\n\n# Answers\n#   Q1 How small may a box be? | 1 | R1\n'), new)
+        self.assertNotIn('in the order of id', new)          # that was about the query itself
+
+    def test_a_comment_about_the_next_item_stays(self):
+        self.assertIn('  # a lid is not a box\n  Lid', self.gone('Box'))
+        self.assertIn('    # the box itself\n    then create', self.gone('R1'))
+        self.assertIn('# never smaller: open', self.gone('R3'))
+        self.assertNotIn('# never smaller: open', self.gone('grow'))   # that is further in: it is about the command that goes
+
+    def test_when_everything_goes(self):
+        self.assertIn('# Answers\n#   Q1', I.apply(self.SPEC, make('  retire all\n  retire one'))[0])
+
+    def test_what_is_added_comes_before_the_answers(self):
+        story = make('  retire all\n  add query small(id) gives every box of size 1')
+        new, undo = I.apply(self.SPEC, story)
+        self.assertLess(new.index('small(id)'), new.index('# Answers'))
+        self.assertIn('\n\n# Answers', new)
+        self.assertEqual(I.revert(new, story, history(undo, 'T'))[0], self.SPEC)
+
+
+class AQuery(unittest.TestCase):
+    SPEC = WhatIsWrittenBelow.SPEC.replace('one(id) gives the box\n', 'one(id) gives the box,\n    with its size\n')
+
+    def test_what_it_gives_and_is_asked_with(self):
+        story = make('  set one.gives to "the box, its size and its lid", was "the box, with its size"\n  set all.inputs to "size count", was ""\n')
+        new, undo = I.apply(self.SPEC, story)
+        self.assertIn('  one(id) gives the box, its size and its lid\n', new)
+        self.assertIn('  all(size count) gives every box\n    # in the order of id\n\n# Answers', new)
+        self.assertEqual(I.Doc(I.revert(new, story)[0]).canonical(), I.Doc(self.SPEC).canonical())
+        self.assertEqual([m for l, _, m in fllc.check_text(new, keep=True, light=True)[0].findings if l == 'error'], [])
+
+    def test_the_answers_stay_when_a_text_over_two_lines_changes(self):
+        spec = self.SPEC.replace('  all() gives every box\n', '  all() gives every box,  # also an empty one\n    biggest first\n')
+        new = I.apply(spec, make('  set all.gives to "every box, smallest first", was "every box, biggest first"'))[0]
+        self.assertTrue(new.endswith('  all() gives every box, smallest first\n    # also an empty one\n    # in the order of id\n\n# Answers\n#   Q1 How small may a box be? | 1 | R1\n'), new)
+
+    def test_as_if_it_were_a_sentence(self):
+        with self.assertRaisesRegex(I.IncError, r'all is a query. Change it with `set all.gives to "…", was "every box"`'):
+            I.apply(self.SPEC, make('  set all.text to "no box", was "every box"'))
+
+    def test_the_gate_says_no_when_applying_would(self):
+        story = make('  set all.text to "no box", was "every box"')
+        self.assertEqual((I.gate(self.SPEC, story, [])[0], 'is a query' in I.gate(self.SPEC, story, [])[1][0]), (False, True))
+        self.assertTrue(I.gate(self.SPEC, make('  set all.gives to "no box", was "every box"'), [])[0])
+
+
 class UnderTheCommand(unittest.TestCase):
     """v0.4: the rules stand under their command"""
     def test_a_rule_is_added_under_its_command_and_leaves_without_a_trace(self):

@@ -113,6 +113,13 @@ No question led to these. Tell the person, or ask:
             self.assertEqual(code, 1)
             self.assertIn(f'points to {new.strip("| " + chr(10))}, and the spec has no such thing', got)
 
+    def test_what_was_meant(self):
+        """the spec has it, and only by another name"""
+        for new, hint in (('too_many', 'it is a reason to refuse. Name the rule that gives it, R'), ('is_Member', 'Do you mean Member?'), ('Loan.statsu', 'Do you mean Loan.status?'), ('zzz', 'What can stand there: an id, a setting')):
+            code, got = self.but('Loan.status', new)
+            self.assertEqual(code, 1)
+            self.assertIn(hint, got)
+
     def test_numbers(self):
         code, got = self.but('Q3 How', 'Q2 How')
         self.assertEqual(code, 1)

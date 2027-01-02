@@ -55,7 +55,17 @@ def lines(said, mark, pad):
     return ''.join(f'{pad}{mark} {x}\n' for x in said)
 
 
+def counted(settings):
+    """the place for the numbers that the app starts with"""
+    asked = ', '.join(f'"{n}": {v}' for n, v in settings[0].items())
+    return lambda mark, line: f'''{mark} The numbers that the app itself starts with; the spec says {{{asked}}}. Read them from the app: a test gives it others, so only this shows a wrong one.
+{mark} Left empty, nobody knows
+{line}
+''' if asked else ''
+
+
 def python(path, name, kinds, commands, events, settings):
+    numbers = counted(settings)
     shape = lambda fields: [f'{f}: {how}' for f, how in fields.items()]
     fn = lambda c: re.sub(r'\W', '_', c)
     out = [f'''#!/usr/bin/env python3
@@ -68,7 +78,7 @@ import json, sys
 
 # What the app says when it refuses, and which reason of the spec that is: {{'Room is full': ['too_small']}}. What is the same in both needs no line
 WORDS = {{}}
-
+{numbers('#', 'SETTINGS = None')}
 
 class Todo(Exception):
     """not connected yet"""
@@ -135,7 +145,7 @@ def play(t):
 
 def answer(ask):
     if 'hello' in ask:
-        return {{'commands': list(DO), 'reasons': 'one', 'words': WORDS}}
+        return {{'commands': list(DO), 'reasons': 'one', 'words': WORDS{', ' + chr(39) + 'settings' + chr(39) + ': SETTINGS' if settings[0] else ''}}}
     try:
         return play(ask['play'])
     except Todo as todo:
@@ -152,6 +162,7 @@ if __name__ == '__main__':
 
 
 def javascript(path, name, kinds, commands, events, settings):
+    numbers = counted(settings)
     fn = lambda c: re.sub(r'\W', '_', c)
     out = [f'''// Connects the app to the tests of its spec. Play them: fll play {os.path.basename(path)} -- node {name}
 //
@@ -161,7 +172,7 @@ import {{ createInterface }} from 'node:readline'
 
 // What the app says when it refuses, and which reason of the spec that is: {{'Room is full': ['too_small']}}. What is the same in both needs no line
 const WORDS = {{}}
-
+{numbers('//', 'const SETTINGS = null')}
 class Todo extends Error {{}} // not connected yet
 class No extends Error {{}} // the app refused: throw new No('what the app says')
 
@@ -222,7 +233,7 @@ async function play(t) {{
 }}
 
 async function answer(ask) {{
-  if (ask.hello) return {{ commands: Object.keys(DO), reasons: 'one', words: WORDS }}
+  if (ask.hello) return {{ commands: Object.keys(DO), reasons: 'one', words: WORDS{', settings: SETTINGS' if settings[0] else ''} }}
   try {{
     return await play(ask.play)
   }} catch (e) {{
@@ -253,6 +264,7 @@ def main():
         got = told(path)
     except (OSError, UnicodeDecodeError, fllc.SpecError) as e:
         ends.stop(e)
+    os.makedirs(os.path.dirname(to) or '.', exist_ok=True)
     page(to, write(path, os.path.basename(to), *got))
     print(f'{to} is there, with {len(got[0])} kinds of things and {len(got[1])} actions to connect. It runs already, and says what is still to fill in:\n\n  fll play {path} -- {runs} {to}')
 

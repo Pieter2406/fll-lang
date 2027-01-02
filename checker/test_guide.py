@@ -37,6 +37,25 @@ class Guide(unittest.TestCase):
                 for named in re.findall(r'`fll guide ([\w-]+)', text):
                     self.assertIn(named, guide.GUIDES)
 
+    def test_who_begins_finds_where(self):
+        """with nothing there yet, and with a service that is there: each page names the other, and every command on them exists"""
+        tools = set(re.findall(r'(?m)^  (\w+) {2,}', fll('--help')[1])) | {'check'}
+        for name, other in (('new', 'existing'), ('existing', 'new')):
+            code, text, _ = fll('guide', name)
+            self.assertEqual(code, 0, name)
+            self.assertIn(f'fll guide {other}', text)
+            self.assertEqual(set(re.findall(r'(?m)(?:^|`)fll (\w+)', text)) - tools, set())
+
+    def test_its_example_is_right(self):
+        """the rule with codes of your own is the first that a new team takes over"""
+        with open(os.path.join(ROOT, 'apptest', 'new-service.md'), encoding='utf-8') as f:
+            shown = re.findall(r'(?ms)^  ```\n(.*?)^  ```', f.read())
+        with tempfile.TemporaryDirectory() as d:
+            with open(path := os.path.join(d, 'a.fll'), 'w', encoding='utf-8') as f:
+                f.write('context Purchasing\nuses Kernel.Person\n\n' + re.sub(r'(?m)^  ', '', shown[0]))
+            code, said, _ = fll('check', path)
+            self.assertEqual(code, 0, said)
+
     def test_it_is_what_the_repository_says(self):
         with open(os.path.join(ROOT, 'language-v0.4.md'), encoding='utf-8') as f:
             whole = f.read()

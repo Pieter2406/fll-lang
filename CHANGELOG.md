@@ -1,6 +1,52 @@
 # What changed
 
-The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 to 0.12 ask for no change in your specs; 0.6 asked for one, its first point.
+The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 to 1.0 ask for no change in your specs; 0.6 asked for one, its first point.
+
+## 1.0.0
+
+The first version with a promise: a spec that is right now stays right in every version 1.x. Four teams of AI developers that had never seen FLL put it to work with only these pages, on a service that was
+there already and on a new one, in C# and in Java. What held them up is mended here.
+
+- **Change a copy of the spec, and the story is written for you.** `fll new ONE.fli app.fll "…" --from app.next.fll` writes the story between the two, each change in its smallest form. Until now a change of
+  one word in a long line had to be typed as the whole old line and the whole new one. A story may also change a rule that makes a thing with a name of several words (`create Library card id …`).
+- **A path that no rule speaks of, on .NET and Java too.** The class that connects your app to its spec can tell all that the app can do (`Doors`, `doors`), from its routes. `dotnet test` and `mvn test` then
+  fail on a new path until a story speaks of it, or you say why it stands apart. [How to go in over HTTP](examples/bank/dotnet/README.md#in-over-http). Run `fll dotnet` or `fll java` again to get it.
+- **`fll guide new`**: [a new service](apptest/new-service.md), from an empty folder to its second change, on .NET, Java or another language.
+- **Messages that name the cause.** A new thing that does not get a field: `fll check` says to fill it in, and no longer to refuse the action. An app that cannot hold what a test puts there: `fll play` and
+  `fll pack` say what can be behind it, the app first and then a guarantee that the spec lacks, once and with a day written as a day. An adapter that stops: both ends of what it wrote, for .NET says it first and Python last. A wrong name in
+  `# Answers`: what was meant.
+- **Which refusal comes first.** A new section `refusals` in a spec lists the reasons in the order in which they are told when more than one holds. The tests of `fll play` and `fll pack` then hold an app
+  that gives one reason to that order. Until now an app could tell callers another reason than before, and every test still passed.
+  A test shows every two reasons of an action that can hold at once. A story that changes the order says so in `fll read`, `fll gaps`, `fll story` and `fll same`.
+  A story that adds a reason gives it its place, `add to refusals: too_late before closed`, so two such stories go together in `fll merge`.
+- **A wrong number in the app is seen.** A test gives the app numbers of its own, so an app that still had 5000 where the spec says 2500 passed them all. An adapter can tell the numbers that the app starts
+  with (`settings`), and a contract of `fll dotnet` or `fll java` has the numbers of the spec in it. What is not told is said to be unknown.
+  The tests that `fll story` writes hold the app to the numbers of the story.
+- **A story can change a query:** `set board.gives to "…", was "…"`. `fll increments gate` no longer says yes to a story that cannot be applied. A change of a text over more lines keeps the comments
+  below it, such as the Answers block.
+- **`fll gaps` shows the rare cases too.** "At most 10 % more than was approved" or "60 days late" came up in none of its samples, so the one thing that a story was about was not shown. The solver looks for
+  such a case now: how each new action is let through, with and without each `when`, how each new refusal comes about, and where an action does something else than before.
+- **You have a service and no spec:** [how to begin](apptest/existing.md), also as `fll guide existing`, with the order of work after that. The guides for .NET and Java say what their tests do not see.
+- **For a company:** [what the tools read, write and send](companies.md) (they send nothing), what they are built on, and how to install them without internet. [How to report a fault in security](SECURITY.md).
+- **Old specs keep working.** From 1.0 on a spec that is right stays right in every later 1.x. [The promise](promised/README.md) is tried on specs of 0.12 before every version.
+- **A page of `fll view` and `fll map` loads nothing any more.** They took their letters from Google, which told Google who opened one. They have the letters of your own computer now.
+- **Both sides of "must be 0".** For a rule such as `refuses account.balance ≠ 0` the tests try less and more. An app that only looked for less was not always noticed. Run `fll pack --all` to get them.
+- **The kits fit beside an app's own names.** A class `Refused` of your own no longer breaks the C# that `fll dotnet` makes. A remark or an answer in a spec no longer makes its contract and its tests
+  outdated. Both kits begin with a `.gitignore`, and a kept check leaves no `__pycache__`. Run `fll dotnet` or `fll java`, and then `fll pack`, once after this update.
+- **The whole message is shown** when the program behind `--` does not start. `# Answers` may have something behind it and may point to a word or a function of the glossary. `r counts means …` and
+  `known` in a query get a hint that says how it is written.
+- **A rule that is tested is called tested.** `fll play` and `fll pack` said "no test" of a rule when a list of people was named by another rule only, when it says what is taken if nothing is sent, and
+  when no other rule tells what kind of thing an input is. For such an action they made no fuller tests either: run `fll pack` again to get them. And they begin with a spec without mistakes now.
+- **A story no longer takes your answers away.** A story that retired the last item of a spec also removed the comment below it, such as the whole `# Answers` block, and nothing said so. A comment that
+  stands below an item and not further in now stays, also in the middle of a spec. What a story adds comes above that block.
+- **Specs as a .NET solution: `fll dotnet`.** Each spec becomes a contract in C#: actions, events, reasons to refuse, a type for every id. Code that no longer fits the spec does not compile, and
+  `dotnet test` tells when a service breaks a rule or looks inside another one. [The bank in C#](examples/bank/dotnet/README.md) is a whole example.
+- **`dotnet test` needs no Python any more, and `mvn test` needs none either.** What `fll dotnet` and `fll java` make judges the kept tests in C# and in Java, and each of them has its own line in your
+  editor. Run `fll dotnet` again to get it. The tests of FLL hold both judges to the one in Python.
+- **Specs as a Java project: `fll java`.** What `fll dotnet` does for .NET: each spec becomes a contract in Java, an action that the spec gets does not compile until the code knows it, and `mvn test` tells
+  when a service breaks a rule or looks inside another one. [The bank in Java](examples/bank/java/README.md) is a whole example. It works with Gradle and beside Spring Modulith, too.
+- **More tests for an action that makes something on its own,** such as the second line of a transfer. `fll play` and `fll pack` made no fuller situations for it, so an app that let money go out of a
+  blocked account was not noticed. Run `fll pack` again to get them.
 
 ## 0.12.0
 

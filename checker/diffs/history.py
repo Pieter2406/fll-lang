@@ -2,7 +2,7 @@
 import itertools, json, os, re
 from .lines import IncError
 from .doc import spec_hash
-from .apply import revert
+from .apply import apply, revert
 from .commuting import commute
 from .increment import Increment
 from .independence import independent
@@ -45,6 +45,10 @@ def gate(text, inc, applied, path=None, history=None):
     applied since must be independent of it"""
     cur = spec_hash(text)
     if not inc.base or inc.base == cur:
+        try:
+            apply(text, inc)                          # "may be applied" is only said when that is so
+        except IncError as e:
+            return False, [str(e)]
         return True, [f'based on the current spec {cur}']
     problems = []
     if not applied:
@@ -79,7 +83,7 @@ def history_path(out):
 def retired(undo):
     """what the history keeps of the items an increment retired, so that a revert can bring them back where they stood"""
     return {u.target: dict({'section': u.section, 'indent': u.item['indent'], 'lines': u.item['lines'], 'pos': u.pos},
-                           **({'block': u.item['block']} if 'block' in u.item else {}))
+                           **({'block': u.item['block']} if 'block' in u.item else {}), **({'below': u.below} if getattr(u, 'below', None) else {}))
             for u in undo if u.kind == 'unretire'}
 
 

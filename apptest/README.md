@@ -14,6 +14,8 @@ every app: what is right, what is compared, what is counted.
 may refuse, and the form that each value has in a test. It runs at once. Fill in one function after the other; what is not filled in yet counts as not played, and `fll play` names it. An app in
 another language that runs as a server is reached over HTTP from either of the two.
 
+**In .NET and Java** there is more: [`fll dotnet`](../examples/bank/dotnet/README.md) and [`fll java`](../examples/bank/java/README.md) make a contract from each spec, and an adapter with the types of that contract.
+
 Whole ones, in the repository of FLL: [the one of the example app](../examples/docking-app/tests/spec/adapter.py) in Python, for an app with names, ids and a database of its own;
 [the one of the rooms app](../examples/rooms-app/tests/spec/adapter.py), for an app that runs as a server, so the same adapter checks that app in Go and in PHP; and `product.mjs` (30 lines), for
 an app in JavaScript that keeps things as its spec tells them.
@@ -124,6 +126,11 @@ One line of JSON each time, on the standard input and output of the adapter. Wha
 
 The order in `given` counts: lay down first what comes first. Where the app keeps an order of its own, that is fine too.
 
+`hello` may also give `"settings"`, such as `{"max_open": 4, "closes": 1020}`: the numbers that **the app itself starts with**. A test gives the app numbers of its own, to come at every limit, so
+all tests pass when the spec says 2500 and the app still has 5000. With this `fll play`, `fll pack` and the release check say so. Let the adapter read them where the app does; typed by hand they
+show nothing. Each is a whole number, as in the tests: a time in minutes after midnight, money in cents, 03-31 as 331. Leave a list out. For the
+tests that `fll story … -o out` writes, they are held to the numbers of the story. A difference that is meant goes into `known.json`, with why.
+
 `hello` may also give `"doors"`: everything that this app can do, by its own name, with the command or query of the spec that it is. That is what finds
 [code that nobody asked for](#can-the-app-do-more-than-the-spec-says).
 
@@ -150,6 +157,8 @@ The tests go from the spec to the app. So a page, a route or a button that no ru
   and the release check stops at one. A command that no door leads to is named too.
 - **Let the adapter read its doors from the app**: the routes of its router, the public functions of a class, the actions of a menu. With a list typed by hand a new route is as unseen as before.
   [The example app](../examples/docking-app/tests/spec/adapter.py) takes them from one table in the app, and what has no name in the spec yet becomes `null` by itself.
+- With `fll dotnet` and `fll java` it is the method `Doors` or `doors` of your spec class, and `dotnet test` or `mvn test` fails on such a door as well. For the routes of ASP.NET there is
+  [an example](../examples/bank/dotnet/README.md#in-over-http).
 - It says that something is there, not what it does. Whether a door does more than its command shows in the tests of that command.
 
 ## What the report says
@@ -162,5 +171,6 @@ What it does not say:
   situations go further, by chance. Break the code itself now and then to measure what still slips through.
 - What an app *sends* is compared in the tests of `story.py`, not in the fuller ones.
 - `otherwise` is a difference, not yet a fault of the app. The adapter or the spec can be wrong too: look at each one.
+- Which refusal comes first when several hold is only looked at when the spec says it (`refusals`, `fll guide language`).
 - What the app can do beside the spec is only known when the adapter tells its `doors`; without them the report says so.
 - Not played yet: queries, what must always hold, sentences in plain words, and the front door (its own screens; and who may use the app, unless the adapter asks as a login would, such as the one of the rooms app).

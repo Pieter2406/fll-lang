@@ -50,7 +50,8 @@
   command needs, refuses and changes, what always holds. No AI writes it. Every rule stands in it with its id, and a test changes conditions in 1,000 small ways and wants
   another sentence each time. `-o app.md` writes a file; names of commands behind the spec give only those. Tests: `python3 test_english.py`.
   With a story behind the spec (`changes.py`) it tells what the story changes: it writes out both versions and shows every line that is not the same, as it was and as it is now.
-  What the writer assumed in `# Answers` stands at the end. When the quick checks find the spec wrong, alone or with the story, that stands first. `--from old.fll new.fll` compares two specs. `fll read --since v1.2` (`since.py`) tells what every spec from this folder down says otherwise since a version, a branch or a commit, by which stories, and what was changed without one. Tests: `python3 test_since.py`. Tests: `python3 test_changes.py`.
+  What the writer assumed in `# Answers` stands at the end. When the quick checks find the spec wrong, alone or with the story, that stands first. `--from old.fll new.fll` compares two specs. `fll read --since v1.2` (`since.py`) tells what every spec from this folder down says otherwise since a version, a branch or a commit, by which stories, and what was changed without one. Tests: `python3 test_since.py`, `python3 test_changes.py`.
+- **A story from a changed copy:** `fll new ONE.fli spec.fll "…" --from copy.fll` (`telling.py`) writes the story between the two, each change in its smallest form, and tries it before it is written. Tests: `python3 test_telling.py`.
 - `python3 tidy.py spec.fll` (`fll tidy`) lays a spec out in one way: depth, the ids of the rules under each other, `≤` for `<=`, empty lines, spaces for tabs. It writes only
   after it has read both texts and found that they say the same with the same remarks; `--look` changes nothing and ends with 1 when there is something to do. A story
   names the version it was `based on`, so after tidying a spec that story is told it was written on another version. Tests: `python3 test_tidy.py`.
@@ -505,6 +506,9 @@ place where you keep the code guard that file and the specs (on GitHub: a `CODEO
 the checker on every spec against its stored report, the approved examples, every test file, the seeded bugs, the Quint
 tests (when `quint` is installed). About 10 minutes on 4 cores; `--fast` leaves out the two slowest test files and names them. Run that
 before every pull request.
+
+`judged.py` makes right and wrong answers to the tests of a spec, by chance. `test_dotnet.py` gives them to the judge in C#, `test_java.py` to the
+one in Java, and each must say the same as `apptest/play.py` in the same words.
 
 `python3 checker/snapshot.py spec.fll` prints what the checker understands of a spec as data: every command with its
 inputs and roles, every rule with its command, rank, reason, condition, exception and effects. Two ways to write

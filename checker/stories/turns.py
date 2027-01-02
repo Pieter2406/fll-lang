@@ -1,6 +1,7 @@
 """The situations in which a command answers otherwise than before the story, or than a spec with a mistake in it."""
 import copy
 import fllc, increments, limits
+from core import order
 from fllc import z3
 from .compare import Beside
 
@@ -116,6 +117,8 @@ def turns(text, before, every=False, slip=False):
             out += [('accepted, was refused', [fine, z3.Not(was_fine), *eff], []), ('refused, was accepted', [z3.Not(fine), was_fine], old_eff)]
         out += [(f'{k} was not a reason, or no longer is', [z3.Xor(now.get(k, no), then.get(k, no))], [])
                 for k in sorted(set(now) | set(then)) if not same(now.get(k, no), then.get(k, no))]
+        out += [(f'{p} and {q} at once, and another one goes first', [now[p], now[q], then[p], then[q], *[z3.Not(c) for k, c in now.items() if k not in (p, q) and k in ch.s.first([p, q, k])[0]]], [])
+                for p, q, *_ in order.turned(old.s, ch.s, then, now, loose=True)]
         if every or not {c.get_id() for c in old_eff} <= {c.get_id() for c in eff}:
             out += [('accepted, with another outcome', [*both, z3.Not(z3.And(*old_eff))], [*one, seen])]
         out += [(f'accepted, and {name}', [*both, fact], one) for name, fact in of_events(ch.w, d['events'], [
@@ -139,4 +142,5 @@ def alone(text, cmd):
     for r in rules:
         r['block'] = cmd
     heads[:] = [h for h in heads if h['block'] == cmd]
+    fllc.keep_order(doc)
     return doc.text()

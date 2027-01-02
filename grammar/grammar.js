@@ -8,7 +8,7 @@
 'use strict';
 const MARKS = {SECTION: '\n§', ITEM: '\n•', LINE: '\n›'};
 const SAYS = {SECTION: 'a new section', ITEM: 'a new line', LINE: 'a new line under it'};
-const FLAT = ['context', 'uses', 'publishes', 'settings'], DEEP = ['glossary', 'commands'];
+const FLAT = ['context', 'uses', 'publishes', 'settings', 'refusals'], DEEP = ['glossary', 'commands'];
 const META = /\s*(?:(#[^\n]*)|("[^"\n]*"|'[^'\n]*')|\/((?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+)\/|([A-Za-z][A-Za-z0-9]*)|([=|?*+!&()]))/y;
 const quoteRx = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 

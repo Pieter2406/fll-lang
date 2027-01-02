@@ -114,6 +114,7 @@ class Story(same.Pair):
         return self
 
     ranks_count = must_be_sound = False
+    may_choose = True                                           # an order that is no longer there makes no old code wrong
 
     def apart(self, names):
         """only one version has it, or it has another type now. That the command leaves it alone was seen before (`why`)."""

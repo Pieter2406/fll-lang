@@ -37,6 +37,7 @@ glossary
 settings
   <name> <default>, …                                 # proofs hold for every value; examples use the default
   where <condition>                                   # how settings relate, e.g. where minimum ≤ maximum; a line of its own
+refusals <reason>, <reason>, …                        # when several hold, the first of this list is the answer
 commands
   <command>(<input> [<type>], …) [by <Role>, …]        # an input's type is taken from the field or term of that name
     requires <condition> [if <condition>] [unless <id>] else <reason>    [<id> <rank>]
@@ -126,7 +127,7 @@ An axiom that begins with `Not:` says what the product does not do, on purpose (
 ## 3. All the keywords
 | Group | Words |
 |---|---|
-| Structure | context uses publishes published by glossary, `is a Person`, settings where commands invariants promises axioms obligations queries new known apply |
+| Structure | context uses publishes published by glossary, `is a Person`, settings where refusals commands invariants promises axioms obligations queries new known apply |
 | Ranks | technical functional business integrity mandatory |
 | Rules | requires refuses then if unless else as when create with becomes emits has same for every actor now today |
 | An undo | undone by, leaving, within … minutes, `new <Term>` (the thing that was made) |
@@ -200,6 +201,9 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
   never be, say so under `settings`, on a line of its own: `where minimum ≤ maximum`. It may speak of settings that are a number, and of nothing
   else, and the numbers in the spec must keep to it (S9). Every proof and every example then takes it for granted, so **the app has to
   refuse a setting that breaks it**. Another spec that takes words from this one does not get the line, and is told so (L6).
+- **Which refusal comes first.** The rules of a command have no order: it is refused with every reason that holds. An app mostly gives one of them, and to who calls it that
+  one matters. Say it under `refusals`: `forbidden, unknown_room, closed, too_late`. When more than one holds, the first of that list is the answer, for every command. `fll play` then
+  holds the app to it; without the section any reason that holds will do. A story that adds a reason gives it its place: `add to refusals: too_late before closed`.
 - **A definition sees no command.** The condition after `means` reads its own names, the settings, `now` and the
   state; never an input of the command whose rule uses it, also not one with the same name as a setting. With this a limit is proved like any invariant: the rule `refuses count of (…) ≥ max as full` keeps
   `count of (…) ≤ max`. When a proof fails, the checker looks for a case with 2 to 6 things of each kind in which the
@@ -256,6 +260,7 @@ yes/no, a | b | c, a Term, optional …, optional <own Term> tree. An input that
 | G8, W1 | who gives a command is a person, and `is a Person` says so |
 | S8 | (note) the inputs that may be left out only because a field of that name is optional |
 | S9 | a line `where …` speaks of settings that are a number and of nothing else, and their values in the spec keep to it |
+| S10 | every reason under `refusals` is given by some command and stands there once; (warning) a reason that some command gives has no place there |
 | G7, S1 | no two terms, fields, commands or inputs share a name, and no word of the glossary (`l is dear means …`, `fee(l Loan) gives …`) is said twice, also not under two terms |
 | examples | generated (one accepted, one per reason alone, one at the edge of every comparison, one per guarded effect, in a world of 3 things of each kind), approved by a person, re-checked on every change (`checker/examples.py`) |
 

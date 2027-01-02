@@ -15,6 +15,7 @@ from fllc import SpecError
 
 
 OFF = {'<': '≤', '≤': '<', '>': '≥', '≥': '>', '<=': '<', '>=': '>'}
+SIDES = {'≠': '<>', '!=': '<>', '=': '≤≥'}
 
 
 def nodes(said, names, *rules):
@@ -64,6 +65,22 @@ def misread(said, names, given, *rules):
         elif n.rule == 'Effects' and asks or n.rule == 'Kind' and len(kids) > 1:           # `when …,`, `docked`
             without(n.start, kids[1].start, said[n.start:kids[1].start])
     return off + less
+
+
+def other_side(said, names, *rules):
+    """[(what, said)]: where a number has to be another one, or the same, only what is less is looked at, or only what is more: `balance ≠ 0` read as `balance < 0`"""
+    return [(f'with {sign} for {said[n.start:n.end].strip()}', said[:n.start] + re.sub('!=|[=≠]', sign, said[n.start:n.end]) + said[n.end:])
+            for n in nodes(said, names, *rules) if n.rule == 'Compare' for sign in SIDES.get(said[n.start:n.end].strip(), '')]
+
+
+def numbers(its):
+    """those that can be: of two people or two words none is less"""
+    def right(what, bent):
+        try:
+            return bent and not any(f'"{what[5]}" on ' in m for level, _, m in fllc.check_text(bent, keep=True, light=True)[0].findings if level == 'error')
+        except SpecError:
+            return False
+    return [x for x in its if right(*x)]
 
 
 def inputs(spec, names):
@@ -117,6 +134,10 @@ def in_rules(text, cmd):
         put('forgotten', None)
         for what, line in misread(said, names, given, 'Rule'):
             put(what, line)
+        first = len(its)
+        for what, line in other_side(said, names, 'Rule'):
+            put(what, line)
+        its[first:] = numbers(its[first:])
         fields = increments.fields_of('rules', it)
         if 'unless' in fields:
             v, a, b = fields['unless']
@@ -197,6 +218,7 @@ def in_words(text, cmd):
         head, means, body = said.partition(' means ')
         given = inputs(spec, [n for n, *_ in m['params']] if 'params' in m else [m['param']])
         its = [(what, put(head + means + wrong)) for what, wrong in misread(body, names, given, 'Condition', 'Expression')]
+        its += numbers([(what, put(head + means + wrong)) for what, wrong in other_side(body, names, 'Condition', 'Expression')])
         out[word_of(m)] = numbered(word_of(m), its)
     return out
 

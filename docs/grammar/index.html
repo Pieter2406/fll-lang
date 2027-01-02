@@ -156,7 +156,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
  <div id="rules"></div>
 </div></section>
 
-<footer class="band" style="padding-block:24px"><div class="in">FLL, the Formal LLM-based Language. A research prototype. What you type here stays in your browser.</div></footer>
+<footer class="band" style="padding-block:24px"><div class="in">FLL, the Formal LLM-based Language. What you type here stays in your browser.</div></footer>
 
 <script type="application/json" id="data">
 {"samples":[
@@ -236,7 +236,7 @@ footer{color:var(--mute);font-size:15px;border-top:1px solid var(--line)}
 'use strict';
 const MARKS = {SECTION: '\n§', ITEM: '\n•', LINE: '\n›'};
 const SAYS = {SECTION: 'a new section', ITEM: 'a new line', LINE: 'a new line under it'};
-const FLAT = ['context', 'uses', 'publishes', 'settings'], DEEP = ['glossary', 'commands'];
+const FLAT = ['context', 'uses', 'publishes', 'settings', 'refusals'], DEEP = ['glossary', 'commands'];
 const META = /\s*(?:(#[^\n]*)|("[^"\n]*"|'[^'\n]*')|\/((?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n])+)\/|([A-Za-z][A-Za-z0-9]*)|([=|?*+!&()]))/y;
 const quoteRx = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
@@ -515,7 +515,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 #   ITEM      a line of a section, at the smallest indent of that section.
 #   LINE      a line under an ITEM, at the smallest indent under it: the fields of a term, the rules of a command.
 #   Any deeper line continues the line above it. In a section without LINEs (invariants, axioms, queries …) every line below an ITEM
-#   continues it; in `uses`, `publishes` and `settings` every line is an ITEM. A list of inputs may run on until its bracket closes.
+#   continues it; in `uses`, `publishes`, `settings` and `refusals` every line is an ITEM. A list of inputs may run on until its bracket closes.
 #   `#` starts a comment, except between quotes. Empty lines say nothing.
 #   A name of several words (Open item) counts as one word everywhere, once the glossary or `uses` has it.
 
@@ -524,7 +524,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 # e.g. context Docking
 Spec = Context Section* END
 Context = SECTION "context" ContextName
-Section = Uses | Publishes | Glossary | Settings | Commands | Invariants | Promises | Axioms | Obligations | Queries | Templates
+Section = Uses | Publishes | Glossary | Settings | Refusals | Commands | Invariants | Promises | Axioms | Obligations | Queries | Templates
 
 ContextName "the name of a context, like Docking or Kernel.Time" = /[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*/
 
@@ -586,6 +586,11 @@ Setting = SettingName SettingValue
 # a space between the name and its value, also before a list: owners [ann], not owners[ann]
 SettingName "the name of a setting, with a space behind it" = !Reserved /[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_\[])/
 SettingValue "a value: 30, 09:00, 03-31 or [a list]" = /\[[^\]\n]*\]|[0-9]+:[0-9][0-9](?![0-9:-])|[0-9][0-9]-[0-9][0-9](?![0-9:-])|[0-9]+(?![A-Za-z0-9_:-])/
+
+# Which reason a command gives when more than one holds: the first of this list.
+Refusals = SECTION "refusals" ITEM? Order?
+# e.g. forbidden, unknown_room, closed, too_late
+Order = Id (Comma Id)*
 
 ## 5. Commands: what people and systems can do, with the rules under each
 
@@ -789,6 +794,8 @@ Retire = "retire" (Name "(" Name ")" "@" Name | Term | Id)
 # e.g. add to R7.when: actor is a Member
 # e.g. add term Manager is a Person: someone who may approve long bookings.
 # e.g. add invariant I9 business every Room r: r.capacity ≥ 1
+# e.g. add refusals forbidden, unknown_room, too_late
+# e.g. add to refusals: too_late before closed
 # e.g. add published Member(name, blocked)
 # e.g. add published field to Member: card
 # e.g. add use of Members: Member
@@ -800,12 +807,15 @@ Add = "add" ("rule" "to" Name ("," Name)* ":" Rule
            | "value" "to" Term "." FieldName ":" Word
            | "meaning" "to" Term ":" (Meaning | Function)
            | "setting" (Relation | Setting)
+           | "refusals" Order
            | "published" "field" "to" Term ":" Name
            | "published" Published
            | "use" "of" ContextName (":" Term)?
+           | "to" "refusals" ":" Place
            | "to" WhenPart)
 # e.g. remove field from Booking: note optional text
 # e.g. remove from R7.when: actor is a Member
+# e.g. remove from refusals: too_late before closed
 # e.g. remove published field from Member: card
 # e.g. remove use of Kernel.Time
 Remove = "remove" ("field" "from" Term ":" Field
@@ -815,7 +825,11 @@ Remove = "remove" ("field" "from" Term ":" Field
                  | "published" "field" "from" Term ":" Name
                  | "published" Published
                  | "use" "of" ContextName (":" Term)?
+                 | "from" "refusals" ":" Place
                  | "from" WhenPart)
+# e.g. too_late before closed
+# e.g. too_late after not_allowed
+Place = Id ("before" | "after") Id
 WhenPart = Id "." "when" ":" Condition
 
 # e.g. set R1.requires to "ship.length ≤ dock.length + 10", was "ship.length ≤ dock.length"
@@ -824,8 +838,11 @@ WhenPart = Id "." "when" ":" Condition
 # e.g. set setting.max_minutes to 300, was 240
 # e.g. set book.by to "Member, Admin", was Member
 # e.g. set X1.text to "Decisions are explained.", was "Decisions are clear."
+# e.g. set board.gives to "the docked Stays of dock, by size", was "the docked Stays of dock, by start"
 # e.g. set book.inputs to "new Booking id, known room", was "new Booking id"
+# e.g. set refusals.order to "forbidden, closed, too_late", was "forbidden, too_late"
 Set = "set" ("setting" "." Name "to" SettingValue
+           | "refusals" "." "order" "to" '"' Order '"'
            | Term "." "definition" "to" NewDefinition
            | Term "." FieldName "to" ('"' Type '"' | Type)
            | Id "." ("requires" | "when" | "if") "to" ('""' | '"' Condition '"')
@@ -834,6 +851,7 @@ Set = "set" ("setting" "." Name "to" SettingValue
            | Id "." ("reason" | "unless") "to" ('""' | '"' Id '"' | Id)
            | Id "." "inputs" "to" ('""' | '"' Inputs '"' | Inputs)
            | Id "." "by" "to" ('""' | '"' Roles '"' | Term)
+           | Id "." "gives" "to" NewText
            | Id "." "text" "to" ('"' Condition '"' &("," "was") | NewText)) "," "was" Old
 Roles = Term ("," Term)*
 NewDefinition "a definition between quotes that ends with a full stop" = /"[^\n]*\."(?= *, *was )/

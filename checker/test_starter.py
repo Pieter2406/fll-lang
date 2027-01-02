@@ -162,6 +162,11 @@ class Starter(unittest.TestCase):
                     self.assertIn('start is not filled in yet', r.stdout)
                     os.remove(os.path.join(self.dir, name))
 
+    def test_in_a_folder_that_is_not_there(self):
+        """the guide for a new service begins in an empty folder"""
+        code, said = self.fll('adapter', 'app.fll', '-o', 'tests/deep/adapter.py')
+        self.assertEqual((code, 'tests/deep/adapter.py is there' in said), (0, True), said)
+
     def test_what_somebody_filled_in_stays(self):
         self.write('adapter.py', 'mine')
         code, said = self.fll('adapter', 'app.fll', '-o', 'adapter.py')

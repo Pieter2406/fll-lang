@@ -13,7 +13,7 @@ from fll import cli
 ON_SPEC = ['grammar S', 'check S', 'check --all S', 'tidy S', 'tidy --look S', 'read S', 'examples gen S', 'examples check S', 'answers S', 'missing S app.fll', 'missing app.fll S', 'optimize S',
            'gaps S ONE.fli', 'unsaid S ONE.fli', 'page S ONE.fli -o p.html', 'story S ONE.fli', 'same S app.fll', 'same app.fll S', 'toggles S ONE.fli', 'increments hash S',
            'increments gate S ONE.fli', 'increments apply S ONE.fli -o n.fll', 'play S -- true', 'pack S out -- true', 'bug S --start book', 'view S -o v.html', 'map S -o m.html',
-           'board S ONE.fli -o b.html', 'new TWO.fli S', 'flow --start Rooms.book S']
+           'board S ONE.fli -o b.html', 'new TWO.fli S', 'flow --start Rooms.book S', 'dotnet S -o net', 'java S -o jav']
 ON_STORY = ['read app.fll F', 'answers app.fll F', 'gaps app.fll F', 'unsaid app.fll F', 'page app.fll F -o p.html', 'story app.fll F', 'toggles app.fll F', 'increments gate app.fll F',
             'increments apply app.fll F -o n.fll', 'board app.fll F -o b.html', 'rules pick . F', 'bug app.fll F']
 # a file that cannot be written
@@ -22,7 +22,7 @@ NOWHERE = ['read app.fll -o gone/x.md', 'page app.fll ONE.fli -o gone/x.html', '
 # words that no tool knows
 WRONG = ['nosuch', 'optimize app.fll --json', 'grammar --nosuch app.fll', 'check --nosuch app.fll', 'tidy --nosuch app.fll', 'read --nosuch app.fll', 'examples nosuch app.fll', 'missing app.fll', 'optimize', 'gaps app.fll', 'unsaid app.fll',
          'gaps app.fll ONE.fli --minutes soon', 'page app.fll', 'story app.fll', 'same app.fll', 'toggles app.fll', 'increments nosuch app.fll', 'increments gate app.fll', 'rules nosuch', 'play app.fll', 'pack app.fll',
-         'drift gone', 'drift app.fll', 'bug app.fll', 'view --nosuch', 'map', 'board', 'new', 'new app', 'new ONE.fli', 'play app.fll -- nosuchprogram', 'play app.fll -- true', 'pack app.fll out -- true', 'flow', 'flow app.fll', 'flow gone.flow.json', 'flow --start App.nosuch app.fll']
+         'drift gone', 'drift app.fll', 'bug app.fll', 'view --nosuch', 'map', 'board', 'new', 'new app', 'new ONE.fli', 'play app.fll -- nosuchprogram', 'play app.fll -- true', 'pack app.fll out -- true', 'flow', 'flow app.fll', 'flow gone.flow.json', 'flow --start App.nosuch app.fll', 'dotnet app.fll', 'dotnet app.fll -o net --name 9', 'java app.fll', 'java app.fll -o jav --name 9', 'java app.fll -o jav --release 8']
 
 
 class Ends(unittest.TestCase):

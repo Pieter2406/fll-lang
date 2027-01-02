@@ -236,6 +236,7 @@ class Page:
             yield from [*taken, ''] if taken else []
             yield from self.chapter('Words', [line for _, line in self.words()])
             yield from self.chapter('What can be set', [line for _, line in self.settings()])
+            yield from self.chapter('Which no comes first', self.order())
         yield from self.chapter('What can be done', [l for c in s.commands if not only or c in only for l in self.command(c)])
         if only:
             return
@@ -284,6 +285,9 @@ class Page:
                 yield ''
 
     # ------------------------------------------------------------ words and numbers
+    def order(self):
+        return [fold('When more than one of these holds, the first one is told: ' + ', '.join(f'“{low(r)}”' for r in self.spec.refusals) + '.', '')] if self.spec.refusals else []
+
     def words(self):
         """[(what it is about: (word,) or (word, field), line)]"""
         out = []

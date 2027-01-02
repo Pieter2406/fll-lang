@@ -15,10 +15,11 @@ the fields that the app does not show. That needs nothing of the language the ap
       no test     none of the tests shows it
       not built   the app does not have the command
 """
-import os, sys
+import collections, datetime, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'checker'), os.path.join(HERE, '..', 'loop')]
 import cases, fllc, mistakes, reader, reference
+from core import order as order_of
 from core.patience import spread
 from stories.turns import alone
 import play
@@ -32,10 +33,46 @@ def knows(path):
     return sorted({*spec.commands, *(reader.query(q)[0] for q in spec.queries)})
 
 
+def numbers(path):
+    """{setting: its number in the spec}, as a test writes it: a time in minutes"""
+    return {n: d['default'] for n, d in fllc.Spec(fllc.read_spec(path)).settings.items()}
+
+
+PUT = re.compile(r'refused, and yet (?P<T>.+) (?P<i>\S+?)(?:\.(?P<f>\w+) is .*, must be .*| is not there)$', re.S)
+
+
+def unheld(path, played):
+    """[what to say when the app refused, as it should, and then did not hold what the test had put there], and what can be behind it"""
+    spec, out = fllc.Spec(fllc.read_spec(path)), {}
+    for t, how, said, *_ in played:
+        if how == 'otherwise' and (m := PUT.match(said or '')):
+            out.setdefault((m['T'], m['f']), []).append(t['given'].get(m['T'], {}).get(m['i'], {}).get(m['f']))
+    lines = []
+    for (T, f), was in out.items():
+        kind = spec.records.get(T, {}).get('fields', {}).get(f, {})
+        v = next((v for v in was if v is not None), None)
+        seen = f', such as {(datetime.date(1970, 1, 1) + datetime.timedelta(days=v)).isoformat()} (the day {v})' if kind.get('word') == 'date' and isinstance(v, int) else ''
+        lines.append(f'{T}{"." + f if f else ""}: the app said no, as it should, and after that does not hold what the test had put there{seen} ({len(was)} tests)')
+    return lines + ['  What can be behind it, and look in this order:',
+                    '  1. the app changes it before it says no: then the app is wrong, for a refusal changes nothing',
+                    '  2. the adapter does not put it there, or does not read it back',
+                    '  3. your app can never hold it: then the spec lacks a guarantee. Say under `invariants` what always holds, such as `every Team t: t.deputy is not none or t.deputy_from is none`,',
+                    '     and the tests stop making it (fll guide existing)'] * bool(lines)
+
+
+def whole(path):
+    """the text of a spec without mistakes. With one in it, nothing can be worked out of the rule that it stands in, and its tests would prove nothing"""
+    text = fllc.read_spec(path)
+    if wrong := [m for level, _, m in fllc.check_text(text, keep=True, light=True, path=path)[0].findings if level == 'error']:
+        play.cannot(f'✗ {path} is not right yet, so first: fll check {path}\n  {wrong[0]}')
+    return text
+
+
 def situation(checker, t, asks=True):
     """the situation of a test, as the plain calculation takes it: (the case, the situation). asks=False: only what is there, and nothing is asked"""
     st = {'command': t['when']['command'], 'inputs': t['when']['inputs']}
-    c = cases.Case(checker, {'name': t['id'], 'given': t['given'], 'now': t['now'], 'actor': t['actor'], 'lists': t.get('lists', {}),
+    lists = {n: ps for n, ps in t.get('lists', {}).items() if re.search(rf'\bin {n}\b', checker.s.text)}      # (a list that only other commands look at)
+    c = cases.Case(checker, {'name': t['id'], 'given': t['given'], 'now': t['now'], 'actor': t['actor'], 'lists': lists,
                              'functions': t.get('functions', {}), 'steps': [st]})
     return c, {'cmd': st['command'], 'state': c.state, 'inputs': c.inputs(st) if asks else {}, 'now': t['now'], 'lists': c.lists, 'opaque': c.opaque,
                'actor': {'el': 'Person', 'i': c.names['Person', t['actor']][1]}, 'first_free': True, 'strangers': True, 'texts': c.texts,
@@ -50,9 +87,11 @@ def as_app(checker, t):
     types = checker.input_types[P['cmd']]
     if why := reference.reasons(checker.s, types, P):
         return {'refused': why}
-    c.state = reference.after(checker.s, types, P)
+    done = reference.worked_out(checker.s, types, P)
+    c.state = done.post
+    seen = lambda T, i, rec, f: None if f in done.unset.get((T, i), ()) else c.seen(T, rec, f)       # an app that forgets a field leaves it empty
     name = {(kind, i): n for (kind, n), (_, i) in c.names.items()}
-    return {'state': {T: {name.get((c.sort(T), i), f'made {T} {i}'): {f: c.seen(T, rec, f) for f in c.s.records[T]['fields']}
+    return {'state': {T: {name.get((c.sort(T), i), f'made {T} {i}'): {f: seen(T, i, rec, f) for f in c.s.records[T]['fields']}
                           for i, rec in enumerate(recs) if rec['exists']} for T, recs in c.state.items()},
             'events': {'unseen': 'plain calculation does not say what is sent'}, 'made': made}
 
@@ -78,8 +117,28 @@ def notices(checker, t, answer, one, words):
     if 'refused' in got and one and 'rejected' in t['then']:   # it gives one of its reasons, and any of them may do
         may = {*t['then']['rejected'], *t['then'].get('or_also', [])}
         word_of = lambda r: [w for w, means in words.items() if r in means] or [r]
-        return not any({*words.get(w, [w])} & may for r in got['refused'] for w in word_of(r))
+        return not any({*words.get(w, [w])} & may for r in checker.s.first(got['refused'])[0] for w in word_of(r))
+    if 'refused' in got and one:
+        got = {**got, 'refused': checker.s.first(got['refused'])[0][:1]}
     return play.judge(t, got)[0] is not None
+
+
+def order(path, played, one):
+    """[what the tests say about which refusal comes first when more than one holds]"""
+    spec = fllc.Spec(fllc.read_spec(path))
+    if not one or not any(len({r['reason'] for r in spec.rules if r['cmd'] == c and r['kind'] == 'reject'}) > 1 for c in spec.commands):
+        return []
+    if not spec.refusals:
+        return ['Which refusal comes first when several hold is not in the spec, so it is not tested either. Does it matter to who calls? Then write a section `refusals` (fll guide language)']
+    seen = {(t['when']['command'], a, b) for t, how, *_ in played if how == 'passed' and len(t['then'].get('rejected', [])) == 1 for a in t['then']['rejected'] for b in t['then'].get('behind', [])}
+    built = {t['when']['command'] for t, how, *_ in played if how != 'not built'}
+    pairs = [(c, *pair) for c in spec.commands if c in built for pair in order_of.pairs(spec, c)]
+    left = collections.defaultdict(list)
+    for c, a, b in pairs:
+        if (c, a, b) not in seen:
+            left[c].append(f'{a} before {b}')
+    return [f'Which refusal comes first: {sum(p in seen for p in pairs)} of {len(pairs)} times that one goes before another are shown by a test'] \
+        + ['  not shown, because both never hold at once or no test was found: ' + '; '.join(f'{c}: {", ".join(x[:4])}{f" and {len(x) - 4} more" * (len(x) > 4)}' for c, x in left.items())] * bool(left)
 
 
 def _command(piece):
@@ -101,6 +160,7 @@ def _command(piece):
             if wrong is None or not build:
                 by[what] = set()
                 continue
+            wrong.input_types.setdefault(cmd, base.input_types.get(cmd))       # without its rule nothing says what kind of thing an input is
             by[what] = {how for t, how, answer in sure if ('passed' not in by.get(what, ())) and notices(wrong, t, answer if how == 'passed' else None, one, words)}
         gone = by.get(f'{rule} forgotten', set())
         seen = sum('passed' in hows for hows in by.values())

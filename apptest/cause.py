@@ -11,6 +11,7 @@ import fllc, reader, reference
 from core.hints import meant
 from core.texts import low
 from overlooked.worlds import World
+from stories.situation import refused
 
 KEYS = {'says', 'given', 'now', 'actor', 'lists', 'functions', 'settings', 'when', 'expected', 'got'}
 SAID = {'accepted', 'refused', 'after', 'events'}
@@ -224,6 +225,8 @@ class Cause:
         if self.result is None:
             return [('command', None, None, None, None, None)]
         ours, refused = self.result.get('refused'), claim.get('refused')
+        if ours and self.one:
+            ours = self.spec.first(ours)[0]                    # with an order in the spec only the first one is right
         if 'broke' in claim:
             return [('broke', None, None, None, ours, claim['broke'])]
         if refused and claim.get('left'):
@@ -346,7 +349,7 @@ class Cause:
         """the case as a test that `fll play` takes, with what must come out"""
         t = {**self.t, 'id': f'{self.cmd}-bug'}
         if 'refused' in self.result:
-            return {**t, 'then': {'rejected': self.result['refused']}}
+            return {**t, 'then': refused(self.spec, self.result['refused'])}
         after = {}
         for T, its in self.result['after'].items():
             for i, rec in its.items():

@@ -36,6 +36,8 @@ SHOWN = 8                                                      # so many a perso
 
 class Gaps(Sequences):
     """every case of a story. each: what the commands do by themselves; unseen: the pairs of commands that no case came up for"""
+    every = False                                              # --all: also a case for each refusal of a new command
+
     def plain(self, cmd):
         return OneCommand(self, cmd).told()
 
@@ -116,7 +118,7 @@ def beside(c):
     if c['unshown']:
         yield f'Also new, but no case came up: refused, {quoted(c["unshown"])}.'
     if c['refuses']:
-        yield f'It can be refused: {quoted(c["refuses"])}.'
+        yield f'It can be refused: {quoted(c["refuses"])}. A case of each: --all.'
 
 
 def state(g, c):
@@ -182,6 +184,7 @@ def main():
         ends.usage(__doc__)
     try:
         g = Gaps(old, new, path)
+        g.every = '--all' in flags
         g.say = g.say if '--json' in flags else PLAIN
         cases = g.cases()
     except SpecError as e:

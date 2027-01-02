@@ -24,7 +24,7 @@ import copy, functools, itertools, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, reader
 from fllc import z3, Expr, SpecError
-from core import ends, proved
+from core import ends, order, proved
 from core.effort import Solver
 from core.patience import spread
 from core.spec import RANKS
@@ -98,6 +98,7 @@ class Second(First):
 
 class Pair:
     must_be_sound = True                                  # else nothing can be said (story.py: then it assumes less)
+    may_choose = False                                    # another order of refusals is a difference, also when the old answers are still right
     ranks_count = True                                    # another rank is a difference (not for story.py: code has no ranks)
 
     def apart(self, names):
@@ -408,6 +409,9 @@ class Pair:
                     and self.prove(facts, one(of(p, r)) == one(of(q, r))) is not True for r in ranks(p))):
                 self.bad.append(f'{cmd}: {reason} has rank {", ".join(map(self.b.rank_word, ranks(q)))}, '
                                 f'was {", ".join(map(self.a.rank_word, ranks(p)))}')
+        for p, q, then, now in order.turned(self.a, self.b, x, y, self.may_choose):
+            if self.prove(facts, z3.Not(z3.And(one(x[p]), one(x[q])))) is not True:
+                self.bad.append(f'{cmd}: {order.said(p, q, then, now)}')
         if len(self.bad) > before:
             return                                    # what happens after "accepted" says little when that differs
         self.after(cmd, facts + [z3.Not(one(cs)) for cs in x.values()])

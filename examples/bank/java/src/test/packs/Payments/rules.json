@@ -1,0 +1,58 @@
+{
+ "spec": "c8b159391cab",
+ "stories": [],
+ "rules": {
+  "P7": {
+   "is": "tested",
+   "text": "requires payment.status is waiting else not_waiting [P7]"
+  },
+  "P8": {
+   "is": "tested",
+   "text": "refuses actor = payment.requester as four_eyes [P8 mandatory]"
+  },
+  "P9": {
+   "is": "tested",
+   "text": "then payment.status becomes approved; payment.approver becomes actor; emits payment.approved(id = payment, source = payment.source, target = payment.target, amount = payment.amount) [P9]"
+  },
+  "by of approve": {
+   "is": "tested",
+   "text": ""
+  },
+  "P10": {
+   "is": "tested",
+   "text": "requires payment.status is approved else not_approved [P10 mandatory]"
+  },
+  "P12": {
+   "is": "tested",
+   "text": "then payment.status becomes refused; emits payment.failed(payment, why) [P12]"
+  },
+  "P1": {
+   "is": "tested",
+   "text": "requires actor = source.holder else not_yours [P1 mandatory]"
+  },
+  "P2": {
+   "is": "tested",
+   "text": "refuses source = target as same_account [P2]"
+  },
+  "P3": {
+   "is": "tested",
+   "text": "refuses amount ≤ 0 as no_amount [P3 integrity]"
+  },
+  "P4": {
+   "is": "tested",
+   "text": "requires source.status is open else source_not_open [P4 business]"
+  },
+  "P5": {
+   "is": "tested",
+   "text": "then when amount ≥ large_from, create Payment id with source, target, amount, requester = actor, approver = none, status waiting [P5 mandatory]"
+  },
+  "P6": {
+   "is": "tested",
+   "text": "then when amount < large_from, create Payment id with source, target, amount, requester = actor, approver = none, status approved; emits payment.approved(id, source, target, amount) [P6 mandatory]"
+  },
+  "P11": {
+   "is": "tested",
+   "text": "then payment.status becomes settled; emits payment.settled(payment) [P11]"
+  }
+ }
+}

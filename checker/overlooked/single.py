@@ -2,7 +2,7 @@
 import collections, re
 from core.patience import over
 from core.texts import says
-from . import telling
+from . import solved, telling
 from .cases import TRIES
 from .looks import pointing
 from .worlds import EMPTY, LONG, MANY, changed, seen
@@ -33,12 +33,16 @@ class OneCommand:
         self.behind = collections.defaultdict(dict)            # (input, kind, field) of a thing that stays as it was -> {value: a case}
         self.more, self.shared = collections.defaultdict(dict), collections.defaultdict(set)     # one more of a kind that nothing counts -> a case
         self.limits, self.probes = set(), collections.Counter()          # (kind, field, kind that is made) where a number that it keeps does stop it
+        self.forks = []                                        # what it changes, in the cases that the solver found
         self.added = {r['reason'] for r in g.fresh[cmd] if r['kind'] == 'reject'} - g.asked if cmd in g.was else set()
+        self.ours = {r['reason'] for r in g.fresh[cmd] if r['kind'] == 'reject'} - g.asked if g.every and cmd not in g.was else self.added     # refusals that get a case
+        self.whens = [r['id'] for r in g.fresh[cmd] if r['kind'] == 'does' and r['body'].startswith('when ')]
 
     def told(self):
         """{'command', 'does', 'refused', 'also', …}: what gaps.py shows of this command"""
         g, cmd = self.g, self.cmd
         self.play()
+        self.find()
         self.lets_more_of_a_kind()
         self.lets_whatever_it_is()
         self.lets_things_stay()
@@ -48,7 +52,7 @@ class OneCommand:
         rules = [r for r in g.b.rules if r['cmd'] == cmd and r['kind'] == 'reject']
         otherwise = {'the_same': True} if cmd in g.was and not self.refused and not any(before for _, before in self.best) else {}
         return {'command': cmd, **otherwise, 'does': does, 'refused': {r: self.words(c) for r, c in sorted(self.refused.items())},
-                'unshown': sorted(self.added - set(self.refused)), 'refuses': [] if cmd in g.was else sorted({r['reason'] for r in rules} - g.asked),
+                'unshown': sorted(self.added - set(self.refused)), 'refuses': [] if cmd in g.was else sorted({r['reason'] for r in rules} - g.asked - set(self.refused)),
                 'also': [{'what': k, 'example': self.words(c), **({'show': True} if k in self.shown else {})} for k, c in sorted(self.let.items())],
                 'also_changes': sorted('.'.join(x).strip('.') for x in left),
                 'stops': [] if self.best else [x for x, _ in self.stopped.most_common() if x not in g.asked][:3],
@@ -80,15 +84,31 @@ class OneCommand:
                 self.accepted(P, got, old)
                 continue
             self.stopped.update(got[0])
-            if len(got[0]) == 1 and (got[0][0] in self.added or old and not old[0] and got[0][0] not in g.asked):   # or it was let through before
+            if len(got[0]) == 1 and (got[0][0] in self.ours or old and not old[0] and got[0][0] not in g.asked):   # or it was let through before
                 least(self.refused, got[0][0], (g.cost(P, [], got) + (0 if old else 1000), P, got, old))
+
+    def find(self):
+        """what no sample showed: how it is let through, a new refusal, and where it does something else than before"""
+        same = self.cmd in self.g.was and not self.refused and not any(before for _, before in self.best)
+        for P in solved.cases(self.g, self.cmd, not self.best, self.whens, sorted(self.ours - set(self.refused)), same):
+            got = self.w.play(P)
+            old = got and self.g.earlier(P, got)
+            if got and not got[0]:
+                self.forks.append(self.accepted(P, got, old))
+            elif got and len(got[0]) == 1 and (got[0][0] in self.ours or old and not old[0]):
+                least(self.refused, got[0][0], (self.g.cost(P, [], got), P, got, old))
+            elif got and old and old[0]:                       # several hold, and another one goes first now
+                now, was = self.g.b.first(got[0])[0], self.g.a.first(old[0])[0]
+                if now != was and set(now) | set(was) <= set(got[0]) & set(old[0]):
+                    least(self.refused, ' and '.join(now), (self.g.cost(P, [], got), P, (now, *got[1:]), (was, *old[1:])))
 
     def accepted(self, P, got, old):
         g, w, cmd, state = self.g, self.w, self.cmd, P['state']
         did = changed(state, got[1])
         case = g.cost(P, [], got), P, got, old
         what = {(T, f) for T, _, f in did} | {('', e) for e in w.events(P)} | {('', f'{f}(…)') for f in g.shifts(P, got[1], did)}
-        least(self.best, (frozenset(what), old is not None), case)
+        key = frozenset(what), old is not None
+        least(self.best, key, case)
         for what in self.odd(P):
             if isinstance(what, tuple):
                 least(self.seen_in[what[0]], what[1], case)
@@ -104,6 +124,7 @@ class OneCommand:
             new = sorted({T for T, i, f in changed(got[1], again[1]) if f == 'exists' and again[1][T][i]['exists']})
             made = says(map(self.word, new)) if new else ''
             least(self.let, f'the same once more, which makes another {made}' if made else 'a second time, just the same', case)
+        return key
 
     def one_more(self, T, P, got, did, case, again):
         """one more of a kind, and nothing counts them"""
@@ -286,4 +307,7 @@ class OneCommand:
             k = min(more, key=lambda k: (not k[1], -len(k[0] - told), best[k][0], sorted(k[0])))
             does.append(self.words(best[k]))
             told |= k[0]
+        for k in self.forks:                                   # with and without a `when …` of it
+            if len(does) < EACH and (case := self.words(best[k])) not in does:
+                does.append(case)
         return does, set().union(*[d for d, _ in best]) - told

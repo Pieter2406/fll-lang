@@ -11,11 +11,13 @@ release stops as well, when
 - a test that was played cannot be played any more, or the adapter has lost a command: then nothing shows that its rules still hold;
 - the case of a bug that was mended (bugs/*.json, one file for each: `fll bug app.fll bug.json -o bugs/one.json`) goes wrong again;
 - the app can do something that no spec speaks of: a door that its adapter tells of and no command, query or reason to stand apart belongs to (README.md of apptest);
+- the app runs with another number than a setting of the spec has (`settings` in README.md of apptest), and known.json does not say why;
 - with --spec: the spec is another text than the one these tests were made of. Then a rule may be new, and nothing shows that the app keeps it.
 """
 import collections, gzip, hashlib, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True                                 # no __pycache__ in somebody's repository
 import play
 
 
@@ -44,9 +46,9 @@ def bugs(folder):
 
 
 def mark(path):
-    """what a spec file is known by: its text, whatever the ends of its lines"""
-    with open(path, encoding='utf-8') as f:
-        return hashlib.sha256(f.read().encode()).hexdigest()
+    """what a spec file is known by: what it says, without the lines that are only a remark or an answer to a question, and without empty ones"""
+    with open(path, encoding='utf-8-sig') as f:
+        return hashlib.sha256('\n'.join(x.rstrip() for x in f.read().split('\n') if x.strip() and not x.lstrip().startswith('#')).encode()).hexdigest()
 
 
 def cause(test, said):
@@ -81,9 +83,10 @@ def stops(kept, known, played):
     return out
 
 
-def beside(kept, hello):
-    """[what the app can do and no spec speaks of]"""
-    return [f'{x}\n      write a story for it, or say in the adapter why it stands apart' for x in play.unspoken(hello.get('doors', {}), kept.get('knows'))]
+def beside(kept, hello, known):
+    """[what the app can do and no spec speaks of, and where it runs with another number than the spec says]"""
+    return [f'{x}\n      a setting: mend the number, or say in known.json under "differences" why it may be so' for x in play.other_numbers(kept.get('settings', {}), hello)
+             if x not in known['differences']] * ('settings' in kept) + [f'{x}\n      write a story for it, or say in the adapter why it stands apart' for x in play.unspoken(hello.get('doors', {}), kept.get('knows'))]
 
 
 def main():
@@ -105,7 +108,7 @@ def main():
         adapter.close()
     except play.Broken as e:
         play.cannot(f'✗ the tests of the spec could not be played: {e}')
-    why = stops(kept, known, played) + beside(kept, adapter.hello)
+    why = stops(kept, known, played) + beside(kept, adapter.hello, known)
     count = collections.Counter(how for _, how, *_ in played)
     print(f'the spec, played on this app: {len(played)} tests, {count["passed"]} passed, {count["cannot"]} cannot be played, {count["otherwise"]} otherwise'
           + (f'; {len(mended)} of them of a bug that was mended' if mended else ''))

@@ -343,6 +343,8 @@ class Expr:
             v = V('int', self.w.now / 1440)
         elif n in self.w.settings:
             v = V('int', self.w.settings[n])
+        elif self.w.spec.records.get(n, {}).get('person'):
+            raise SpecError(f'unknown word "{n}": that is a kind of person. Write `is {"an" if n[0] in "AEIOU" else "a"} {n}`')
         else:
             raise SpecError(f'unknown word "{n}" (not an input, setting, name or keyword)' + like(n, [*self.env, *self.inputs, *self.w.settings]))
         for f in parts[1:]:

@@ -109,7 +109,8 @@ class Shown(Told):
     def comes_out(self):
         exp = self.ex['expect']
         if exp['reasons']:
-            return f'refused: {says([f"“{low(r)}”" for r in exp["reasons"]])}'
+            front, behind = self.spec.first([r for r in exp['reasons']])
+            return f'refused: {says([f"“{low(r)}”" for r in front])}' + (f' ({says([f"“{low(r)}”" for r in behind])} holds too, and comes after it)' if behind else '')
         if exp.get('undecided'):
             return f'it is done, or refused: {says([f"“{low(r)}”" for r in exp["undecided"]], "or")}. That hangs on a number that the example does not fix'
         got, was, out = self.after(self.P['state']), self.P['state'], []

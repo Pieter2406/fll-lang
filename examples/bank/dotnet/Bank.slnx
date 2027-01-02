@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/Accounts.Contracts/Bank.Accounts.Contracts.csproj" />
+  <Project Path="src/Accounts/Bank.Accounts.csproj" />
+  <Project Path="src/Kernel/Bank.Kernel.csproj" />
+  <Project Path="src/Payments.Contracts/Bank.Payments.Contracts.csproj" />
+  <Project Path="src/Payments/Bank.Payments.csproj" />
+  <Project Path="tests/Rules/Bank.Rules.csproj" />
+  <Project Path="tests/Spec/Bank.Spec.csproj" />
+</Solution>

@@ -275,6 +275,21 @@ axioms
     repeated messages come in between, tells the steps in plain words and what would help, and never calls it a proof when it finds nothing.
   F38 business What each person said stays: when two branches each approved or rejected examples, the tool that puts the specs together also puts together what was said. Every yes and every no of both
     sides stays. An example that got a yes on one side and a no on the other waits again, and is named with both answers. What was approved is then tried on the spec as the merge makes it, and what comes out otherwise is named.
+  F39 business At home in .NET: a tool makes of each spec a contract in the language of .NET, with names and types and no behaviour, and a place for its code and its tests. Code that no longer fits the spec does not
+    compile. A test of that solution tells when a context breaks a rule or uses more of another one than its contract. What people wrote there is never written over.
+  F40 business At home in Java: the same is made for Java, where a context is a package with all that is below it. An action or an event that a spec gets does not compile until the code knows it.
+  F41 business Which refusal comes first: a spec may list its reasons to refuse in order. When more than one holds, an app that tells one reason tells the first of that list, and a test sees it when the app tells
+    another one. Without such a list any reason that holds is right, and the tools say that the order is not looked at.
+  F42 business The numbers of an app: an app can tell which numbers it starts with, and a check then stops on one that is another than the spec says. When the app does not tell, the report says that this is not known.
+  F43 business A story can change what a query gives, and the check of a story says yes only to one that can be applied.
+  F44 business No tool uses a network, and a page that a tool makes loads nothing from elsewhere.
+  F45 business Specs and stories of each public version are kept, with what was proved of them then. Before a new version they are all tried, and what was right must still be right.
+  F46 business The cases of a story show how each new action is let through and how each new refusal comes about, also when that is rare, unless no small case of it exists or the time is up.
+  F47 business A story can give one refusal its place in the order, before or behind another one, or take it out. Two stories that each do so go together, unless both put theirs at the same place.
+  F48 business Write the change, not the story: from a spec and a changed copy of it a tool writes the story between the two, as small as a story can say it. Applied on the spec, that story gives the copy. What
+    no story can say it names, and then it writes nothing.
+  F49 business Nothing unseen in .NET and Java either: the class that connects an app to its spec can tell all that the app can do, by its own names. The tests of the solution then fail on each that is no action or query
+    of the spec and does not say why it stands apart.
 queries
   report(context) gives every Statement of context with its rank, status and Evidence, errors first
   glossary(context) gives the approved Terms of context and of the shared kernel, by name

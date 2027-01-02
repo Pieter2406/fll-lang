@@ -223,6 +223,10 @@ class Report:
                 yield fold(step, f'     {number}. ' if number else '     ', '        ' if number else '     ')
         if said:
             yield from said
+        elif code == 'P3' and (empty := self.unset(msg)):
+            cmd, T, fields = empty
+            yield fold(f'say what {names([f"“{f}”" for f, _ in fields])} of the new {T} {"is" if len(fields) == 1 else "are"}, where {cmd} makes it: `create {T} … with …, {", ".join(f"{f} = {v}" for f, v in fields)}`. '
+                       'Now nobody says it, so it can be anything', '   What to do: ', '     ')
         elif code == 'P3' and head.startswith('"'):
             yield f'   What to do: let {self.commands_in(head)[-1]} refuse this case (`requires … else …`)'
         elif code == 'P1' and 'refuse' in head and 'can never be accepted' in head and self.at.named(head)[1:]:
@@ -232,6 +236,18 @@ class Report:
             yield fold(DO[code].format(cmd=cmd, inv=head.split(' ')[0]), '   What to do: ', '     ')
         if code == 'P3' and case and not said and not life:
             yield fold(('' if life is None else 'No steps that lead to it were found, and that is no proof that there are none. ') + 'Can what stood there before never come about? Then say what always holds instead, as a line under `invariants`', '     ', '     ')
+
+    def unset(self, msg):
+        """(the command, the kind of thing that it makes, [(a field that it does not fill in and that this guarantee speaks of, what it could be)])"""
+        m = re.match(r'(\S+) can be broken by (\w+)', msg)
+        says = m and next((i['text'] for i in self.spec.invariants if i['id'] == m[1]), '')
+        def about(T, f):                                       # of such a thing itself, by the name that the guarantee gives it: of the other fields with this name nothing is asked
+            return any(re.search(rf'\b{x}\.{f}\b', says) for m in re.finditer(rf'\b{T} ([a-z]\w*)(?:, ([a-z]\w*))?', says) for x in m.groups() if x)
+        got = [g for _, code, w in self.by['warn'] if code == 'G4' and (g := re.match(r'(\w+): a new (.+) gets no (\w+) ', w)) and g[1] == m[2] and about(g[2], g[3])] if says else []
+        if got:
+            T = got[0][2]
+            kind = self.spec.records[T]['fields']
+            return m[2], T, [(g[3], 'none' if kind[g[3]].get('opt') else '…') for g in got if g[2] == T]
 
     def steps(self, msg):
         """what somebody does, one after the other, until this guarantee is broken: [(number or None, line)]; None when nothing was tried"""

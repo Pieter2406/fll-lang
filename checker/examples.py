@@ -18,7 +18,7 @@ import functools, itertools, json, os, re, sys
 import z3
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grammar, limits
-from core import ends
+from core import ends, order
 from core.effort import Solver
 from core.whole import put
 from fllc import Spec, SpecError, check_text, read_spec
@@ -486,6 +486,7 @@ def goals_of(ch, cmd, base, ground, many):
                 at_once.append(ground(c2))
         if len(at_once) > 1:
             goals.append((f'many reasons at once{", with " + r["reason"] if r else ""}', at_once))
+    goals += order.goals(ch, cmd, base, ground) if many else []
     for r in ch.cmd_rules[cmd]:
         if r['kind'] == 'does' and r['body'].startswith('when '):
             goals.append((f'accepted with {r["id"]}', [ch.does_guard(r)[0]] + fine))

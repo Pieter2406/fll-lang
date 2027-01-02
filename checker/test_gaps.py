@@ -178,8 +178,24 @@ each, _, _ = look(rules('''  paint(known note, label red | blue) by Member, Admi
     then note.status becomes read  [B1]
 '''))
 check('an input that does nothing', 'the label of the note stays as it was' in ' '.join(also_of(each['paint'])), each['paint'])
+each, _, g = look(rules('''  odd_one(known shelf, number count) by Member, Admin
+    refuses number > 900 as far  [B0]
+    then when number = 77, shelf.open becomes no  [B1]
+    then shelf.count becomes number  [B2]
+'''))
+does = each['odd_one']['does']
+check('with its `when` and without it, whatever the samples show', any('77' in d for d in does) and any('77' not in d for d in does), each['odd_one'])
+check('a refusal of a new action is named', each['odd_one']['refuses'] == ['far'] and not each['odd_one']['refused'], each['odd_one'])
+g.every = True
+each = g.plain('odd_one')
+check('... and with --all there is a case of it', 'far' in each['refused'] and not each['refuses'], each)
 each, _, _ = look(rules('''  never(known shelf) by Member, Admin
     refuses shelf.count < 7654321 as always  [B0]
+    then shelf.open becomes no  [B1]
+'''))
+check('a rare case is found: how it is let through', '7654321' in ' '.join(each['never']['does']) and not each['never']['stops'], each['never'])
+each, _, _ = look(rules('''  never(known shelf) by Member, Admin
+    refuses count of (Note n: n.shelf = shelf) < 40 as always  [B0]
     then shelf.open becomes no  [B1]
 '''))
 check('a command that is never let through says why', not each['never']['does'] and each['never']['stops'] == ['always'], each['never'])
@@ -312,6 +328,9 @@ each, _, _ = look(OLD.replace('then note.status becomes read  [A6]', 'then note.
 check('a story that only adds an event', 'sends note.read' in each['read']['does'][0] and 'Before this story' in each['read']['does'][0], each['read'])
 each, _, _ = look(OLD.replace('requires note.status is sent else not_sent  [A5]', """requires note.status is sent else not_sent  [A5]
     refuses note.shelf.count > 7654321 as huge  [A9]"""))
+check('a rare case is found: a new refusal, and what it did before', 'Before this story: Note' in each['read']['refused'].get('huge', '') and not each['read']['unshown'], each['read'])
+each, _, _ = look(OLD.replace('requires note.status is sent else not_sent  [A5]', """requires note.status is sent else not_sent  [A5]
+    refuses count of (Note n: n.shelf = note.shelf) > 40 as huge  [A9]"""))
 check('a new refusal without a case is named', each['read']['unshown'] == ['huge'], each['read'])
 each, _, _ = look(rules("""  close(known shelf) by Admin
     then shelf.open becomes no  [B1]

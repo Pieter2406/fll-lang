@@ -91,7 +91,7 @@ def _search(piece):
     def tried(what, bent, key):
         """what becomes of this one"""
         wrong, unsure, found = fllc.Spec(bent), [], False
-        if any(f[0] == 'error' for f in wrong.findings):
+        if any(f[0] == 'error' and f[1] != 'S10' for f in wrong.findings):
             return 'slip', what + UNTRIED
         same_refusals = _refusals(wrong) == _refusals(spec)
         order = sorted(reversed([e for e in have if _can_show(e, same_refusals)]), key=lambda e: not re.search(about, e[2]))

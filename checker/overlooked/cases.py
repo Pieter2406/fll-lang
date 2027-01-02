@@ -84,7 +84,7 @@ class Cases:
         if not old:
             return None
         if old[0] or got[0]:
-            return None if sorted(old[0]) == sorted(got[0]) else (*old, Q, self.before.events(Q))
+            return None if sorted(old[0]) == sorted(got[0]) and self.a.first(old[0])[0] == self.b.first(got[0])[0] else (*old, Q, self.before.events(Q))
         both = lambda spec: gives(spec, P['cmd'])
         mine, common = both(self.a) & both(self.b), {T: set(d['fields']) & set(self.b.records.get(T, {'fields': ()})['fields']) for T, d in self.a.records.items()}
         what = lambda a, b: {(T, i, f, f == 'exists' or seen(b[T][i], f)) for T, i, f in changed(a, b) if f == 'exists' or f in common.get(T, ())} \

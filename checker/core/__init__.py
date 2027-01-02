@@ -11,6 +11,7 @@
   patience         work that takes long: how far it is, when to stop, and four processes at once
   contexts         words of other contexts (`uses Household: Owner`), found and written out
   spec             the model: what a file says, with its words looked up
+  order            which refusal comes first when several hold: what a story changes in it, and the situations that show it
   words            which words of the glossary a rule or statement leans on
   values           one value in a formula
   expr             a condition or expression as a Z3 formula

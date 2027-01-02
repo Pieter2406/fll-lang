@@ -13,7 +13,8 @@ import glob, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MOST_LINES = 130
-FRONT = {'README.md', 'VISION.md', 'LICENSE', 'CHANGELOG.md', 'lessons.md', 'related.md', 'frameworks.md', 'requirements.txt', 'pyproject.toml', 'fll-owners.txt', '.gitignore'}   # and the newest version of each document
+FRONT = {'README.md', 'VISION.md', 'LICENSE', 'CHANGELOG.md', 'lessons.md', 'related.md', 'frameworks.md', 'companies.md', 'SECURITY.md', 'requirements.txt', 'pyproject.toml', 'fll-owners.txt',
+         '.gitignore'}   # and the newest version of each document
 CLAIMS = [('9 of 10', 'loop/rooms/README.md'), ('629 p', 'self/fll.report.txt')]
 
 

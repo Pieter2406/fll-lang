@@ -321,6 +321,8 @@ class Reading:
             return {'do': do, 'on': [self.text(x) for x in k]}
         if do in ('toggle', 'retire'):
             return {'do': do, 'target': self.raw(k[0].start, n.end)}
+        if do == 'set' and k[0].rule == 'Order':
+            return {'do': do, 'target': 'refusals', 'field': 'order', 'new': self.text(k[0]), 'old': self.text(k[-1])}
         if do == 'set':
             m = re.compile(r'( *\. *\w+)? +to *').match(self.s, k[0].end)        # `R1.requires to "…"`, `setting.max to 3`
             name, new = self.text(k[0]), re.sub(r'\s*,\s*was$', '', self.raw(m.end(), k[-1].start))
@@ -330,6 +332,8 @@ class Reading:
         last = k[-1]
         if last.rule == 'WhenPart':
             return {'do': do, 'what': 'when', 'target': self.text(last.kids[0]), 'value': self.text(last.kids[1])}
+        if last.rule == 'Place':                            # `add to refusals: too_late before closed`
+            return {'do': do, 'what': 'refusal', 'target': 'refusals', 'field': self.text(last.kids[0]), 'value': ' '.join(self.text(last).split())}
         what = words[1]
         if what == 'use':                                   # a word of another context, or the context itself
             ctx, word = self.text(k[0]), self.text(k[1]) if len(k) > 1 else ''
@@ -411,7 +415,7 @@ class File:
         self.readable = tree is not None
         self.sections = []                              # their names, in order
         self.context, self.uses, self.publishes, self.entries, self.settings, self.relations = None, [], {}, [], [], []
-        self.commands, self.queries, self.templates = [], [], []
+        self.commands, self.queries, self.templates, self.refusals = [], [], [], []
         self.statements = {'invariants': [], 'promises': [], 'axioms': [], 'obligations': []}
         r = Reading(s, sorted(set(names) | set(grammar.several(text)), key=len, reverse=True))
         for n in tree.kids if tree else ():
@@ -436,6 +440,8 @@ class File:
                 said = [x for line in kids for x in line.kids]
                 self.settings += [(r.text(x.kids[0]), r.text(x.kids[1])) for x in said if x.rule == 'Setting']
                 self.relations += [r.plain(x.kids[0]) for x in said if x.rule == 'Relation']
+            elif sec == 'refusals':
+                self.refusals += [r.text(x) for k in kids for x in k.kids if x.rule == 'Id']
             elif sec == 'commands':
                 self.commands += [r.command(k) for k in kids]
             elif sec in self.statements:

@@ -24,6 +24,8 @@ fll flow two-steps.json
 Giving the money back when that is refused looks like the answer, and with one thing in between it is. With two it is not: somebody closes the first account too.
 In [pay.flow.json](pay.flow.json) one action of Accounts, `transfer`, does both steps. What one action does is done whole or not at all, and no order goes wrong any more.
 
+Both specs are built [in C#](dotnet/README.md) and [in Java](java/README.md) as well, with a contract made from each.
+
 ## The file of a flow
 
 ```json

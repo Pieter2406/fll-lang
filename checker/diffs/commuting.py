@@ -145,7 +145,8 @@ def commute(text, a, b, path=None, quick=False):
             if not any(first.name in n or second.name in n for n in needs) and not clashes:
                 needs.append(msg)
     if res[0] and res[1] and res[0] != res[1] and not clashes:
-        clashes.append('the two orders give different specs')
+        place = lambda inc: {o.value.split(' ', 1)[1] for o in inc.changes if o.kind == 'add_in' and o.what == 'refusal'}
+        clashes += [f'both put a refusal {p}: say in one of them where it stands next to the other one' for p in sorted(place(a) & place(b))] or ['the two orders give different specs']
     return not clashes and not needs, sorted(set(clashes)), sorted(set(needs))
 
 

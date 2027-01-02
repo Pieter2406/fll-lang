@@ -135,7 +135,8 @@ def outcome(checker, t):
     except shown.CANNOT:
         return None
     if 'refused' in got:                                       # with two reasons it shows neither of them
-        return {'rejected': got['refused']} if len(got['refused']) == 1 else None
+        front, behind = checker.s.first(got['refused'])         # (or with an order in the spec: which of them comes first)
+        return {'rejected': front, **({'behind': behind} if behind else {})} if len(front) == 1 else None
     out, named = {}, {v['ref'] for v in t['when']['inputs'].values() if isinstance(v, dict) and 'ref' in v}
     for T, things in got['state'].items():
         for i, rec in things.items():
@@ -175,7 +176,7 @@ def shows(checker, t, then):
     if WEEK in checker.s.text:
         out |= {('weekday', n, (m // 1440 + 3) % 7, *then.get('rejected', ())) for n, m in moments(checker, t)}
     if 'rejected' in then:                                     # and how the thing stood: a closed goal may be refused for another reason first
-        return out | {('refused', *then['rejected'], *how) for how in [()] + [(n, f, rec[f]) for n, (T, rec) in asked.items() for f, ft in fs[T].items() if ft['k'] == 'enum'
+        return out | {('first', then['rejected'][0], r) for r in then.get('behind', ())} | {('refused', *then['rejected'], *how) for how in [()] + [(n, f, rec[f]) for n, (T, rec) in asked.items() for f, ft in fs[T].items() if ft['k'] == 'enum'
                                                                           or rec[f] in edges(t) and ft.get('word') == 'count']}
     for T, things in then['after'].items():
         for i, new in things.items():
@@ -285,7 +286,7 @@ def _command(piece):
     """the fuller tests of one command"""
     text, cmd, tests, command = piece
     checker = fllc.check_text(alone(text, cmd), keep=True, light=True)[1]
-    seeds = [t for t in tests if not t['then'].get('new') and not t['id'].endswith('-id')]
+    seeds = [t for t in tests if not t['id'].endswith('-id')]  # one that makes a thing without a name of its own counts too: what is refused close to it can be told
     seeds = [{**t, 'given': {T: things for T, things in t['given'].items() if T in checker.s.records}} for t in seeds]
     if not any(t['then'].get('accepted') for t in seeds):
         return []

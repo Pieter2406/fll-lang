@@ -64,7 +64,7 @@ def story(old, new, path=None, tests=True):
     if s.bad and not s.commands:
         return {'errors': s.bad}
     out = {'commands': {c: {'do': d, 'why': w, **({'tests': True} if c in s.tuned else {})} for c, (d, w) in s.commands.items()},
-           'queries': {q: {'do': d, 'why': w} for q, (d, w) in s.queries.items()}, 'data': s.data, 'read': s.people,
+           'queries': {q: {'do': d, 'why': w} for q, (d, w) in s.queries.items()}, 'settings': {n: d['default'] for n, d in s.b.settings.items()}, 'data': s.data, 'read': s.people,
            'ask': s.asks + forgotten(old, new), 'doubts': doubts(s)}
     if tests:
         jobs = [(new, old if d != 'new' else None, c) for c, (d, _) in s.commands.items() if d in ('new', 'rebuild') or c in s.tuned]

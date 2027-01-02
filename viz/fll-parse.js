@@ -4,7 +4,7 @@
 (function (root) {
 'use strict';
 const RANKS = ['technical', 'functional', 'business', 'invariant', 'mandatory'];   // low -> high
-const SECTIONS = ['context', 'uses', 'publishes', 'glossary', 'settings', 'commands', 'rules', 'invariants', 'promises', 'axioms',
+const SECTIONS = ['context', 'uses', 'publishes', 'glossary', 'settings', 'refusals', 'commands', 'rules', 'invariants', 'promises', 'axioms',
                   'obligations', 'queries'];
 const SCALAR = {count: 'int', number: 'int', money: 'int', percent: 'int', date: 'int', moment: 'int',
                 'yes/no': 'bool', text: 'text', period: 'period'};

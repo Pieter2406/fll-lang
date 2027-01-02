@@ -43,6 +43,7 @@ class Changes:
         yield from b.chapter('Gone: what can no longer be done', [f'- {sentence(low(c))}' for c in was if c not in now])
         yield from b.chapter('Words', list(self.words()))
         yield from b.chapter('What can be set', told(a.settings(), b.settings()))
+        yield from b.chapter('Which no comes first', told(*([('order', line) for line in page.order()] for page in (a, b))))
         for (title, old), (_, new) in zip(a.statements(), b.statements()):
             yield from b.chapter(title, told(old, new))
         yield from b.chapter('What can be looked up', told(a.queries(), b.queries()))

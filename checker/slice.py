@@ -60,6 +60,7 @@ def part(text, cmds, path=None, also=()):
     out['promises'] = [it['key'] for it in items('promises')]
     whole = ' '.join(kept.texts) + ' ' + ' '.join(said(it) for s in ('glossary', 'axioms', 'commands', 'rules') for it in items(s))
     out['settings'] = cut_settings(items('settings'), tied(items('settings'), set(WORDS.findall(whole))))
+    fllc.keep_order(doc)
     empty = {'publishes', 'queries', 'promises', 'possible', 'obligations'}
     doc.sections[:] = [s for s in doc.sections if s[1] is None or s[2] and s[0] not in empty or s[0] in ('uses', 'context')]
     out = {k: v for k, v in out.items() if v}

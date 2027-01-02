@@ -43,15 +43,26 @@ class Adapter:
         except Broken:
             self.close()
             raise
-        odd = set(self.hello) - {'commands', 'reasons', 'words', 'doors'}
-        if odd or not doors_right(self.hello.get('doors', {})) or not isinstance(self.hello.get('commands'), list) or self.hello.get('reasons') not in ('all', 'one'):
+        odd = set(self.hello) - {'commands', 'reasons', 'words', 'doors', 'settings'}
+        if odd or not doors_right(self.hello.get('doors', {})) or not isinstance(self.hello.get('commands'), list) or self.hello.get('reasons') not in ('all', 'one') \
+                or not numbers_right(self.hello.get('settings')):
             self.close()
-            raise Broken(f'hello is answered with {json.dumps(self.hello)[:300]}')
+            raise Broken(no_number(self.hello.get('settings')) or f'hello is answered with {json.dumps(self.hello)[:300]}')
         self.words = self.hello.get('words', {})
 
     def stop(self):
         self.late = True
         self.p.kill()
+
+    def rest(self):
+        """what else it says, such as the other lines of a message that it cannot start"""
+        end = threading.Timer(1, self.p.kill)
+        end.start()
+        try:
+            return self.p.stdout.read(4000)
+        finally:
+            end.cancel()
+            end.join()
 
     def ask(self, what):
         late = threading.Timer(self.patience, self.stop)
@@ -70,11 +81,11 @@ class Adapter:
             if self.late:
                 raise Broken(f'no answer after {self.patience} seconds')
             self.err.seek(0)
-            raise Broken('the adapter stopped: ' + self.err.read()[-600:].strip())
+            raise Broken('the adapter stopped: ' + ends_of(self.err.read()))
         try:
             got = json.loads(line)
         except ValueError:
-            raise Broken(f'this is no JSON: {line[:200].strip()}') from None
+            raise Broken(f'the adapter says something that is no JSON: {(line + self.rest())[:900].strip()}') from None
         if not isinstance(got, dict):
             raise Broken(f'an answer is an object, not {line[:200].strip()}')
         return got
@@ -93,10 +104,44 @@ class Adapter:
         self.err.close()
 
 
+def ends_of(said, first=900, last=600):
+    """what a program wrote when it broke off. One language says what went wrong in its first line and another in its last, so of a long text both ends are shown"""
+    said = said.strip()
+    return said if len(said) <= first + last else f'{said[:first].rstrip()}\n  … {len(said) - first - last} characters more …\n{said[-last:].lstrip()}'
+
+
 def doors_right(doors):
     """{what the app calls it: a command or a query of the spec, a few of them, None when nobody knows, or {'apart': why}}"""
     names = lambda d: bool(d) and (isinstance(d, str) or isinstance(d, list) and all(isinstance(x, str) and x for x in d))
     return isinstance(doors, dict) and all(d is None or names(d) or isinstance(d, dict) and set(d) == {'apart'} and isinstance(d['apart'], str) and d['apart'].strip() for d in doors.values())
+
+
+def numbers_right(told):
+    """{setting: the number that the app runs with}; None: it does not tell"""
+    return told is None or isinstance(told, dict) and all(type(v) is int for v in told.values())
+
+
+def no_number(told):
+    """what is wrong with the settings that an adapter tells"""
+    if numbers_right(told):
+        return ''
+    odd = next((f'`{n}` of its settings is {json.dumps(v)}' for n, v in told.items() if type(v) is not int), '') if isinstance(told, dict) else f'its settings are {json.dumps(told)[:200]}'
+    return f'the adapter answers hello, and {odd}. Each is a name and a whole number: money in cents, a time in minutes after midnight, 03-31 as 331. Leave a list out'
+
+
+def other_numbers(spec, hello, who='spec'):
+    """[where the app runs with another number than the spec says]. A test gives the app numbers of its own, so no test notices that. spec: {setting: its number}"""
+    told = hello.get('settings') or {}
+    return [f'{n}: the app runs with {v}, and the {who} says {spec[n]}' if n in spec else f'{n}: the adapter tells of this setting, and the {who} has none' for n, v in sorted(told.items()) if spec.get(n) != v]
+
+
+def told_of_numbers(spec, hello, who='spec'):
+    """what is said of it at the end"""
+    if not spec:
+        return []
+    if left := sorted(set(spec) - set(hello.get('settings') or {})):
+        return [f'Not known whether the app runs with the numbers of the {who} ({", ".join(left)}): the tests give it numbers of their own, and the adapter does not tell its `settings` (fll guide app)']
+    return [f'{len(spec)} settings: {len(spec) - len(other_numbers(spec, hello))} as the {who} says']
 
 
 def unspoken(doors, knows=None):
@@ -136,7 +181,7 @@ def refusal(then, answer, one, words):
     sure, may, meant = set(then['rejected']), set(then['rejected']) | set(then.get('or_also', [])), []
     for r in said:
         means = set(words.get(r, [r]))
-        if not means & may:
+        if not means & may and (one or not means & set(then.get('behind', []))):      # who gives all reasons, gives those behind the first as well
             return f'refused as {r}, must be {" or ".join(sorted(sure))}'
         meant.append(means)
     if not one and (left := sorted(r for r in sure if not any(r in m for m in meant))):
@@ -260,7 +305,8 @@ def events(then, answer, names):
 
 
 def judge(test, answer, one=False, words={}):
-    """(None or what the app does otherwise than the test says, the fields of this test that the app does not show)"""
+    """(None or what the app does otherwise than the test says, the fields of this test that the app does not show).
+    dotnet/Judge.cs says the same in C# and java/spec/Judge.java in Java, and checker/test_dotnet.py and test_java.py hold them to this one: change the three together"""
     given, then = test['given'], test['then']
     if 'crashed' in answer:
         return f'crashed: {answer["crashed"]}', []
@@ -315,6 +361,15 @@ def read_or_make(ours, adapter, command):
     return made + fuller.of(text, made, command)
 
 
+def of_story(ours):
+    """{setting: its number after the story}, for tests that `fll story … -o DIR` wrote: the app is built before the story is in the spec. Else None"""
+    beside = os.path.join(os.path.dirname(os.path.abspath(ours[1])), 'story.json') if len(ours) == 2 else None
+    if not beside or not os.path.exists(beside):
+        return None
+    with open(beside, encoding='utf-8') as f:
+        return json.load(f).get('settings')
+
+
 def told_of_doors(hello, knows):
     """what the app can do next to what the spec speaks of"""
     if 'doors' not in hello:
@@ -339,7 +394,7 @@ def main():
         cannot(os.environ.get('FLL_HELP') or __doc__)
     import places, shown
     from core.whole import page as save
-    shown.fllc.read_spec(ours[0])                              # is it there? Only then the app is started
+    shown.whole(ours[0])                                       # is it there, and right? Only then the app is started
     try:
         adapter = Adapter(command)
         tests = read_or_make(ours, adapter, command)
@@ -359,19 +414,25 @@ def main():
     for t, how, said, *_ in played:
         if how == 'otherwise':
             print(f'  otherwise  {t["id"]} ({t["about"]}): {said}')
+    for x in shown.unheld(ours[0], played):
+        print(f'  {x}')
     for said, n in collections.Counter(said for _, how, said, *_ in played if how == 'cannot').most_common():
         print(f'  cannot     {n} x {said}')
     print(f'\n{len(rules)} rules of commands: ' + ', '.join(f'{n} {s}' for s, n in collections.Counter(r['is'] for r in rules).most_common()))
     for r in rules:
         if r['is'] not in ('tested', 'not built', 'at the door'):
             print(f'  {r["is"]:11} {r["rule"]} of {r["command"]}' + (f': {r["why"]}' if r.get('why') else ''))
-    print('\n' + '\n'.join(told_of_doors(adapter.hello, shown.knows(ours[0]))))
+    numbers, who = of_story(ours), 'story'
+    if numbers is None:
+        numbers, who = shown.numbers(ours[0]), 'spec'
+    odd = other_numbers(numbers, adapter.hello, who)
+    print('\n' + '\n'.join(told_of_numbers(numbers, adapter.hello, who) + [f'  otherwise  {x}' for x in odd] + shown.order(ours[0], played, adapter.hello['reasons'] == 'one') + told_of_doors(adapter.hello, shown.knows(ours[0]))))
     if to:
-        save(to, json.dumps({'counts': count, 'rules': rules, 'tests': [{'id': t['id'], 'about': t['about'], 'is': how, **({'said': said} if said else {}),
+        save(to, json.dumps({'counts': count, 'rules': rules, **({'settings': odd} if odd else {}), 'tests': [{'id': t['id'], 'about': t['about'], 'is': how, **({'said': said} if said else {}),
                       **({'hidden': hidden} if hidden else {})} for t, how, said, hidden, _ in played]}, indent=1, ensure_ascii=False))
     if not count['passed'] and not count['otherwise']:
         print('\n✗ nothing was played, so this says nothing about the app')
-    sys.exit(0 if count['passed'] and not count['otherwise'] else 1)
+    sys.exit(0 if count['passed'] and not count['otherwise'] and not odd else 1)
 
 
 if __name__ == '__main__':

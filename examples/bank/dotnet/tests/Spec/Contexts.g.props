@@ -1,0 +1,7 @@
+<Project>
+  <!-- Made from the specs by `fll dotnet`. Do not change it here: change the spec, and run that again. -->
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/Accounts/Bank.Accounts.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/Payments/Bank.Payments.csproj" />
+  </ItemGroup>
+</Project>

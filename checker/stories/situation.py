@@ -1,6 +1,7 @@
 """One situation with a command in it, as plain data, and what the spec says must come out: a test in the words of README.md."""
 import itertools, re
 import examples, fllc
+from core.order import of_nothing
 from fllc import SpecError, z3
 
 CANNOT = (SpecError, z3.Z3Exception, KeyError, IndexError, StopIteration)      # a spec has no answer in a situation, or none that can be worked out
@@ -66,17 +67,6 @@ def inputs_of(text, cmd):
     return ck.input_types[cmd]
 
 
-def of_nothing(ch, reasons):
-    """the ids of the refusals that need something of an input that points to a thing that is not there: its field, or what a meaning
-    says of it. Such a rule does not apply (loop/CONTRACT.md), also where the rest of the situation leaves it one answer only: nobody
-    owns the space of an unknown address when there are no owners at all"""
-    gone = '|'.join(re.escape(r[len('unknown_'):]) for r in reasons if r.startswith('unknown_'))
-    if not gone:
-        return set()
-    its = re.compile(rf'(?<![\w.])({gone})(\.\w| is (not )?(an? )?(?!(known|none|given|not|an?)\b)\w)|\w\([^()]*(?<![\w.])({gone})\b[^()]*\)')
-    return {r['id'] for r in ch.s.rules if r['kind'] == 'reject' and not r.get('tmpl') and its.search(r['cond'])}
-
-
 def expected(ch, P):
     """the answer and, when accepted, everything the spec fixes about what is there afterwards"""
     got = examples.outcome(ch, P, plain=True, ghosts=False)
@@ -84,14 +74,21 @@ def expected(ch, P):
         return None
     if got['reasons']:                                        # what an unknown Room has room for, nobody can say
         spec = {r['id']: r['reason'] for r in ch.s.rules if r['kind'] == 'reject'}
-        none = of_nothing(ch, got['reasons'])
+        none = of_nothing(ch.s, got['reasons'])
         sure = {spec.get(i, 'forbidden') for i in got['holds'] if i not in none} or set(got['reasons'])
         may = sorted(({spec.get(i, 'forbidden') for i in got['undecided']} | set(got['reasons'])) - sure)
-        return {'rejected': sorted(sure), **({'or_also': may} if may else {})}
+        return refused(ch.s, sure, may)
     if got.get('after') == 'contradiction':
         return None
     fixed, free = got.get('fixed'), got.get('open', [])
     return {'accepted': True, 'after': fixed, 'events': got.get('events'), 'new': got.get('new', []), 'open': free + unset(ch, P, [*(fixed or {}), *free])}
+
+
+def refused(spec, sure, may=()):
+    """what must come out when these reasons hold, and these may. With an order in the spec the app gives the first one; what stands behind it is `behind`"""
+    front, behind = spec.first(sure)
+    also = sorted(r for r in may if r in spec.first({*sure, r})[0])
+    return {'rejected': front, **({'or_also': also} if also else {}), **({'behind': behind} if behind else {})}
 
 
 def field(part):

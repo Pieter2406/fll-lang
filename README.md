@@ -39,13 +39,13 @@ I2 can be broken by move
 
 ## Try it
 
-You need Python 3.12 or newer. This gives you the command `fll` (version 0.12). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
+You need Python 3.12 or newer. This gives you the command `fll` (version 1.0). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
 
 ```sh
 pip install git+https://github.com/Pieter2406/fll-lang
 fll new my-app.fll && fll check my-app.fll                 # a small spec to start from, and what is right or wrong in it
 fll read my-app.fll                                        # in plain English, for who approves it; ONE.fli behind it: only what that story changes; --since v1: what changed since
-fll new ONE.fli my-app.fll && fll page my-app.fll ONE.fli  # a first story on it, and one page for who approves it: what changes, cases, questions
+fll new ONE.fli my-app.fll && fll page my-app.fll ONE.fli  # a first story (--from my-app.next.fll writes it from a copy that you changed), and one page for who approves it
 fll play my-app.fll -- node adapter.mjs                    # does the app keep the rules? (fll adapter my-app.fll -o adapter.mjs starts that one)
 fll setup && fll ci                                        # in your repository: a check for your pipeline, and your AI knows the way; fll merge: two people, one spec
 ```
@@ -69,7 +69,7 @@ python3 checker/unsaid.py examples/docking.fll examples/docking.DOCK-7.fli      
    `story.py` says which commands a story changes: only those are built again. The rest is proved to stay the same.
 4. **Test.** The tests of the story come from the spec, as plain data for any programming language.
    [`apptest/`](apptest/README.md) plays them on a real app and says which rules they show, and stops a release that breaks one.
-   [`fll bug`](apptest/README.md#something-went-wrong) sorts out what is behind a bug: the app, the spec, or a rule that nobody wrote. Try it on [a small app](examples/docking-app/README.md) with mistakes to make in it, or on [one app in Go and in PHP](examples/rooms-app/README.md) with one check for both.
+   [`fll bug`](apptest/README.md#something-went-wrong) sorts out what is behind a bug: the app, the spec, or a rule that nobody wrote. Try it on [a small app](examples/docking-app/README.md) with mistakes to make in it, or on [one app in Go and in PHP](examples/rooms-app/README.md) with one check for both. For .NET and Java, `fll dotnet` and `fll java` make a contract from each spec and put its rules under `dotnet test` or `mvn test`: a bank [in C#](examples/bank/dotnet/README.md) and [in Java](examples/bank/java/README.md).
 5. **Guard.** A rule marked `mandatory` or `integrity`, and every word and setting it leans on, is [changed only by an owner](checker/README.md#owners).
 6. **Look back, at any size.** With [very many specs](checker/scale.md) a script finds the files of a story, `fll history` tells what a rule said on a day, `fll live` which specs were deployed then, and `fll law` how far each article of a law is carried out. When services act on each other's events, `fll flow` looks for an order in which they go wrong together, as in [a small bank](examples/bank/README.md) that loses money.
 
@@ -87,8 +87,7 @@ What cannot be proved, such as "decisions are explained", stays plain text. An A
 These are small measurements, made by the authors of FLL themselves. FLL was also tried on larger, private apps. Those specs are not here, so nobody else can check that.
 [What we learned there](lessons.md): once the spec is right, building goes well; the weak spot is **writing a complete story**, so ask `gaps.py` and `unsaid.py`.
 
-FLL is a **research prototype**: the notation can still change, and the checks cover commands, not screens. What is open is in
-[the language, section 6](language-v0.4.md#6-still-open), and where it goes is in the [vision](VISION.md#next-milestone).
+FLL is **young**. Specs of today [keep working in every version 1.x](promised/README.md), and the checks cover commands, not screens. What is open is in [the language, section 6](language-v0.4.md#6-still-open), and where it goes is in the [vision](VISION.md#next-milestone).
 
 ## Find your way
 
@@ -96,17 +95,17 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 |---|---|
 | [VISION.md](VISION.md) | what FLL is for, for whom, and how a change is judged |
 | [lessons.md](lessons.md), [frameworks.md](frameworks.md), [related.md](related.md) | what we learned; FLL next to Spec Kit, OpenSpec, BMAD and Kiro; and next to provers and research: what it took over |
+| [apptest/new-service.md](apptest/new-service.md), [apptest/existing.md](apptest/existing.md) | how to begin: with a new service, or with one that is there and has no spec |
+| [companies.md](companies.md), [promised/](promised/README.md), [SECURITY.md](SECURITY.md) | for a company: what the tools read and send, what stays the same in every 1.x, how to report a fault |
+| [language-v0.4.md](language-v0.4.md), [increments-v0.2.md](increments-v0.2.md) | the whole language, and what the checker proves; stories as changes to a spec |
 | [CHANGELOG.md](CHANGELOG.md) | what changed, per version |
-| [language-v0.4.md](language-v0.4.md) | the whole language, and what the checker proves |
-| [increments-v0.2.md](increments-v0.2.md) | stories as changes to a spec |
 
 | Folder | What is in it |
 |---|---|
 | [`checker/`](checker/README.md) | the checker and its tools: proofs, stories, gaps and open questions, comparing, rules over many apps |
 | `grammar/` | the whole syntax of FLL in one file, which the checker and the website both follow |
 | `fll/` | the command `fll`: it finds the tool you name |
-| `examples/` | specs to start from: docking desk (with an [app](examples/docking-app/README.md)), room booking (with an [app in two languages](examples/rooms-app/README.md)), leave requests, [two services of a bank](examples/bank/README.md), a pantry, parts of a screen, a story over two spec files |
-| `kernel/` | words and rule templates that every spec may use |
+| `examples/` | specs to start from: docking desk (with an [app](examples/docking-app/README.md)), room booking (with an [app in two languages](examples/rooms-app/README.md)), leave requests, [two services of a bank](examples/bank/README.md) (also [in C#](examples/bank/dotnet/README.md) and [in Java](examples/bank/java/README.md)), a pantry, parts of a screen, a story over two spec files |
 | `loop/` | the story loop from spec to tested code, and its measurements |
 | [`apptest/`](apptest/README.md) | plays the tests of a spec on an app in any language: which rules does the app keep? |
 | [`patterns/`](patterns/README.md) | how each part of a spec is built well in code |
@@ -114,6 +113,7 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 | `self/` | FLL written in FLL, and [the rules of this repository](self/repo.fll) |
 | [`viz/`](viz/README.md) | the visualizer shows one spec with its proofs, the explorer draws any set of specs as one map; both open your `.fll` files in your browser. [`fll board`](viz/README.md#the-board-plan-and-follow-the-stories-of-a-product) makes a story map and a board for a product owner |
 | `site/`, `docs/` | the source of [the website](https://pieter2406.github.io/fll-lang/), and the pages that `site/build.sh` makes from it |
+| `kernel/`, [`promised/`](promised/README.md) | words and rule templates that every spec may use; old specs that must keep working |
 
 ## Change something
 

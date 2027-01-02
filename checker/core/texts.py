@@ -38,7 +38,7 @@ def top_find(text, word, last=True):
     return found
 
 
-SECTIONS = ['context', 'uses', 'publishes', 'glossary', 'settings', 'commands', 'rules', 'invariants', 'promises', 'axioms',
+SECTIONS = ['context', 'uses', 'publishes', 'glossary', 'settings', 'refusals', 'commands', 'rules', 'invariants', 'promises', 'axioms',
             'obligations', 'queries']
 
 

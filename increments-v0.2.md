@@ -37,6 +37,10 @@ Operations:
 | `add use of <Context>: <Word>`, `add use of <Context>` | this spec does not take that word from that context (or does not name the context on its own) | `remove use of …` |
 | `add published <Term>(<field>, …)` | `<Term>` is a term of this glossary with those fields, and not published yet | `remove published <Term>(<field>, …)` |
 | `add published field to <Term>: <field>` | `<Term>` is published, without this field of it | `remove published field from <Term>: <field>` |
+| `set <query>.gives to "…", was "…"`, `set <query>.inputs to "…", was "…"` | the query says that | the same with old and new swapped |
+| `set setting.<name> to <new>, was <old>` | the setting has that value | the same with old and new swapped |
+| `add refusals <reason>, …`; `set refusals.order to "<all reasons>", was "<all reasons>"` | the spec has no order yet; it has that one | `retire refusals`; the same with old and new swapped |
+| `add to refusals: <reason> before <other>`, or `after <other>` | the spec has an order, with the other one in it and not this one | `remove from refusals: <reason> before <other>` |
 | `set <command>.inputs to "<all inputs>", was "<all inputs>"`, `set <command>.by to …, was …` | the line of the command says that (`""`: no inputs, or nobody named after `by`) | the same with old and new swapped |
 
 The four with `field`, `value`, `meaning` and `setting` change a part of a term that is already there: most stories on a real product give an existing thing one
@@ -56,6 +60,18 @@ they are written, over one line or several, as far as the grammar reads them (`g
 fields on one line). A list that it does not read is not changed: `` `publishes` cannot be read: … ``. A `uses` list where the
 words of one context go on in a deeper line is refused when a word of that deeper line must go: write each context that gives
 words on one line, with all its words. A `publishes` that names a word twice is refused too, and so is a field that is given twice.
+
+**You need not type it.** Change a copy of the spec, as if the story was in it already, and let the tool write the story between the two:
+
+```sh
+cp app.fll app.next.fll                                          # and change app.next.fll, with the new lines in its `# Answers`
+fll new ONE.fli app.fll "What somebody can do" --from app.next.fll
+```
+
+It says each change in its smallest form and adds the new answers. Applied on `app.fll` it gives that copy: the tool tries it, and writes nothing when a part cannot be said. A remark (`# …`)
+in the copy is no part of a story, and is named. A story adds answers and takes none away, so an answer of before stays in the copy as it was. Throw the copy away then.
+
+**The answers of a story stay in the story.** `fll increments apply` does not put them in the spec: the `.fli` file is where somebody finds later why. Number on from the last question of the spec.
 
 - An edit changes **one field** of a parsed statement, term or command (`rank`, `reason`, a glossary definition, …).
   The fields of a rule follow its line: `requires` and `if` of a `requires … if … else` rule, `when` of a
@@ -215,7 +231,7 @@ draft ──check──▶ checked ──approve──▶ approved ──apply (
 
 | Command | What it does |
 |---|---|
-| `hash spec.fll` | the spec's hash, for `based on`. `fll new STORY.fli spec.fll "title"` fills it in, in a small story to start from |
+| `hash spec.fll` | the spec's hash, for `based on`. `fll new STORY.fli spec.fll "title"` fills it in, in a small story to start from; with `--from copy.fll` the whole story is written from a changed copy |
 | `apply spec.fll inc.fli [--by NAME --owners NAMES --commit SHA]` | applies it and records it in `<spec>.history.json` (who, which commit, the text of retired statements). Refuses a non-owner when the increment touches a rank invariant or mandatory statement, or a word or setting that one leans on (below). Into the spec itself it puts only a story that fits: written on this version, or independent of each story that came since (by the history), and with no mistake after it that was not there before. With `-o other.fll` the result is a file to look at; `--anyway` leaves those two checks out |
 | `revert spec.fll inc.fli` | applies the inverse (a retired statement comes back from the history) |
 | `commute spec.fll a.fli b.fli` | the text check: clashes (no order works) and needs (one order only) |

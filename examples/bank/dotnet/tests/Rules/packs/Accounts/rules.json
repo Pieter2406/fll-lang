@@ -1,0 +1,98 @@
+{
+ "spec": "726a71ffb843",
+ "stories": [],
+ "rules": {
+  "R4": {
+   "is": "tested",
+   "text": "requires account.status is open else not_open [R4]"
+  },
+  "R5": {
+   "is": "tested",
+   "text": "then account.status becomes blocked; emits account.blocked(account) [R5]"
+  },
+  "by of block": {
+   "is": "tested",
+   "text": ""
+  },
+  "R6": {
+   "is": "tested",
+   "text": "refuses account.status is closed as already_closed [R6]"
+  },
+  "R7": {
+   "is": "tested",
+   "text": "refuses account.balance ≠ 0 as not_empty [R7 integrity]"
+  },
+  "R8": {
+   "is": "tested",
+   "text": "then account.status becomes closed; emits account.closed(account) [R8]"
+  },
+  "by of close": {
+   "is": "tested",
+   "text": ""
+  },
+  "R9": {
+   "is": "tested",
+   "text": "refuses amount ≤ 0 as no_amount [R9 integrity]"
+  },
+  "R10": {
+   "is": "tested",
+   "text": "refuses account.status is closed as is_closed [R10 integrity]"
+  },
+  "R11": {
+   "is": "tested",
+   "text": "then create Entry id with account, amount; account.balance becomes account.balance + amount; emits account.credited(entry = id, account, amount) [R11]"
+  },
+  "R12": {
+   "is": "tested",
+   "text": "requires account.status is open else not_open [R12 integrity]"
+  },
+  "R13": {
+   "is": "tested",
+   "text": "refuses account.balance - amount < 0 - account.overdraft as insufficient_funds [R13 integrity]"
+  },
+  "R14": {
+   "is": "tested",
+   "text": "then create Entry id with account, amount = 0 - amount; account.balance becomes account.balance - amount; emits account.debited(entry = id, account, amount) [R14]"
+  },
+  "R1": {
+   "is": "tested",
+   "text": "refuses overdraft < 0 as negative_overdraft [R1 integrity]"
+  },
+  "R2": {
+   "is": "tested",
+   "text": "refuses overdraft > max_overdraft as overdraft_too_high [R2 business]"
+  },
+  "R3": {
+   "is": "tested",
+   "text": "then create Account id with holder, overdraft, balance = 0, status open; emits account.opened(id, holder) [R3]"
+  },
+  "by of open_account": {
+   "is": "tested",
+   "text": ""
+  },
+  "R18": {
+   "is": "tested",
+   "text": "refuses amount ≤ 0 as no_amount [R18 integrity]"
+  },
+  "R19": {
+   "is": "tested",
+   "text": "refuses source = target as same_account [R19 integrity]"
+  },
+  "R21": {
+   "is": "tested",
+   "text": "requires source.status is open else source_not_open [R21 integrity]"
+  },
+  "R22": {
+   "is": "tested",
+   "text": "refuses target.status is closed as target_closed [R22 integrity]"
+  },
+  "R23": {
+   "is": "tested",
+   "text": "refuses source.balance - amount < 0 - source.overdraft as insufficient_funds [R23 integrity]"
+  },
+  "R24": {
+   "is": "tested",
+   "text": "then create Entry id with account = source, amount = 0 - amount; create Entry new with account = target, amount; source.balance becomes source.balance - amount; target.balance becomes target.balance + amount; emits account.transferred(entry = id, source, target, amount) [R24]"
+  }
+ }
+}

@@ -6,8 +6,8 @@ from .terms import definition_of, term_canonical
 
 
 KINDS = {'rule': 'rules', 'invariant': 'invariants', 'promise': 'promises', 'axiom': 'axioms',
-         'obligation': 'obligations', 'term': 'glossary', 'command': 'commands', 'query': 'queries'}
-SECTION_ORDER = ['context', 'uses', 'publishes', 'glossary', 'settings', 'commands', 'rules', 'invariants', 'promises',
+         'obligation': 'obligations', 'term': 'glossary', 'command': 'commands', 'query': 'queries', 'refusals': 'refusals'}
+SECTION_ORDER = ['context', 'uses', 'publishes', 'glossary', 'settings', 'refusals', 'commands', 'rules', 'invariants', 'promises',
                  'obligations', 'axioms', 'queries']
 ID_SECTIONS = ('rules', 'invariants', 'promises', 'axioms', 'obligations')
 
@@ -49,7 +49,7 @@ class Doc:
             self.sections.remove(s)
         self._blocks()
         for name, _, items in self.sections:
-            if name == 'settings' and len(items) > 1:      # settings over several lines are one list
+            if name in ('settings', 'refusals') and len(items) > 1:      # settings over several lines are one list
                 items[:] = [{'indent': items[0]['indent'], 'lines': [l for it in items for l in it['lines']]}]
             for it in items:
                 it['key'] = item_key(name, it)
@@ -161,17 +161,19 @@ class Doc:
 
     def canonical(self):
         """order-free form: two specs are equal when every section holds the same items"""
-        out = {}
+        out, lists = {}, {}
         for name, rest, items in self.sections:
             if name in ('uses', 'publishes'):             # lists of words: no order, and no layout
                 got, _ = _words(self, [name, rest, items])
+                had = lists.setdefault(name, [])              # the words of all its lines `uses`, when there are more
                 if got is None:                           # a list that cannot be read: as it is written
-                    out[name] = sorted(strip_comment(l).strip() for l in [(rest or '').split('\n')[0]] + [l for it in items for l in it['lines']]
+                    had += (strip_comment(l).strip() for l in [(rest or '').split('\n')[0]] + [l for it in items for l in it['lines']]
                                        if strip_comment(l).strip())
                 elif name == 'uses':
-                    out[name] = sorted({f'{n}: {w}' if w else n for n, ws in got for w in (ws or [''])})
+                    had += {f'{n}: {w}' if w else n for n, ws in got for w in (ws or [''])}
                 else:
-                    out[name] = sorted(_entry(w, sorted(fs)) for w, fs in got.items())
+                    had += (_entry(w, sorted(fs)) for w, fs in got.items())
+                out[name] = sorted(set(had))
                 continue
             d = out.setdefault(name, {'_head': norm(' '.join(strip_comment(l) for l in (rest or '').split('\n')))})
             for i, it in enumerate(items):
@@ -218,9 +220,7 @@ def item_key(section, it):
     if section in ('commands', 'queries'):
         m = re.match(r'(\w+)', first)
         return m.group(1) if m else None
-    if section == 'settings':
-        return 'settings'
-    return None
+    return section if section in ('settings', 'refusals') else None
 
 
 def says_undo(it):
@@ -285,6 +285,11 @@ def fields_of(section, it):
         m = TERM.match(definition_of(it))
     elif section == 'settings':
         return {m.group(1): (m.group(2), m.start(2), m.end(2)) for m in SETTING.finditer(t) if m.group(1) in {p.text.split()[0] for p in setting_parts(it)}}
+    elif section == 'queries':                               # what is asked with it, and what it gives
+        m = QUERY.match(t)
+        return {k: (m.group(k), *m.span(k)) for k in ('inputs', 'gives') if m.group(k) is not None} if m else {}
+    elif section == 'refusals':
+        return {'order': (t, 0, len(t))}
     elif section == 'commands':                              # what goes in, and who may give it
         m = HEAD.match(t)
         return {'inputs': (m.group(1), *m.span(1)), 'by': (m.group(2) or '', *(m.span(2) if m.group(2) else (len(t), len(t))))} if m else {}
@@ -303,9 +308,12 @@ def set_text(it, new_full, old_val, new_val):
         it['lines'][i] = it['lines'][i].replace(old_val, new_val)
         if item_text(it) == norm(new_full):
             return
-    it['lines'] = [' ' * it['indent'] + new_full]
+    last = max(i for i, l in enumerate(it['lines']) if strip_comment(l).strip())
+    notes = [l[len(strip_comment(l)):].strip() for l in it['lines'][:last + 1]]           # the remarks of lines that become one, and what stands below it
+    it['lines'] = [' ' * it['indent'] + new_full] + [' ' * (it['indent'] + 2) + n for n in notes if n] + it['lines'][last + 1:]
 
 
+QUERY = re.compile(r'\w+(?:\((?P<inputs>[^()]*)\))?\s+gives\s+(?P<gives>.*)$')
 HEAD = re.compile(r'\w+\(\s*(.*?)\s*\)(?:\s+by\s+(.+?))?\s*$')      # what goes into a command, and who may give it
 
 

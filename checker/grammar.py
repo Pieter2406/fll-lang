@@ -16,7 +16,7 @@ from core import ends
 
 GRAMMAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'grammar', 'fll.grammar')
 MARKS = {'SECTION': '\n§', 'ITEM': '\n•', 'LINE': '\n›'}
-FLAT = ('context', 'uses', 'publishes', 'settings')       # every line is an ITEM
+FLAT = ('context', 'uses', 'publishes', 'settings', 'refusals')       # every line is an ITEM
 DEEP = ('glossary', 'commands')                           # the lines under an ITEM are LINEs
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
 
@@ -147,6 +147,11 @@ def several(text):
     return out
 
 
+def joined(said, word):
+    """`Open item` as one word, but for what stands between quotes: that is text. In `set R1.then to "create Open item …"` it is a piece of the spec"""
+    return re.sub(word, lambda m: m.group().replace(' ', '·'), said) if said[:1] != '"' else said
+
+
 def layout(text, names=()):
     """the file as the grammar sees it: (text, [(line, column) of every character], [(line, column, message)])"""
     out, at, bad = [], [], []
@@ -198,8 +203,8 @@ def layout(text, names=()):
     at.append(at[-1] if at else (0, 0))
     flat = ''.join(out)
     for name in sorted(set(names) | set(several(text)), key=len, reverse=True):          # `Open item` is one word: Open·item
-        flat = re.sub(r'"[^"\n]*"|\b' + name.replace(' ', '[ ]') + r'\b',
-                      lambda m: m.group() if m.group()[0] == '"' else m.group().replace(' ', '·'), flat)
+        word = r'\b' + name.replace(' ', '[ ]') + r'\b'
+        flat = re.sub(r'(?<=\n•)set [^\n]*|"[^"\n]*"|' + word, lambda m: joined(m.group(), word), flat)
     return flat, at, bad
 
 

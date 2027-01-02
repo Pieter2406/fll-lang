@@ -156,6 +156,16 @@ commands
         self.assertIn('refuses list is worn as worn', gone)
         self.assertIn('refuses outing.end = 7 unless T30 as seven', gone)
 
+    def test_one_side_of_a_number(self):
+        """`balance ≠ 0` read as `balance < 0`: a mistake of numbers, and none of people"""
+        self.assertEqual(mistakes.other_side('refuses a.n ≠ 0 as bad [R1]', (), 'Rule'), [('with < for ≠', 'refuses a.n < 0 as bad [R1]'), ('with > for ≠', 'refuses a.n > 0 as bad [R1]')])
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'examples', 'bank', 'accounts.fll')
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        one_sided = lambda cmd: [what for its in mistakes.of(text, cmd).values() for what, _ in its if re.search('for [≠=]', what)]
+        self.assertEqual(one_sided('close'), ['R7 with < for ≠', 'R7 with > for ≠'])
+        self.assertEqual(one_sided('transfer'), [], 'source = target: of two accounts none is less')
+
     def test_what_is_forgotten_as_a_whole(self):
         """`if …`, `when …,`, `with …` and the word before a kind: they stand next to no `and` or `or`"""
         said = lambda text, rule='Rule': [wrong for _, wrong in mistakes.misread(text, (), {}, rule)]

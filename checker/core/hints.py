@@ -38,7 +38,7 @@ COMPARED = (('less than or equal to', '≤'), ('greater than or equal to', '≥'
 OTHER_NAMES = {**dict.fromkeys(('terms', 'words', 'entities', 'types', 'model', 'models', 'things', 'data'), 'glossary'),
                **dict.fromkeys(('actions', 'operations', 'functions', 'methods', 'events'), 'commands'),
                **dict.fromkeys(('constants', 'config', 'configuration', 'parameters', 'variables'), 'settings'), **dict.fromkeys(('imports', 'import'), 'uses')}
-SECTIONS = ('uses', 'publishes', 'glossary', 'settings', 'commands', 'invariants', 'promises', 'axioms', 'obligations', 'queries', 'templates')
+SECTIONS = ('uses', 'publishes', 'glossary', 'settings', 'refusals', 'commands', 'invariants', 'promises', 'axioms', 'obligations', 'queries', 'templates')
 
 
 def advice(line, column, message):
@@ -54,6 +54,8 @@ def advice(line, column, message):
         return 'an invisible mark (a BOM) stands before the first word. `fll tidy` takes it away from a spec; save a story as UTF-8 without BOM'
     if (strange := elsewhere(line, at, before, expected)):
         return strange
+    if '"|"' in expected and re.match(r'means\b', at):
+        return f'what a word means is written as `{before.split()[0]} is {last} means …`'
     if last.lower() in TYPES and '"|"' in expected:
         return f'"{last}" is no type of FLL: write `{TYPES[last.lower()]}`'
     if at[:1] == '=' and before.rstrip()[-1:] == '=':
@@ -198,6 +200,8 @@ def asked(at, here, before, last, expected):
     if expected.startswith('a type') and at[:1] == ':':
         kind = re.match(r':\s*([\w/]+)', at)
         return f'a field and its type stand behind each other without a colon: write `{last} {TYPES.get(kind.group(1).lower(), kind.group(1))}`' if kind else ''
+    if expected.startswith('"|"') and '(' in before and re.search(r'\)\s+gives\b', at):
+        return 'a query has only names and types between its brackets, such as `id`, `day date` or `box Box`: `known` and `new` are for commands'
     if expected.startswith('"|"') and '(' in before:                         # an input
         two = re.search(r'(\w+) +(\w+)\s*$', before)
         if two and two.group(1) == 'new':

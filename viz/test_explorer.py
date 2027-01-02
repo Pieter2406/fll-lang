@@ -108,7 +108,7 @@ const [page, a, b, zip] = process.argv.slice(1), bad = [], say = (ok, t) => ok |
   say(await E(() => JSON.parse(localStorage.getItem('fllviz-opened')).length) === 5, 'kept where the visualizer finds them');
   await p.setInputFiles('#pick', page); await p.waitForSelector('#dlg[open]'); say((await p.textContent('#dlg')).includes('no .fll file'), 'another kind of file is refused in words');
   await p.click('[data-do=clear]'); say(await E(() => !!FLLExplorer.G.index.Docking && !localStorage.getItem('fllviz-opened').includes('Mine')), 'removed, and the examples are back');
-  say(out.every(u => /^https:\/\/fonts\.g(oogleapis|static)\.com\//.test(u)), 'it sends something out: ' + out);
+  say(out.length === 0, 'it sends something out: ' + out);
   bad.forEach(x => console.log('FAILED ', x)); console.log(`in the browser: ${bad.length} faults`); await br.close(); process.exit(bad.length ? 1 : 0);
 })().catch(e => { console.log('FAILED ', e.message); process.exit(1); });
 """

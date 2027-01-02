@@ -108,6 +108,9 @@ class Apps(unittest.TestCase):
     def test_an_adapter_that_breaks_off(self):
         with self.assertRaisesRegex(play.Broken, 'stopped'):
             run(self.tests, self.python(APP.replace('no = play(t)', 'raise SystemExit("bye")')))
+        long = 'import sys; sys.stderr.write("No such folder: /spec\\n" + "   at Some.Library.Call()\\n" * 400 + "the end"); raise SystemExit(1)'
+        with self.assertRaisesRegex(play.Broken, r'(?s)stopped: No such folder: /spec.*characters more.*the end$'):      # .NET says it first, Python last
+            run(self.tests, self.python(APP.replace('no = play(t)', long)))
         with self.assertRaisesRegex(play.Broken, 'no JSON'):
             run(self.tests, self.python('print("hi", flush=True)'))
         with self.assertRaisesRegex(play.Broken, 'no answer'):

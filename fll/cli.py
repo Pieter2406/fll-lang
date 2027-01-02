@@ -40,6 +40,8 @@ TOOLS = {
     },
     'An app': {
         'adapter': ('apptest/starter.py', 'the start of the program that connects your app to the tests of its spec'),
+        'dotnet': ('apptest/dotnet.py', 'specs as a .NET solution: a contract in C# for each, and its rules under `dotnet test`'),
+        'java': ('apptest/java.py', 'specs as a Java project: a contract in Java for each, and its rules under `mvn test`'),
         'play': ('apptest/play.py', 'play the tests of a spec on a real app: which rules does it keep?'),
         'pack': ('apptest/pack.py', 'put those tests in the app, as a check that stops a release'),
         'bug': ('apptest/bug.py', 'something went wrong: is the app wrong, is the spec wrong, or did nobody ever say it?'),
@@ -115,8 +117,9 @@ OWN = '''  add field to {T}: checked yes/no
 '''
 
 
-def new_story(args):
-    """a story to start from, on a spec that is there: `based on` is filled in, and the change in it is about a thing of that spec"""
+def new_story(args, changed=None):
+    """a story to start from, on a spec that is there: `based on` is filled in, and the change in it is about a thing of that spec.
+    changed: a copy of the spec in which somebody made the change; then the story says that change"""
     path, spec, *title = args
     sys.path.insert(0, os.path.join(home(), 'checker'))
     import fllc, increments
@@ -136,21 +139,42 @@ def new_story(args):
     T = next((T for T, d in read.records.items() if not d['person'] and not read.terms[T].get('from') and T.isalnum()
               and 'checked' not in d['fields'] and f'check_{T.lower()}' not in read.commands), None)
     own = OWN.format(T=T, t=T.lower(), rule=rule) if T else ''
-    said = STORY.format(id=id, title=' '.join(' '.join(title).split()).replace('"', "'") or 'What somebody can do after this story', base=base, file=os.path.basename(spec),
+    title = ' '.join(' '.join(title).split()).replace('"', "'") or 'What somebody can do after this story'
+    if changed:
+        import grammar, telling
+        try:
+            with open(changed, encoding='utf-8') as f:
+                after = f.read()
+            if odd := grammar.check(after):
+                return f'✗ {changed} is not well-formed FLL, at line {odd[0][0]}. What to do about it: fll check {changed}'
+            fllc.Spec(after, changed)
+            said = telling.story(id, title, text, after, base, spec)
+        except (OSError, UnicodeDecodeError, fllc.SpecError, increments.IncError) as e:
+            return f'✗ {ends.said(e)}' if isinstance(e, OSError) else f'✗ {changed}: {"it is no text (or not saved as UTF-8)" if isinstance(e, UnicodeDecodeError) else e}'
+    else:
+        said = STORY.format(id=id, title=title, base=base, file=os.path.basename(spec),
                         own=own, command=next(iter(read.commands), 'a_command')).replace(f'[{id}3]', f'[{rule}3]')
     try:
         with open(path, 'x', encoding='utf-8') as f:
             f.write(said)
     except OSError as e:
         return f'✗ {path}: {e.strerror}'
+    if changed and (stay := telling.remarks(text, after, said)):
+        print(f'A remark is no part of a story, so {"this one stays" if len(stay) == 1 else f"these {len(stay)} stay"} in {changed}:\n' + '\n'.join(f'  {x}' for x in stay[:5]))
     print(f'{path} is there. Now: fll gaps {spec} {path}     what does it do in the cases that are easily forgotten?\n'
           f'          then fll unsaid {spec} {path}   what does it not speak of?\n'
           f'          or both on one page, for who approves it: fll page {spec} {path}')
 
 
 def new(args):
+    changed = None
+    if '--from' in args:
+        i = args.index('--from')
+        changed, args = (args[i + 1:] or [''])[0], args[:i] + args[i + 2:]
+        if not changed.endswith('.fll') or len(args) < 2 or not args[1].endswith('.fll'):
+            return '--from names a copy of the spec in which you made the change: fll new ONE.fli app.fll "What somebody can do after this story" --from app.next.fll'
     if len(args) >= 2 and args[0].endswith('.fli') and args[1].endswith('.fll'):
-        return new_story(args)
+        return new_story(args, changed)
     if args and args[0].endswith('.fli'):
         return 'a story changes a spec, so name that too: fll new ONE.fli app.fll "What somebody can do after this story"'
     if len(args) != 1 or not args[0].endswith('.fll'):

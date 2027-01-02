@@ -21,10 +21,18 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | the order of the questions to the solver, how long it may work on one | `core/expr.py`, `core/world.py`, `core/effort.py`; side by side from 40 actions on: `core/proofs.py` | `test_steady.py`, `test_apart.py` |
 | what an undo puts back (`undone by …`) | `core/undone.py` | `test_undone.py` (with a second reading of its own) |
 | what can never happen, starting from nothing | `core/reached.py` | `test_reached.py` (with a second reading of its own) |
+| which refusal comes first (`refusals`) | `_order` and `first` in `core/spec.py`, `refused` in `stories/situation.py`, `order` in `../apptest/shown.py` | `test_order.py` |
+| which rules the tests show of an app, and a rule that is called untested although it is not | `../apptest/shown.py`, `worked_out` in `reference.py` | `test_proof.py`, `test_apptest.py` |
+| what a new team ran into | the kits, `core/hints.py`, `answers.py` | `test_kit.py` |
+| old specs keep working | `../promised/` | `test_promise.py` |
+| nothing is sent, a page loads nothing | `../companies.md` | `test_companies.py` |
+| does the app run with the numbers of the spec | `other_numbers` in `../apptest/play.py` | `test_numbers.py` |
+| what is said when an app cannot hold what a test puts there | `unheld` in `../apptest/shown.py` | `test_unheld.py` |
 | what a spec says outright: who is a person, how settings relate, what may be left out | `core/spec.py`, `check_relations` and `may_be_left_out` in `core/checker.py` | `test_outright.py` |
 | words from another spec file, rule templates | `core/contexts.py`, `core/spec.py` | `test_words.py`, `test_templates.py` |
 | how a story changes a spec: applying, undoing, independence | `diffs/`, `increments.py` (the command) | `test_increments.py`, `test_standing.py` (in the spec already?) |
 | two branches put together (`fll merge`) | `merging.py`, `voices.py` (what people said of the examples), `core/repo.py` (git) | `test_merging.py`, `test_voices.py` |
+| a story written from a changed copy of the spec (`fll new … --from`) | `telling.py` | `test_telling.py` |
 | toggles: every mix of stories that are on or off (`fll toggles`) | `toggles.py`, `diffs/toggles.py`, `diffs/guarding.py`, `diffs/mixes.py`, `diffs/switching.py` | `test_toggles.py`, `test_toggle_life.py` (lives of an app at random) |
 | whether two versions behave the same | `same.py` | `test_same.py` |
 | what a story rebuilds | `stories/compare.py`, `story.py` | `test_story.py` |
@@ -51,6 +59,8 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | playing tests on built code, planted code mistakes (`../loop/`) | `../loop/loop.py`, `../loop/cases.py`, `../loop/breaks.py` | `test_loop.py`, `test_loop_cases.py`, `test_breaks.py` |
 | playing tests on an app in any language, which rules that shows (`../apptest/`) | `../apptest/play.py`, `../apptest/shown.py`, `../apptest/fuller.py`, `../apptest/places.py`, `../apptest/pack.py`, `../apptest/gate.py` | `test_apptest.py`, `test_doors.py` (what an app can do and no spec speaks of), `test_switches.py` (an app with toggles) |
 | the start of an adapter, made from a spec (`fll adapter`) | `../apptest/starter.py` | `test_starter.py` |
+| specs as a .NET solution (`fll dotnet`) | `../apptest/contract.py` (the names and types that a spec gives to other programs), `../apptest/dotnet.py` (them in C#), `../apptest/dotnet/` (the C# that is the same for every app; `Judge.cs` and `Pack.cs` say in C# what `../apptest/play.py` and `../apptest/gate.py` say) | `test_dotnet.py`, `judged.py` (answers to hold a judge in another language to ours) |
+| specs as a Java project (`fll java`) | `../apptest/contract.py`, `../apptest/java.py` (the names and types in Java), `../apptest/java/` (the Java that is the same for every app; `Judge.java` and `Pack.java` there judge the kept tests, as in C#); `../apptest/kit.py` is what both languages share | `test_java.py`, `judged.py` |
 | what is behind a bug: the app, the spec, or nobody ever said it (`fll bug`) | `../apptest/cause.py` (what comes out, which rules decide it), `../apptest/bug.py` (how it is told) | `test_bug.py` |
 | several specs that act on what the others send, played together (`fll flow`) | `../apptest/joined.py` (reads a flow, tries every order), `../apptest/flow.py` (how it is told, the start of a file) | `test_flow.py` |
 | what a tool says when it cannot go on, and the number it ends with (0, 1 or 2) | `core/ends.py` | `test_ends.py` |

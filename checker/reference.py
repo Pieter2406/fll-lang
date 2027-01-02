@@ -467,17 +467,23 @@ def reasons(spec, input_types, P):
 def after(spec, input_types, P):
     """the state after the accepted command of situation P, by plain calculation: {kind: [things]} like P['state'].
     Every value is read in the state before; what no rule sets stays as it was."""
+    return worked_out(spec, input_types, P).post
+
+
+def worked_out(spec, input_types, P):
+    """the same, with what it does not tell: `post` and `unset`"""
     a = After(spec, input_types, P)
     for x in spec.rules:
         if x['cmd'] == P['cmd'] and x['kind'] == 'does':
             a.rule(x['body'])
-    return a.post
+    return a
 
 
 class After:
     """the state after a command, while its rules are read one by one"""
     def __init__(self, spec, input_types, P):
         self.spec, self.P, self.r, self.post = spec, P, Reading(spec, P, input_types), copy.deepcopy(P['state'])
+        self.unset = {}                                        # {(kind, place): the fields of a new thing that no rule has given a value}
 
     def rule(self, body):
         when = split_when(body)
@@ -538,6 +544,8 @@ class After:
 
     def fill(self, T, i, items, env):
         """this place gets a new thing with these fields: `size = 3, shelf, status open`"""
+        if not self.P['state'][T][i]['exists']:
+            self.unset.setdefault((T, i), set(self.spec.records[T]['fields']))
         self.post[T][i]['exists'] = True
         for item in split_top(items):
             im = re.match(r'(\w+)\s*=\s*(.*)$', item) or re.match(r'(\w+)\s+(\w+)$', item) or re.match(r'(\w+)$', item)
@@ -560,6 +568,7 @@ class After:
         """field f of this thing becomes what the text says"""
         ft, rec = self.spec.records[T]['fields'][f], self.post[T][i]
         a = self.value(ft, text, env)
+        self.unset.get((T, i), set()).discard(f)
         if ft.get('opt'):
             rec[f + '?'] = a is not None
         if a is None:

@@ -431,7 +431,7 @@ commands
         self.assertEqual({w.split()[0] for w in story.tests_of((shop, None, 'set_price'))[2]}, {'R5'})
 
     def test_real_specs(self):
-        """of the commands that make, change and send, every mistake is shown, but one that changes nothing: everybody is an Admin or a Member"""
+        """of the commands that make, change and send, every mistake is shown, but two that change nothing: everybody is an Admin or a Member, and a count is never below 0"""
         files = {'examples/docking.fll': None, 'examples/pantry.fll': ('receipt_price', 'untick_product', 'add_dish', 'put_away'), 'loop/rooms/specs/5.fll': ('close_room', 'cancel')}
         jobs = []
         for f, cmds in files.items():
@@ -439,7 +439,7 @@ commands
                 jobs += [(f'{ROOT}/{f}', c) for c in cmds or fllc.Spec(g.read()).commands]
         with multiprocessing.Pool(4) as pool:
             got = pool.map(slips, jobs, chunksize=1)
-        self.assertEqual({c: s for c, _, s, _ in got if s}, {'cancel': ['by forgotten']})
+        self.assertEqual({c: s for c, _, s, _ in got if s}, {'cancel': ['by forgotten'], 'untick_product': ['P2 with ≤ for =']})
         self.assertGreater(sum(n for _, n, _, _ in got), 60)
 
 

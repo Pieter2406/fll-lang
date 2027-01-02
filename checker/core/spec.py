@@ -51,10 +51,12 @@ class Spec:
         self.commands, self.rules, self.queries = {}, [], f.queries
         self.undone = []                       # the lines `undone by …` of the commands: they change nothing, they are proved (core/undone.py)
         self._glossary(f.entries)
+        self.refusals = f.refusals             # which reason comes first when several hold; empty: the spec does not say
         self._settings(f.settings)
         self._commands(f.commands)
         self.invariants, self.promises, self.axioms, self.obligations = [self._statements(sec, f.statements[sec])
                                                                          for sec in ('invariants', 'promises', 'axioms', 'obligations')]
+        self._order()
         self._publishes()                      # (obligations: what this context hands down to every context that uses it)
         self.uses = list(dict.fromkeys(u for u, _ in f.uses))
         self.inherited = []
@@ -174,6 +176,35 @@ class Spec:
             else:                              # 30, 09:00 or 03-31
                 self.settings[n] = {'default': int(a) * (60 if ':' in v else 100) + int(b) if b else int(a), 'clock': ':' in v}
 
+    def reasons(self):
+        """every reason that some command may give"""
+        return {r['reason'] for r in self.rules if r['kind'] == 'reject'} | {'forbidden' for c in self.commands.values() if c['roles']}
+
+    def _order(self):
+        """`refusals`: each is a reason that some command gives, once; and every reason has its place"""
+        if not self.refusals:
+            return
+        given = self.reasons()
+        for r in dict.fromkeys(self.refusals):
+            if r not in given:
+                self.f('error', 'S10', f'refusals: no command is refused with {r}' + (like(r, given) or self._out(r)))
+            elif self.refusals.count(r) > 1:
+                self.f('error', 'S10', f'refusals: {r} stands twice')
+        if left := sorted(given - set(self.refusals)):
+            self.f('warn', 'S10', f'refusals: {", ".join(left)} {"has" if len(left) == 1 else "have"} no place in the order, so any reason may be given with {"it" if len(left) == 1 else "them"}')
+
+    def _out(self, r):
+        """how a story takes a reason out of the order when the last rule that gave it goes"""
+        k = self.refusals.index(r)
+        side, by = ('before', self.refusals[k + 1]) if k + 1 < len(self.refusals) else ('after', self.refusals[k - 1])
+        return f'. A story that takes the last such rule away also says: remove from refusals: {r} {side} {by}' if by != r else ''
+
+    def first(self, reasons):
+        """(the reasons that may be given when all of these hold, those that stand behind them). Without an order every one may be given"""
+        placed = [r for r in self.refusals if r in reasons]
+        front = {r for r in reasons if r not in self.refusals} | set(placed[:1])
+        return sorted(front), sorted(set(reasons) - front)
+
     def rank_word(self, rank):
         """a rank as a spec writes it"""
         return {v: k for k, v in NEW_RANK.items()}.get(rank, rank)
@@ -256,3 +287,14 @@ def whole(text, path=None):
     if wrong:
         raise SpecError(wrong[0])
     return s
+
+
+def keep_order(doc):
+    """`refusals` of a spec that commands were taken out of: only the reasons that are left"""
+    if (sec := doc.section('refusals')) and sec[2]:
+        given = Spec(doc.text()).reasons()
+        left = [r for r in reader.file(doc.text()).refusals if r in given]
+        sec[1] = ''
+        sec[2][:] = [{**sec[2][0], 'lines': ['  ' + ', '.join(left), '']}] if left else []
+        if not left:
+            doc.sections.remove(sec)

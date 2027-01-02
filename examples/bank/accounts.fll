@@ -14,6 +14,11 @@ glossary
 settings
   clerks [clerk], max_overdraft 500000
 
+refusals
+  forbidden, duplicate_account, duplicate_entry, unknown_account, unknown_source, unknown_target,
+  negative_overdraft, overdraft_too_high, already_closed, not_empty, no_amount, same_account,
+  not_open, is_closed, source_not_open, target_closed, insufficient_funds
+
 commands
   open_account(new Account id, holder Person, overdraft) by Clerk
     refuses overdraft < 0 as negative_overdraft                            [R1 integrity]

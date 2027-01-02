@@ -39,6 +39,59 @@ def _apply_op(doc, op):
     raise IncError(f'unknown operation {op.kind}')
 
 
+class _Above:
+    """the lines just above the place `pos` of a section: of the item before it (of a command: its last rule), or of the line of the section"""
+    def __init__(self, doc, sec, items, pos, block=None):
+        before = items[pos - 1] if pos and sec != 'rules' else None
+        if sec == 'rules':
+            before = ([r for r in items[:pos] if r['block'] == block] or [doc.block(block)])[-1]
+        elif sec == 'commands' and before:
+            before = _last(doc, before)
+        self.item, self.section = before, doc.section(sec)
+
+    @property
+    def lines(self):
+        return self.item['lines'] if self.item else self.section[1].split('\n')
+
+    @lines.setter
+    def lines(self, lines):
+        if self.item:
+            self.item['lines'] = lines
+        else:
+            self.section[1] = '\n'.join(lines)
+
+
+def _last(doc, command):
+    """the item that closes a command: its last rule, or the command line"""
+    return ([r for r in doc.section('rules')[2] if r['block'] == command['block']] or [command])[-1]
+
+
+def _below(at, indent):
+    """takes the comment below an item off its lines, with the blank lines above it: not further in than the item, it is about what
+    follows, or about the whole file (`# Answers`)"""
+    lines = at['lines'] if isinstance(at, dict) else at.lines
+    last = max([i for i, l in enumerate(lines) if strip_comment(l).strip()], default=0)
+    first = next((i for i in range(last + 1, len(lines)) if lines[i].strip() and len(lines[i]) - len(lines[i].lstrip()) <= indent), None)
+    if first is None:
+        return []
+    while first > last + 1 and not lines[first - 1].strip():
+        first -= 1
+    got = lines[first:]
+    if isinstance(at, dict):
+        at['lines'] = lines[:first]
+    else:
+        at.lines = lines[:first]
+    return got
+
+
+def _leave(above, tail):
+    """the comment that stood below an item that goes, now below what stood above that. Gives what came there"""
+    while tail and not tail[0].strip() and not above.lines[-1].strip():
+        tail = tail[1:]
+    above.lines = above.lines + tail
+    return tail
+
+
 def _add(doc, op):
     if doc.find(op.target):
         raise IncError(f'add {op.target}: it already exists')
@@ -49,15 +102,26 @@ def _add(doc, op):
     ind = items[0]['indent'] if items else 2
     it = {'indent': ind, 'key': op.target,
           'lines': [' ' * ind + l[2:] if l.startswith('  ') else l for l in op.item['lines']]}
+    tail = _below(_Above(doc, op.section, items, len(items)), 0)       # what is about the whole file stays at its end
     if op.section == 'commands':
         _add_command(doc, it, len(items))
+        _last(doc, items[-1])['lines'] += tail
     else:
+        it['lines'] += tail
         items.append(it)
 
 
 def _unretire(doc, op):
     if doc.find(op.target):
         raise IncError(f'bring back {op.target}: it already exists')
+    item, (tail, left) = dict(op.item, lines=list(op.item['lines'])), getattr(op, 'below', None) or ([], [])
+    if left:
+        items = doc.section(op.section, create=True)[2]
+        above = _Above(doc, op.section, items, min(op.pos, len(items)), item.get('block'))
+        if above.lines[-len(left):] == left:               # nobody changed it since: it goes back where it stood
+            above.lines = above.lines[:-len(left)]
+            item['lines'] += tail
+    op = Op('unretire', target=op.target, section=op.section, item=item, pos=op.pos)
     items = doc.section(op.section, create=True)[2]
     if op.section == 'rules':
         _add_under(doc, dict(op.item), op.pos)
@@ -69,6 +133,16 @@ def _unretire(doc, op):
 
 def _retire(doc, op, sec, items, it):
     pos = items.index(it)
+    tail = _below(_last(doc, it) if sec == 'commands' else it, it['indent'])
+    above = _Above(doc, sec, items, pos, it.get('block'))
+    undo = _take(doc, op, sec, items, it, pos)
+    if tail and sec == 'rules' and not doc.block(it['block']):
+        doc.section('commands')[2].append(above.item)       # an empty block of shared rules, kept for the comment in it
+    undo.below = (tail, _leave(above, tail)) if tail else None
+    return undo
+
+
+def _take(doc, op, sec, items, it, pos):
     if sec == 'rules':
         doc.unsettle(it['block'], it)
     if sec == 'commands':                   # a command leaves with the rules that stand under it
@@ -91,6 +165,8 @@ def _place(op, sec, it):
     fields = fields_of(sec, it)
     if op.field not in fields:
         hint = ''
+        if sec == 'queries' and 'gives' in fields:
+            hint = f': {op.target} is a query. Change it with `set {op.target}.gives to "…", was "{fields["gives"][0]}"`'
         if op.field == 'when' and 'requires' in fields:
             hint = (f': {op.target} says what must hold (`requires …`), not what is refused. Change it with '
                     f'`set {op.target}.requires to "…", was "{fields["requires"][0]}"`')
@@ -202,7 +278,7 @@ def revert(text, inc, history=None):
             undo.append(_apply_op(doc, Op('set', target=op.target, field=op.field, new=op.old, old=op.new)))
         elif op.kind in ('add_in', 'remove_in'):
             undo.append(_apply_op(doc, Op('remove_in' if op.kind == 'add_in' else 'add_in', target=op.target, field=op.field,
-                                          value=op.value, what=op.what)))
+                                          value=op.value, what=op.what, loose=True)))
         elif op.kind == 'add_part':
             undo.append(_apply_op(doc, Op('remove_part', target=op.target, field='when', value=op.value)))
         elif op.kind == 'remove_part':
@@ -214,7 +290,7 @@ def revert(text, inc, history=None):
             undo.append(_apply_op(doc, Op('unretire', target=op.target, section=k['section'],
                                           item=dict({'indent': k['indent'], 'lines': k['lines'], 'key': op.target},
                                                     **({'block': k['block']} if 'block' in k else {})),
-                                          pos=k['pos'])))
+                                          pos=k['pos'], below=k.get('below'))))
     return doc.text(), undo
 
 

@@ -14,18 +14,18 @@ The block is a comment, so the checker and every other tool read past it:
   #   Q4 How long is a title?               | assumed: 80 characters   | longest
 
 One line per question (it may wrap onto deeper lines): the question | the answer | the names of what says it: ids, settings, terms,
-Term.field, commands, queries. `open`: nobody answered yet. `assumed: …`: the one who writes chose it, a person may still change it.
+Term.field, commands, queries, and what the glossary works out: a function by its name, a word by `its_words`. `open`: nobody answered yet. `assumed: …`: the one who writes chose it, a person may still change it.
 
 Ends with 1 when a question has no answer or no place in the spec, or names something that is not there. It also names what the spec
 says while no question led to it: that was the writer's own idea, so a person must hear of it. That is no error.
 Not seen: whether a statement says what the answer meant (gaps.py shows that in cases), and questions that were never written down."""
-import json, os, re, sys
+import difflib, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fllc, increments, story as st
 from core import ends
 from fllc import SpecError
 
-HEAD = re.compile(r'\s*#\s*Answers\s*$')
+HEAD = re.compile(r'\s*#\s*Answers\s*(?:[:(].*)?$')
 LINE = re.compile(r'(\s*)Q(\d+)\s+(.*)$')
 
 
@@ -166,6 +166,8 @@ def statements(spec):
     for t, d in spec.terms.items():
         names[t] = d['def']
         names.update({f'{t}.{f}': str(v) for f, v in d['fields'].items()})
+    names.update({n: str(f) for n, f in spec.funcs.items()})
+    names.update({re.sub(r'^(an?|the) ', '', x['word']).replace(' ', '_'): x['body'] for x in spec.says if 'word' in x})
     return names, asks
 
 
@@ -195,18 +197,30 @@ def answers(old, new, text, path=None):
             if w in away:
                 left.append({'q': n, 'name': w, 'why': away[w]})
             else:
-                wrong.append(f'Q{n} points to {w}, and the spec has no such thing')
+                wrong.append(f'Q{n} points to {w}, and the spec has no such thing' + meant(w, names, fllc.Spec(new)))
         if how != 'open':
             used.update(places)
             if not places:
                 wrong.append(f'Q{n} has an answer that no statement says: give it one (a rule, a setting, a word, or else an axiom)')
         out.append({'q': n, 'question': ask, 'answer': answer, 'state': how, 'where': places})
     if not out:
-        wrong.append('there is no Answers block with a question in it')
+        wrong.append('there is no Answers block with a question in it: a line `# Answers`, and below it `#   Q1 the question | the answer | where`')
     if nowhere := missing(text, path):
         wrong.append(f'missing: {in_short(nowhere)} (a question that was asked stays, also when it no longer matters)')
     unasked = [{'name': n, 'says': says} for n, says in asks.items() if n not in used and before.get(n) != names[n]]
     return {'questions': out, 'wrong': wrong, 'left': left, 'unasked': unasked}
+
+
+def meant(w, names, spec):
+    """what somebody means with a word that is no name, when that can be seen"""
+    rules = [r['id'] for r in spec.rules if r.get('reason') == w and r.get('id') in names]
+    if rules:
+        return f': it is a reason to refuse. Name the rule that gives it, {" or ".join(dict.fromkeys(rules))}'
+    if at := [c for c, d in spec.commands.items() if w in [a for a, _ in d['args']]]:
+        return f': it is what is sent with {at[0]}. Name that command, or a rule of it'
+    bare = re.sub(r'^(its?|is|an?|the)_', '', w.rsplit('.', 1)[-1])
+    near = bare if bare in names else next(iter(difflib.get_close_matches(w, names, 1, .75)), None)
+    return f'. Do you mean {near}?' if near else '. What can stand there: an id, a setting, a command, a query, a term, `Term.field`, or a word or function of the glossary by its name alone'
 
 
 def main():

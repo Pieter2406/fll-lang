@@ -57,6 +57,30 @@ class Plainly(unittest.TestCase):
         self.assertNotIn('I2 always', out)                          # what is broken is not among what always holds
         self.assertIn('I1 always holds', out)
 
+    def test_a_field_that_a_new_thing_does_not_get(self):
+        """then nothing has to be refused: the field has to be filled in"""
+        text = GOOD.replace('people count fixed\n', 'people count fixed, guest optional Person\n').replace('I1 ', 'I9 functional every Booking b: b.guest is none\n  I1 ')
+        code, out = self.check(text)
+        self.assertEqual(code, 1)
+        said = ' '.join(out.split())
+        self.assertIn('What to do: say what “guest” of the new Booking is, where book makes it: `create Booking … with …, guest = none`.', said)
+        self.assertNotIn('let book refuse this case', said)
+
+    def test_a_field_of_that_name_of_something_else(self):
+        """the guarantee speaks of the total of the order, not of that of its line"""
+        code, out = self.check('context Shop\nglossary\n  Order: what somebody buys.\n    total money\n  Line: one thing of an Order.\n    order Order fixed, total money\ncommands\n'
+                               '  order_it(new Order id)\n    then create Order id with total = 0  [O1]\n  add_line(new Line id, known order, price money)\n    requires price > 0 else no_price  [L0]\n'
+                               '    then create Line id with order  [L1]\n    then order.total becomes order.total + price  [L2]\ninvariants\n  I1 functional every Order o: o.total ≤ 1000\n')
+        said = ' '.join(out.split())
+        self.assertEqual(code, 1)
+        self.assertNotIn('of the new Line', said)
+        self.assertIn('let add_line refuse this case', said)
+
+    def test_a_kind_of_person_behind_is(self):
+        text = 'context Pay\nuses Kernel.Person\nglossary\n  Finance is a Person: who pays.\n    since date\n  Bill: a bill.\n    paid yes/no\ncommands\n  pay(known bill)\n    requires actor is %s else not_allowed  [P1]\n    then bill.paid becomes yes  [P2]\n'
+        self.assertIn('Write `is a Finance`', ' '.join(self.check(text % 'Finance')[1].split()))
+        self.assertEqual(self.check(text % 'a Finance')[0], 0, self.check(text % 'a Finance')[1])
+
     def test_what_is_broken_is_not_called_proved(self):
         code, out = self.check(BROKEN.replace('people count\n', 'people count fixed\n'))
         self.assertIn('Booking.people is fixed, but change_people can change it', out)

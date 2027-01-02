@@ -28,7 +28,7 @@ from core.plain import not_proved
 from core.spec import Spec
 # what other tools take from here, besides check_text, Checker and Spec; what they change (OTHERS, TEMPLATES) stands in core.contexts and core.spec
 from core.contexts import find_context, link, read_spec     # noqa: F401
-from core.spec import OLD_FORM, is_old, whole                                      # noqa: F401
+from core.spec import OLD_FORM, is_old, keep_order, whole                                      # noqa: F401
 from core.expr import Expr                                                         # noqa: F401
 from core.texts import SECTIONS, can_be_read, one_word, sent, shape_words, split_top, split_when, tokenize, top_find   # noqa: F401
 

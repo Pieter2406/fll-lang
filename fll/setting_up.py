@@ -51,6 +51,7 @@ jobs:
           python-version: '3.13'
 {chr(10).join('      - run: ' + x for x in PIPELINE)}
       - run: fll ci
+      # Does the app keep the rules? `fll ci` looks at the specs alone. Start the kept tests of your app here too (`fll guide app`), or in a pipeline of your own
 '''
 ON_GITLAB = f'''# Written by `fll setup` of FLL {__version__}. Are all specs right, and does every story still fit? A newer FLL: run `fll setup` again
 fll:
@@ -58,6 +59,7 @@ fll:
   script:
 {chr(10).join('    - ' + x for x in PIPELINE)}
     - fll ci
+    # Does the app keep the rules? `fll ci` looks at the specs alone. Start the kept tests of your app here too (`fll guide app`), or in a job of your own
 '''
 PIECE = f'''{FIRST}
 ## What this product does stands in FLL
@@ -71,7 +73,8 @@ The `.fll` files are the specs: what this product does, in rules that a checker 
 - **A person approves the story**: `fll page app.fll ID.fli` makes one page for that, without FLL on it.
 - **Build what the story changes, and no more**: `fll story app.fll ID.fli -o out` names it and writes the tests; `fll play app.fll out/tests.json -- <the adapter>` plays them on the app
   (`fll adapter app.fll -o adapter.py` starts that one, `fll guide app`). A test that fails is mended in the code, never in the test.
-- **The code is in: put the story in the spec**: `fll increments apply app.fll ID.fli -o app.fll`.
+- **The code is in: put the story in the spec**: `fll increments apply app.fll ID.fli -o app.fll`. With `fll dotnet` or `fll java` this comes before the code: the contract is made from the spec, so apply the
+  story, make the contract again, and build what no longer compiles.
 - **Two branches changed the same spec?** `fll merge --with <branch>` says beforehand whether they get along, and `fll merge` puts them together when git stops. Don't mend a `.fll` or its history by hand.
 - **Before you commit**: `fll ci` ends with 0.
 - **Axioms**, the rules in plain words that nothing can prove: `fll judge app.fll` writes the question for an AI other than you and keeps its answer. What stands behind `--by` is what a
