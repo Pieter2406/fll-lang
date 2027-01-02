@@ -234,6 +234,82 @@ class Writing(unittest.TestCase):
         self.assertIn('= 1 syntax error; nothing was proved', r.stdout)
 
 
+class Stranger(unittest.TestCase):
+    """what somebody writes who knows other languages, and never read this one"""
+    def say(self, old, new, spec=SPEC):
+        self.assertIn(old, spec)
+        text = spec.replace(old, new, 1)
+        return ' | '.join(s for *_, s in mend(grammar.check(text), text))
+
+    def test_the_advice_is_taken(self):
+        """(what is written, the advice, the line with that advice)"""
+        guard = '  I2 functional every Booking b: b.people ≤ b.room.seats'
+        for old, new, advice, right in (
+                (guard, '  every Booking b: b.people ≤ b.room.seats [I2]', 'write `I2 functional every Booking b: b.people ≤ b.room.seats`', guard),
+                (guard, '  every Booking b: b.people ≤ b.room.seats [I2 integrity]', 'write `I2 integrity every Booking b: b.people ≤ b.room.seats`', guard),
+                ('seats count', 'seats count, state "open" | "closed"', 'without quotes: write `state open | closed`', 'seats count, state open | closed'),
+                ('\ncommands\n', '\ncommands\n  // what people can do\n', 'a remark begins with `#`', '\ncommands\n  # what people can do\n'),
+                ('\ncommands\n', '\ncommands\n  -- what people can do\n', 'a remark begins with `#`', '\ncommands\n  # what people can do\n'),
+                ('requires people ≤ room.seats', 'requires sum of people of every Booking ≤ 9', 'write `sum of b.people over (Booking b: …)`', 'requires sum of b.people over (Booking b: b.room = room) ≤ 9')):
+            with self.subTest(new):
+                self.assertIn(advice, self.say(old, new))
+                self.assertEqual(grammar.check(SPEC.replace(old, right, 1)), [])
+
+    def test_one_more(self):
+        for sign in '+-':
+            for first in ('', 'room.name becomes "x"; '):
+                text = SPEC.replace('\ninvariants', f'\n  grow(known room)\n    then {first}room.seats {sign}= 2   [G1]\n\ninvariants')
+                self.assertIn(f'room.seats becomes room.seats {sign} 2`', ' | '.join(s for *_, s in mend(grammar.check(text), text)))
+                self.assertEqual(grammar.check(text.replace(f'room.seats {sign}= 2', f'room.seats becomes room.seats {sign} 2')), [])
+
+    def test_a_sentence_is_an_axiom(self):
+        guard = '  I2 functional every Booking b: b.people ≤ b.room.seats'
+        for line in ('I2 business A member never has more rooms than allowed.', 'a member never has more rooms than allowed [I2]'):
+            self.assertIn('stands under `axioms`', self.say(guard, '  ' + line), line)
+        self.assertNotIn('axioms', self.say(guard, '  I2 functional every Booking b: b.people ≤ b.room.seats seats'))
+
+    def test_what_is_asked_has_no_value_of_its_own(self):
+        self.assertIn('no value of its own: write `people`', self.say('slot, people)', 'slot, people = 1)'))
+
+    def test_followed_to_the_letter(self):
+        """the independent review found these: each advice was wrong, or turned what somebody said around"""
+        guard = '  I2 functional every Booking b: b.people ≤ b.room.seats'
+        for text in ('No booking may ever be longer than two hours.', 'Nobody books twice on the same day.', 'Every member pays within a week.', 'Each member gets one key at most.'):
+            for id in ('I2 ', 'I2 business '):
+                with self.subTest(id + text):
+                    got = self.say(guard, f'  {id}{text}')
+                    self.assertIn(f'write `I2 business {text}` there', got)
+        for old, new, advice, right in (
+                (guard, '  Every Booking b: b.people ≤ b.room.seats [I2]', 'write `I2 functional every Booking b: b.people ≤ b.room.seats`', guard),
+                ('slot, people)', 'slot, people, new Room other = 3)', 'write `new Room other`', 'slot, people, new Room other)'),
+                ('seats count', 'seats count, state "Open" | "Closed"', 'without quotes: write `state Open | Closed`', 'seats count, state Open | Closed')):
+            with self.subTest(new):
+                self.assertIn(advice, self.say(old, new))
+                self.assertEqual(grammar.check(SPEC.replace(old, right, 1)), [])
+        self.assertIn('a word that starts with a letter', self.say('seats count', 'seats count, state "1" | "2"'))
+        self.assertIn('with your own thing and field', self.say('requires people ≤ room.seats', 'requires sum of room.seats ≤ 9'))
+        self.assertIn('`no two Room a, b: a.name = b.name`', said('b.people ≤ b.room.seats\n', 'b.room.name is unique\n'))
+        self.assertIn('`person Person fixed`', said('requires people ≤', 'refuses some Booking b: b.who.active as not_active [A9]\n    requires people ≤'))
+
+    def test_who_asks_a_query(self):
+        text = SPEC + '\nqueries\n  mine() by Person gives every Booking\n'
+        self.assertIn('write `mine() gives …`', ' | '.join(s for *_, s in mend(grammar.check(text), text)))
+
+    def test_people(self):
+        """a person has no fields, and that is no word of the glossary"""
+        adds = 'add_room(new Room id, name, seats)'
+        self.assertIn('leave `by Person` out', said(adds, adds + ' by Person'))
+        role = SPEC.replace('\nglossary\n', '\nglossary\n  Member is a Person: who may book.\n    blocked yes/no\n\n').replace('slot, people)', 'slot, people) by Member')
+        self.assertIn('`person Person fixed`', said('requires people ≤ room.seats else', 'requires actor.blocked is no else', role))
+
+    def test_a_sum(self):
+        self.assertIn('Write `sum of b.people over (Booking b: …)`', said('requires people ≤', 'requires sum(people) ≤'))
+
+    def test_unique(self):
+        adds = 'add_room(new Room id, name, seats)'
+        self.assertIn('`refuses some Room r: r.name = name as already_there`', said(adds, adds + '\n    requires name is unique else twice   [A2]'))
+
+
 class Plurals(unittest.TestCase):
     def test_more_than_one(self):
         from core.texts import many

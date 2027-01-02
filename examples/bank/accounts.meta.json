@@ -1,0 +1,4 @@
+{"relations": [
+  {"from": "transfer", "kind": "reacts to", "to": "Payments.approve", "why": "an approved payment is moved in one step"},
+  {"from": "transfer", "kind": "reacts to", "to": "Payments.request", "why": "a small payment needs no approver"}
+]}

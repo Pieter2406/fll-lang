@@ -13,16 +13,16 @@ from fll import cli
 ON_SPEC = ['grammar S', 'check S', 'check --all S', 'tidy S', 'tidy --look S', 'read S', 'examples gen S', 'examples check S', 'answers S', 'missing S app.fll', 'missing app.fll S', 'optimize S',
            'gaps S ONE.fli', 'unsaid S ONE.fli', 'page S ONE.fli -o p.html', 'story S ONE.fli', 'same S app.fll', 'same app.fll S', 'toggles S ONE.fli', 'increments hash S',
            'increments gate S ONE.fli', 'increments apply S ONE.fli -o n.fll', 'play S -- true', 'pack S out -- true', 'bug S --start book', 'view S -o v.html', 'map S -o m.html',
-           'board S ONE.fli -o b.html', 'new TWO.fli S']
+           'board S ONE.fli -o b.html', 'new TWO.fli S', 'flow --start Rooms.book S']
 ON_STORY = ['read app.fll F', 'answers app.fll F', 'gaps app.fll F', 'unsaid app.fll F', 'page app.fll F -o p.html', 'story app.fll F', 'toggles app.fll F', 'increments gate app.fll F',
             'increments apply app.fll F -o n.fll', 'board app.fll F -o b.html', 'rules pick . F', 'bug app.fll F']
 # a file that cannot be written
 NOWHERE = ['read app.fll -o gone/x.md', 'page app.fll ONE.fli -o gone/x.html', 'story app.fll ONE.fli -o app.fll', 'increments apply app.fll ONE.fli -o gone/n.fll', 'view app.fll -o gone/v.html',
-           'board app.fll ONE.fli -o gone/b.html', 'toggles app.fll T.fli -o gone/t.fll', 'new gone/x.fll', 'bug app.fll --start book -o gone/b.json', 'examples gen shut/app.fll']
+           'board app.fll ONE.fli -o gone/b.html', 'toggles app.fll T.fli -o gone/t.fll', 'new gone/x.fll', 'bug app.fll --start book -o gone/b.json', 'examples gen shut/app.fll', 'flow --start App.book app.fll -o gone/x.flow.json']
 # words that no tool knows
 WRONG = ['nosuch', 'optimize app.fll --json', 'grammar --nosuch app.fll', 'check --nosuch app.fll', 'tidy --nosuch app.fll', 'read --nosuch app.fll', 'examples nosuch app.fll', 'missing app.fll', 'optimize', 'gaps app.fll', 'unsaid app.fll',
          'gaps app.fll ONE.fli --minutes soon', 'page app.fll', 'story app.fll', 'same app.fll', 'toggles app.fll', 'increments nosuch app.fll', 'increments gate app.fll', 'rules nosuch', 'play app.fll', 'pack app.fll',
-         'drift gone', 'drift app.fll', 'bug app.fll', 'view --nosuch', 'map', 'board', 'new', 'new app', 'new ONE.fli', 'play app.fll -- nosuchprogram', 'play app.fll -- true', 'pack app.fll out -- true']
+         'drift gone', 'drift app.fll', 'bug app.fll', 'view --nosuch', 'map', 'board', 'new', 'new app', 'new ONE.fli', 'play app.fll -- nosuchprogram', 'play app.fll -- true', 'pack app.fll out -- true', 'flow', 'flow app.fll', 'flow gone.flow.json', 'flow --start App.nosuch app.fll']
 
 
 class Ends(unittest.TestCase):
@@ -70,6 +70,22 @@ class Ends(unittest.TestCase):
     def test_a_file_that_is_not_there(self):
         self.ends([l.replace('S', 'gone.fll', 1) for l in ON_SPEC], 2, lambda l: 'gone.fll')
         self.ends([l.replace('F', 'gone.fli', 1) for l in ON_STORY], 2, lambda l: 'gone.fli')
+
+    def test_a_name_that_is_almost_right(self):
+        """the file that is there is named, and a folder is no spec: `fll ci` takes that"""
+        for line, says in (('check ap.fll', 'Did you mean app.fll?'), ('check App.flll', 'Did you mean app.fll?'), ('gaps app.fll ONN.fli', 'Did you mean ONE.fli?'), ('read shut/ap.fll', 'Did you mean shut/app.fll?'),
+                           ('check app', 'Did you mean app.fll?'), ('new TWO.fli ap.fll', 'Did you mean app.fll?'),
+                           ('check folder', 'folder is a folder'), ('check .', 'fll ci .'), ('check shut', 'fll ci shut'), ('tidy shut', 'fll ci shut'), ('gaps shut ONE.fli', 'fll ci shut')):
+            with self.subTest(line):
+                _, code, out, err = self.run_(line)
+                self.assertEqual(code, 2)
+                self.assertIn(says, out + err)
+        os.makedirs(self.at('my specs'), exist_ok=True)
+        r = subprocess.run([sys.executable, '-m', 'fll', 'read', 'my specs'], capture_output=True, text=True, cwd=self.dir, env={**os.environ, 'PYTHONPATH': ROOT})
+        self.assertIn("To check all specs in it: fll ci 'my specs'", r.stderr)
+        self.assertNotIn('fll ci', ''.join(self.run_('read app.fll -o folder')[2:]))
+        for line in ('check zzz.fll', 'read gone/x.fll', 'read app.fll -o gone/x.md'):
+            self.assertNotIn('Did you mean', ''.join(self.run_(line)[2:]))
 
     def test_a_folder(self):
         self.ends([l.replace('S', 'folder.fll', 1) for l in ON_SPEC if not l.startswith('missing app')], 2, lambda l: 'folder.fll')

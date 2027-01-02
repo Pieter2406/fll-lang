@@ -30,8 +30,9 @@ def installs(at):
 PIPELINE = installs(commit(written_by_pip()))
 INSTALL = PIPELINE[0]
 GITHUB, GITLAB, AGENTS = os.path.join('.github', 'workflows', 'fll.yml'), '.gitlab-ci.yml', 'AGENTS.md'
+WROTE = r'`fll setup` of FLL (\d+(?:\.\d+)*)'
 FIRST, LAST = '<!-- fll: this piece is written by `fll setup`; run that again to renew it -->', '<!-- /fll -->'
-ON_GITHUB = f'''# Written by `fll setup` of FLL {__version__}. Are all specs right, and does every story still fit? A newer FLL: take this file away and run `fll setup` again
+ON_GITHUB = f'''# Written by `fll setup` of FLL {__version__}. Are all specs right, and does every story still fit? A newer FLL: run `fll setup` again
 name: FLL
 on:
   pull_request:
@@ -51,7 +52,7 @@ jobs:
 {chr(10).join('      - run: ' + x for x in PIPELINE)}
       - run: fll ci
 '''
-ON_GITLAB = f'''# Written by `fll setup` of FLL {__version__}. Are all specs right, and does every story still fit? A newer FLL: take this piece away and run `fll setup` again
+ON_GITLAB = f'''# Written by `fll setup` of FLL {__version__}. Are all specs right, and does every story still fit? A newer FLL: run `fll setup` again
 fll:
   image: python:3.13
   script:
@@ -120,6 +121,22 @@ def renewed(text, piece=PIECE):
     return text[:start] + piece.rstrip() + text[end + len(LAST):]
 
 
+def older(a, b):
+    return [int(n) for n in a.split('.')] < [int(n) for n in b.split('.')]
+
+
+def raised(text):
+    """a pipeline that an older `fll setup` wrote, with this version in it: only the lines that install it and the one that names it. None when those lines
+    are not as we wrote them, once each"""
+    ours = re.compile(rf'(?m)^([ \t]*-[ \t]+(?:run:[ \t]+)?)pip install "fll-lang @ git\+{re.escape(SOURCE)}@(?:main|[0-9a-f]{{40}})"[ \t]*(\r?)$')
+    test = re.compile(r'(?m)^[ \t]*-[ \t]+(?:run:[ \t]+)?test "\$\(fll --version\)" = "fll (\d+(?:\.\d+)*)"[ \t]*\r?\n')
+    if len(ours.findall(text)) != 1 or text.count('fll-lang') != 2 or len(re.findall(WROTE, text)) != 1 or any(older(__version__, v) for v in test.findall(text)):
+        return None
+    text = ours.sub(lambda m: f'{m[2]}\n'.join(m[1] + line for line in PIPELINE) + m[2], test.sub('', text))
+    return re.sub(WROTE, lambda m: m[0].replace(m[1], __version__), text).replace('A newer FLL: take this file away and run', 'A newer FLL: run').replace(
+        'A newer FLL: take this piece away and run', 'A newer FLL: run')
+
+
 def plan(top):
     """({file: its new text}, what is said of each file, what is left to do by hand)"""
     write, said, left = {}, [], []
@@ -131,9 +148,16 @@ def plan(top):
         write[name] = want
         said.append(f'+ {name}: the check for your pipeline, held to version {__version__}' + f'. It runs on every pull request and every push to {branch}' * (not gitlab))
     elif re.search(r'(?m)^(?!\s*#)(?:[^#\n]|(?<=\S)#)*\bfll ci\b', have):
-        said.append(f'  {name}: runs `fll ci` already, so it stays as it is')
-        other = re.search(r'`fll setup` of FLL (\d[\d.]*\d)', have)
-        if other and other[1] != __version__:
+        other = re.search(WROTE, have)
+        new = raised(have) if other and older(other[1], __version__) else None
+        if new:
+            write[name] = new
+            said.append(f'+ {name}: from FLL {other[1]} to {__version__}, and the rest of it stays as it is')
+        else:
+            said.append(f'  {name}: runs `fll ci` already, so it stays as it is')
+        if other and older(__version__, other[1]):
+            left.append(f'{name} was written for FLL {other[1]}, which is newer than your {__version__}: {INSTALL} brings you the newest')
+        elif other and not new and other[1] != __version__:
             left.append(f'{name} was written for FLL {other[1]} and you have {__version__}. Is that on purpose? Else take it away and run `fll setup` again')
     else:
         said.append(f'  {name}: has other work in it, so it stays as it is')

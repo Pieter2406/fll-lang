@@ -35,6 +35,7 @@ TOOLS = {
     'Many specs': {
         'history': ('checker/history.py', 'what did a rule say on a day, from when until when, and which change brought it?'),
         'live': ('checker/live.py', 'which specs were live at a certain time: a fingerprint, and a record in git'),
+        'flow': ('apptest/flow.py', 'several specs that act on what the others send: does it go right together?'),
         'law': ('checker/law.py', 'is a law carried out, article by article? An AI proposes, a person approves'),
     },
     'An app': {
@@ -119,12 +120,13 @@ def new_story(args):
     path, spec, *title = args
     sys.path.insert(0, os.path.join(home(), 'checker'))
     import fllc, increments
+    from core import ends
     try:
         with open(spec, encoding='utf-8') as f:
             text = f.read()
         read, base = fllc.Spec(text, spec), increments.spec_hash(text)
     except (OSError, UnicodeDecodeError, fllc.SpecError, increments.IncError) as e:
-        return f'✗ {spec}: {"it is no text (or not saved as UTF-8)" if isinstance(e, UnicodeDecodeError) else getattr(e, "strerror", None) or e}'
+        return f'✗ {ends.said(e)}' if isinstance(e, OSError) else f'✗ {spec}: {"it is no text (or not saved as UTF-8)" if isinstance(e, UnicodeDecodeError) else e}'
     id = os.path.basename(path)[:-4]
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*', id):
         return f'✗ a story is called after letters, digits and dashes, and starts with a letter: ONE.fli or ROOM-12.fli, not {os.path.basename(path)}'
@@ -163,6 +165,27 @@ def new(args):
 
 
 def main():
+    """what is typed, and a quiet end when who reads it stops (`fll guide language | head`). Always UTF-8, as the tools: Windows gives a pipe an old alphabet"""
+    for out in (sys.stdout, sys.stderr):
+        if hasattr(out, 'reconfigure') and not out.isatty():
+            out.reconfigure(encoding='utf-8')
+    try:
+        code = typed()
+        if sys.stdout:                                         # None: started with a closed output, and then nothing is printed
+            sys.stdout.flush()
+        return code
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())      # or Python tells of it once more when it ends
+        return 141
+    except OSError as e:
+        if e.filename is not None:
+            raise
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        print(f'✗ what fll has to say cannot be written: {e.strerror}', file=sys.stderr)
+        return 2
+
+
+def typed():
     args = sys.argv[1:]
     if not args or args[0] in ('-h', '--help', 'help') and len(args) == 1:
         print(usage())

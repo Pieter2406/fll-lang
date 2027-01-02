@@ -32,12 +32,12 @@ def knows(path):
     return sorted({*spec.commands, *(reader.query(q)[0] for q in spec.queries)})
 
 
-def situation(checker, t):
-    """the situation of a test, as the plain calculation takes it: (the case, the situation)"""
+def situation(checker, t, asks=True):
+    """the situation of a test, as the plain calculation takes it: (the case, the situation). asks=False: only what is there, and nothing is asked"""
     st = {'command': t['when']['command'], 'inputs': t['when']['inputs']}
     c = cases.Case(checker, {'name': t['id'], 'given': t['given'], 'now': t['now'], 'actor': t['actor'], 'lists': t.get('lists', {}),
                              'functions': t.get('functions', {}), 'steps': [st]})
-    return c, {'cmd': st['command'], 'state': c.state, 'inputs': c.inputs(st), 'now': t['now'], 'lists': c.lists, 'opaque': c.opaque,
+    return c, {'cmd': st['command'], 'state': c.state, 'inputs': c.inputs(st) if asks else {}, 'now': t['now'], 'lists': c.lists, 'opaque': c.opaque,
                'actor': {'el': 'Person', 'i': c.names['Person', t['actor']][1]}, 'first_free': True, 'strangers': True, 'texts': c.texts,
                'kept': {T: {i for (kind, _), (_, i) in c.names.items() if kind == c.sort(T) and not c.state[T][i]['exists']} for T in c.s.records},
                'lazy': True, 'sizes': {}, 'settings': t.get('settings', {})}

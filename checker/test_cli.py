@@ -180,6 +180,29 @@ class Command(unittest.TestCase):
         r = subprocess.run(f'"{sys.executable}" -m fll check "{DOCKING}" | head -1', shell=True, capture_output=True, text=True, env={**os.environ, 'PYTHONPATH': ROOT})
         self.assertNotIn('Traceback', r.stderr)
 
+        for line in ('guide many', 'guide language', 'guide', 'setup --help', ''):       # what `fll` prints itself, and more than fits in a pipe
+            with self.subTest(line), subprocess.Popen([sys.executable, '-m', 'fll', *line.split()], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, 'PYTHONPATH': ROOT}) as p:
+                p.stdout.close()                                                         # nobody reads at all
+                self.assertEqual(p.stderr.read().decode(), '')
+
+    @unittest.skipIf(os.name == 'nt', 'a shell of Unix')
+    def test_nowhere_to_write(self):
+        for line, to, want in (('--version', '>&-', 0), (f'check "{DOCKING}"', '>&-', 0), ('guide language', '>&-', 0), ('nosuch', '2>&-', 2), ('--version', '>/dev/full', 2), ('guide language', '>/dev/full', 2)):
+            with self.subTest(line + to):
+                if 'full' in to and not os.path.exists('/dev/full'):
+                    continue
+                r = subprocess.run(f'"{sys.executable}" -m fll {line} {to}', shell=True, capture_output=True, text=True, cwd=self.dir, env={**os.environ, 'PYTHONPATH': ROOT})
+                self.assertEqual((r.returncode, 'Traceback' in r.stderr), (want, False), r.stderr)
+
+    def test_a_console_that_does_not_know_every_sign(self):
+        """Windows gives a program that writes to a file or a pipe an old alphabet: there `fll guide` broke off at its first →"""
+        os.mkdir(os.path.join(self.dir, 'repo'))
+        for line in ('guide language', 'guide stories', 'guide example', 'setup repo --look', 'new café.fll', 'nosuch', ''):
+            with self.subTest(line):
+                r = subprocess.run([sys.executable, '-m', 'fll', *line.split()], capture_output=True, cwd=self.dir, env={**os.environ, 'PYTHONPATH': ROOT, 'PYTHONIOENCODING': 'cp1252'})
+                self.assertNotIn(b'Traceback', r.stderr)
+                (r.stdout + r.stderr).decode('utf-8')
+
 
 if __name__ == '__main__':
     unittest.main()

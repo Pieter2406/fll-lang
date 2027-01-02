@@ -70,7 +70,8 @@
 
 - **Two branches that each changed a spec**: `python3 merging.py`, or `fll merge`, when git stopped in a merge, a rebase or a cherry-pick. It does not look at the lines that git put
   together: it applies the stories of the other branch on this one, and keeps that only when the other order gives the same and the checker finds no new mistake. `--with BRANCH` says beforehand
-  whether two branches get along, and writes nothing. A spec that was changed without a story it leaves alone, and says so. Tests: `python3 test_merging.py`.
+  whether two branches get along, and writes nothing. A spec that was changed without a story it leaves alone, and says so. What people
+  approved or rejected on both sides goes together too; a yes and a no on the same example waits again. Tests: `python3 test_merging.py`, `test_voices.py`.
 - `python3 increments.py backlog ../examples/room-booking.fll ../examples/increments/*.fli` checks story increments
   (spec diffs) for independence; see `../increments-v0.2.md`. Tests: `python3 test_increments.py`.
 - **A story over two spec files** is one increment per file: the owner of a thing gives the word (`add published Member(name, blocked)`),

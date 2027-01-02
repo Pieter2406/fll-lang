@@ -2,7 +2,7 @@
 import functools
 import z3
 import reader
-from core.hints import like
+from core.hints import like, of_a_person
 from reader import SpecError
 from core.values import V, holds, joint
 
@@ -352,5 +352,5 @@ class Expr:
                 owner, v = v, self.w.field(self.tag, v.T, f, v.z)
                 v.present = joint(owner, v)            # a field of nothing is empty too
             else:
-                raise SpecError(f'".{f}" on {KINDS.get(v.k, v.k)}')
+                raise SpecError(f'".{f}" on {KINDS.get(v.k, v.k)}' + of_a_person(f) * (v.k == 'person'))
         return v

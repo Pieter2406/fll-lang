@@ -93,6 +93,25 @@ class Starter(unittest.TestCase):
         self.assertRegex(said, r'[1-9]\d* passed, 0 otherwise, 0 cannot, 0 not built')
         self.assertRegex(said, r'rules of commands: \d+ tested\n')
 
+    def test_a_release_check_of_nothing(self):
+        """an adapter that is not filled in yet says nothing about the app, so no check may be made of it that says all is well"""
+        self.assertEqual(self.fll('adapter', 'app.fll', '-o', 'adapter.py')[0], 0)
+        code, said = self.fll('pack', 'app.fll', 'tests/spec', '--', sys.executable, 'adapter.py')
+        self.assertEqual(code, 1, said)
+        self.assertIn('nothing could be played', said)
+        self.assertIn('start is not filled in yet', said)
+        self.assertIn('Nothing is written', said)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, 'tests')))
+
+    def test_a_release_of_which_nothing_can_be_played(self):
+        """a check that was made before, when that was let through"""
+        sys.path.insert(0, os.path.join(ROOT, 'apptest'))
+        import gate
+        test = {'id': 't1', 'about': 'done', 'when': {'command': 'book'}}
+        kept, known = {'tests': [test], 'cannot': ['t1']}, {'differences': {}, 'gaps': {}}
+        self.assertIn('nothing could be played', gate.stops(kept, known, [(test, 'cannot', 'start is not filled in yet')])[0])
+        self.assertEqual(gate.stops(kept, known, [(test, 'cannot', 'x'), ({**test, 'id': 't2'}, 'passed', '')]), [])
+
     def test_an_app_in_python(self):
         self.connect('adapter.py', [sys.executable], "raise Todo('{}')", PYTHON, ('WORDS = {}', "WORDS = {'there is one': ['duplicate_room', 'duplicate_booking']}"))
 

@@ -39,7 +39,7 @@ I2 can be broken by move
 
 ## Try it
 
-You need Python 3.12 or newer. This gives you the command `fll` (version 0.11). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
+You need Python 3.12 or newer. This gives you the command `fll` (version 0.12). `fll guide` shows all there is to read, for you or for your AI, and `fll` alone lists everything it can do:
 
 ```sh
 pip install git+https://github.com/Pieter2406/fll-lang
@@ -71,7 +71,7 @@ python3 checker/unsaid.py examples/docking.fll examples/docking.DOCK-7.fli      
    [`apptest/`](apptest/README.md) plays them on a real app and says which rules they show, and stops a release that breaks one.
    [`fll bug`](apptest/README.md#something-went-wrong) sorts out what is behind a bug: the app, the spec, or a rule that nobody wrote. Try it on [a small app](examples/docking-app/README.md) with mistakes to make in it, or on [one app in Go and in PHP](examples/rooms-app/README.md) with one check for both.
 5. **Guard.** A rule marked `mandatory` or `integrity`, and every word and setting it leans on, is [changed only by an owner](checker/README.md#owners).
-6. **Look back, at any size.** With [very many specs](checker/scale.md) a script finds the files of a story, `fll history` tells what a rule said on a day, `fll live` which specs were deployed then, and `fll law` how far each article of a law is carried out.
+6. **Look back, at any size.** With [very many specs](checker/scale.md) a script finds the files of a story, `fll history` tells what a rule said on a day, `fll live` which specs were deployed then, and `fll law` how far each article of a law is carried out. When services act on each other's events, `fll flow` looks for an order in which they go wrong together, as in [a small bank](examples/bank/README.md) that loses money.
 
 What cannot be proved, such as "decisions are explained", stays plain text. An AI judge weighs it and must quote the rules it read.
 
@@ -105,7 +105,7 @@ FLL is a **research prototype**: the notation can still change, and the checks c
 | [`checker/`](checker/README.md) | the checker and its tools: proofs, stories, gaps and open questions, comparing, rules over many apps |
 | `grammar/` | the whole syntax of FLL in one file, which the checker and the website both follow |
 | `fll/` | the command `fll`: it finds the tool you name |
-| `examples/` | specs to start from: docking desk (with an [app](examples/docking-app/README.md)), room booking (with an [app in two languages](examples/rooms-app/README.md)), leave requests, a pantry, parts of a screen, a story over two spec files |
+| `examples/` | specs to start from: docking desk (with an [app](examples/docking-app/README.md)), room booking (with an [app in two languages](examples/rooms-app/README.md)), leave requests, [two services of a bank](examples/bank/README.md), a pantry, parts of a screen, a story over two spec files |
 | `kernel/` | words and rule templates that every spec may use |
 | `loop/` | the story loop from spec to tested code, and its measurements |
 | [`apptest/`](apptest/README.md) | plays the tests of a spec on an app in any language: which rules does the app keep? |

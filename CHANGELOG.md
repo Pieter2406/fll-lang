@@ -1,6 +1,22 @@
 # What changed
 
-The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 to 0.11 ask for no change in your specs; 0.6 asked for one, its first point.
+The version is that of the tools. The notation is [v0.4](language-v0.4.md). Versions 0.7 to 0.12 ask for no change in your specs; 0.6 asked for one, its first point.
+
+## 0.12.0
+
+For who never saw FLL before, and for people who approve together. No command ends with another number than before, except a release check
+that can play nothing, and `fll merge` when approvals do not go together.
+
+- **A release check that can play nothing stops the release.** `fll pack` made one for an app whose adapter was not filled in yet, and it said at every release that all was well. Now nothing is
+  written then, and a check of before stops. Run `fll pack` again to get the newer one.
+- **Two people approve examples on two branches, and `fll merge` keeps what both said.** What the other side approved had to be approved again. Now every yes and every no stays; a yes and a no on the
+  same example waits again and is named, and what was approved is tried on the spec of both together, also when only one side said something and the other one changed the spec.
+- **Do several services go right together? `fll flow`.** Each spec is right by itself, and one acts on what another one sends. It tries every order, with other people's actions and repeated messages in
+  between, and shows the steps that lose something. [A small bank](examples/bank/README.md) loses 40 euro that way, and a second version does not. It tries and does not prove.
+- Who knows other languages gets a way out for eleven more mistakes: `//`, `+=`, `is unique`, `sum(…)`, quotes around a choice, a statement with its id behind it or as a sentence, a person with fields, …
+- `fll guide language | head` ends quietly, and on Windows what `fll` prints to a file or a pipe is always UTF-8.
+- `fll check .` points to `fll ci .`, and a file name that is almost right gets the name that is there.
+- After an update of FLL, `fll setup` raises the version in the pipeline that it wrote itself. Whatever else you changed in that file stays.
 
 ## 0.11.0
 

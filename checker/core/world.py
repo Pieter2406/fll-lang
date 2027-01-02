@@ -1,6 +1,6 @@
 """The world of a spec in Z3: its kinds of things, the state before and after a command, the settings, and the counts and sums."""
 import z3
-from core.hints import meant
+from core.hints import meant, of_a_person
 from reader import SpecError
 from core.expr import Expr
 from core.values import V, holds
@@ -139,7 +139,7 @@ class World:
     def field(self, tag, T, f, x):
         d = self.spec.records.get(T)
         if not d or f not in d['fields']:
-            raise SpecError(f'"{T}" has no field "{f}"' + meant(f, d['fields'] if d else ()))
+            raise SpecError(f'"{T}" has no field "{f}"' + (meant(f, d['fields'] if d else ()) or of_a_person(f) * (T == 'Person')))
         ft = d['fields'][f]
         st = self.state(tag)
         there = st['f'][(T, f + '?')](x) if ft.get('opt') else None

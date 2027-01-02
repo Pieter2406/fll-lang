@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """`fll setup` (../fll/setting_up.py): a repository gets a check for its pipeline and a piece for its AI, and what others wrote stays (F30)."""
-import os, re, subprocess, sys, tempfile, unittest
+import os, re, shutil, subprocess, sys, tempfile, unittest, unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -135,6 +135,55 @@ class Setup(unittest.TestCase):
         self.write(GITHUB, '# Written by `fll setup` of FLL 0.1.0. Ours\nrun: fll ci\n')
         said = self.fll('setup')[1]
         self.assertIn('was written for FLL 0.1.0', said)
+
+    def test_a_newer_fll_renews_its_own_lines(self):
+        """only which version is installed changes: whatever else somebody made of the file stays, and nothing goes back to an older one"""
+        for name, gitlab in ((GITHUB, False), (GITLAB, True)):
+            with self.subTest(name):
+                if gitlab:
+                    shutil.rmtree(os.path.join(self.dir, '.github'))
+                    self.git('remote', 'add', 'origin', 'https://gitlab.com/a/b.git')
+                self.fll('setup')
+                now = self.files()[name].decode()
+                one = setting_up.PIPELINE[0]
+                lead = next(l for l in now.split('\n') if one in l).removesuffix(one)
+                old = re.sub(r'\n[^\n]*fll --version[^\n]*', '', now).replace(one, one.replace('@main', '@' + 'a' * 40)).replace(f'of FLL {__version__}', 'of FLL 0.2.0')
+                self.assertNotEqual(old, now)
+                for was in (old, old.replace('a' * 40 + '"', 'main"\n' + lead + 'test "$(fll --version)" = "fll 0.2.0"'), old.replace('\n', '\r\n')):
+                    was = was + '# ours: 30 minutes is enough\n'
+                    self.write(name, was)
+                    self.assertIn('0.2.0 to ' + __version__, self.fll('setup', '--look')[1])
+                    self.assertEqual(self.files()[name].decode(), was)
+                    code, said = self.fll('setup')
+                    self.assertEqual(code, 0)
+                    self.assertIn(f'+ {name}: ', said)
+                    self.assertEqual(self.files()[name].decode().replace('\r\n', '\n'), now + '# ours: 30 minutes is enough\n')
+                    self.assertEqual('\r\n' in was, '\r\n' in self.files()[name].decode())
+                    self.assertIn('runs `fll ci` already', self.fll('setup')[1])
+                mine = old.replace('pip install', 'uv pip install --system')                 # not our line any more
+                self.write(name, mine)
+                self.assertIn('was written for FLL 0.2.0', self.fll('setup')[1])
+                self.assertEqual(self.files()[name].decode(), mine)
+                more = now.replace(f'of FLL {__version__}', 'of FLL 0.2.0').replace(one, one + '\n' + lead + 'test "$(fll --version)" = "fll 99.0"').replace(f'"fll {__version__}"', '"fll 99.0"')
+                self.write(name, more)                                                       # somebody raised it by hand, but for the remark
+                self.fll('setup')
+                self.assertEqual(self.files()[name].decode(), more)
+                newer = old.replace('0.2.0', '99.0')
+                self.write(name, newer)
+                self.assertIn('newer', self.fll('setup')[1])
+                self.assertEqual(self.files()[name].decode(), newer)
+
+    def test_line_ends_on_windows(self):
+        """there, Python makes \\r\\n of each \\n that it writes, and a file that has them already got \\r\\r\\n"""
+        sys.path.insert(0, HERE)
+        from core import whole
+        as_windows = lambda path, mode, **k: open(path, mode, **{'newline': None if 'b' in mode else '\r\n', **{a: b for a, b in k.items() if b is not None}})
+        at = os.path.join(self.dir, 'x.yml')
+        with unittest.mock.patch.object(whole, 'open', as_windows, create=True):
+            for text in ('a\r\nb\r\n', 'a\nb\n'):
+                whole.put({at: text})
+                with open(at, 'rb') as f:
+                    self.assertEqual(f.read(), b'a\r\nb\r\n')
 
     def test_gitlab(self):
         self.git('remote', 'add', 'origin', 'https://gitlab.com/a/b.git')

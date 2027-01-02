@@ -7,6 +7,7 @@ GUIDES = {
     'stories': ('increments-v0.2.md', ('What an increment looks like', 'When two', 'Dependent stories', 'A story over two', 'Spec toggles', 'Life of'), 'a story as a change to a spec: every line that it can have'),
     'code': ('loop/CONTRACT.md', None, 'how code is made from a spec: what each word of it means for who builds'),
     'app': ('apptest/README.md', None, 'try the rules on an app in any language, and stop a release that breaks one'),
+    'flow': ('examples/bank/README.md', None, 'specs that act on what the others send: play them together'),
     'tests': ('checker/README.md', ('The tests of a story',), 'the tests that come from a spec, as data'),
     'owners': ('checker/README.md', ('Owners',), 'the rules that only an owner changes'),
     'many': ('checker/scale.md', None, 'very many specs: find the right ones, the history of a rule, what was live, and is a law carried out'),

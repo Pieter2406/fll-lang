@@ -25,7 +25,7 @@ path = "fll/__init__.py"
 exclude = ["test_*.py", "scorecard.*", "mutations.*", "check_all.py", "*.png", "fll-visualizer.html"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz", "/README.md", "/LICENSE", "/language-v0.4.md", "/increments-v0.2.md", "/loop/CONTRACT.md", "/examples/docking.fll", "/examples/docking.DOCK-7.fli"]
+include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.py", "/viz", "/README.md", "/LICENSE", "/language-v0.4.md", "/increments-v0.2.md", "/loop/CONTRACT.md", "/examples/docking.fll", "/examples/docking.DOCK-7.fli", "/examples/bank/README.md"]
 
 # the tools find each other by where they stand, so inside the package they keep the places they have in the repository
 [tool.hatch.build.targets.wheel]
@@ -38,6 +38,7 @@ include = ["/fll", "/checker", "/apptest", "/grammar", "/kernel", "/loop/cases.p
 "loop/CONTRACT.md" = "fll/loop/CONTRACT.md"
 "examples/docking.fll" = "fll/examples/docking.fll"
 "examples/docking.DOCK-7.fli" = "fll/examples/docking.DOCK-7.fli"
+"examples/bank/README.md" = "fll/examples/bank/README.md"
 
 [tool.hatch.build.targets.wheel.sources]
 "checker" = "fll/checker"

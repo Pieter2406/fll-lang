@@ -2,7 +2,7 @@
 
 A tool that cannot go on calls `stop`, or lets the error pass: `_hook` tells it in one line as well. Nobody who uses a tool sees its inside; what the one
 who mends it needs goes to a file."""
-import atexit, os, sys, tempfile, traceback
+import atexit, difflib, os, shlex, sys, tempfile, traceback
 
 CODE = [None]                                                  # what to end with after an error that nobody caught
 
@@ -38,8 +38,25 @@ def said(e):
     if isinstance(e, UnicodeDecodeError):
         return f'{no_text()}: it is no text (or not saved as UTF-8)'
     if isinstance(e, OSError):
-        return f'{e.filename if e.filename is not None else "a file"}: {e.strerror or e}'
+        return f'{e.filename if e.filename is not None else "a file"}: {e.strerror or e}{other_way(e.filename)}'
     return str(e)
+
+
+def other_way(path):
+    """what somebody who named a folder, or a file that is not there, will have meant"""
+    if not isinstance(path, str):
+        return ''
+    if os.path.isdir(path):
+        read = path in sys.argv and sys.argv[sys.argv.index(path) - 1] != '-o'
+        return f'. {path} is a folder, and this takes one file' + f'. To check all specs in it: fll ci {shlex.quote(path)}' * read
+    folder, name = os.path.split(path)
+    try:
+        there = {n.lower(): n for n in sorted(os.listdir(folder or '.')) if n.endswith(('.fll', '.fli'))}
+    except OSError:
+        return ''
+    same = [n for n in there if os.path.splitext(n)[0] == name.lower()]
+    near = [] if os.path.lexists(path) else same or difflib.get_close_matches(name.lower(), there, n=1, cutoff=0.75)
+    return f'. Did you mean {os.path.join(folder, there[near[0]])}?' if near else ''
 
 
 def code_of(e):

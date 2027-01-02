@@ -13,15 +13,15 @@ that git made is not looked at. The stories of the other branch are applied on t
   - the checker finds no mistake in it that neither branch had.
 
 A spec that builds on another one (`uses`) is checked with that one as the merge makes it, also when each branch changed only one of the two. The remarks (`# …`) of both
-sides stay. Then the spec and its history are written, whole or not at all. Otherwise nothing is, and it says which stories clash. It works in a merge, a rebase and a
+sides stay, and so does what each side approved or rejected of the examples (voices.py, F38). Then the spec and its history are written, whole or not at all. Otherwise nothing is, and it says which stories clash. It works in a merge, a rebase and a
 cherry-pick. It ends with 0 when all went together, 1 when somebody has to look, 2 when it could not do its work.
 """
 import json, os, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import grammar, reader
+import grammar, reader, voices
 from core import ends
 from core.contexts import find_context
-from core.repo import changes, git, unpacked
+from core.repo import changes, git, shown, unpacked
 from core.whole import alone, put
 from diffs.apply import apply
 from diffs.doc import Doc, canonical_hash, spec_hash
@@ -98,17 +98,6 @@ class Side:
         if canonical_hash(Doc(text)) != canonical_hash(Doc(self.text)):
             raise No(f'{self.path} was changed by hand {self.name}, without a story', hand)
         return text
-
-
-def shown(top, rev, path):
-    """a file as this commit has it, or as it is on the disk; None when it is not there"""
-    if rev:
-        return git(top, 'show', f'{rev}:{path}', must=False)
-    try:
-        with open(os.path.join(top, path), encoding='utf-8') as f:
-            return f.read()
-    except FileNotFoundError:
-        return None
 
 
 def together(ours, theirs, base):
@@ -263,6 +252,9 @@ class Merge:
         a, b = self.here.get(p, p), self.there.get(p, p)
         return a if b == p or a == b else b if a == p else None
 
+    def uses(self, p):
+        return uses(self.ab, p)
+
     def order(self, paths):
         """first the specs that others build on"""
         deep = {p: uses(self.ab if os.path.exists(os.path.join(self.ab, p)) else self.a, p) for p in paths}
@@ -376,16 +368,15 @@ def tell(m, now, look, anyway):
     return True
 
 
-def left(m, done):
+def left(m, done, examples):
     """what git still has in conflict beside the specs that were told of"""
-    open_ = sorted(set((git(m.top, 'diff', '--name-only', '--diff-filter=U', '-z') or '').split('\0')) - {''} - set(done) - {x for p in m.wrong for x in (p, history_path(p))})
-    old = {history_path(x): history_path(now) for p, now in m.at.items() if now in m.out for x in (p, m.here.get(p, p), m.there.get(p, p)) if x != now}
+    open_ = sorted(set((git(m.top, 'diff', '--name-only', '--diff-filter=U', '-z') or '').split('\0')) - {''} - set(done) - {x for p in m.wrong for x in (p, history_path(p))} - {p for p, now in examples.items() if p == now})
+    old = {history_path(x): history_path(now) for p, now in m.at.items() if now in m.out for x in (p, m.here.get(p, p), m.there.get(p, p)) if x != now} | examples
     for p in open_:
         if p in old:
             print(f'· {os.path.relpath(os.path.join(m.top, p))} is called {old[p]} now: git rm {os.path.relpath(os.path.join(m.top, p))}')
             continue
-        way = 'take one side, then `fll examples gen` adds what is missing; what the other side approved has to be approved again' if p.endswith('.examples.json') \
-            else 'take one side; `fll judge` asks again what is then open' if p.endswith('.verdicts.json') else 'no spec, so that one is for you'
+        way = '`fll merge` alone puts that together too' if p.endswith('.examples.json') else 'take one side; `fll judge` asks again what is then open' if p.endswith('.verdicts.json') else 'no spec, so that one is for you'
         print(f'· {os.path.relpath(os.path.join(m.top, p))} is in conflict too: {way}')
 
 
@@ -410,20 +401,21 @@ def main(argv):
     with tempfile.TemporaryDirectory() as t:
         m = Merge(top, commits, os.path.realpath(t))
         found = m.run(paths)
+        good = [p for p in found if tell(m, p, look, '--anyway' in flags)]
+        put_, right, said, examples = voices.run(m, [h for h, _ in HEADS], paths, look, '--anyway' in flags)
     if not found:
-        print('✓ no spec was changed on both sides, and none builds on specs that were')
-        return 0
-    good = [p for p in found if tell(m, p, look, '--anyway' in flags)]
-    done = [q for p in good if p in m.out for q in (p, history_path(p))]
+        if not said:
+            print('✓ no spec was changed on both sides, and none builds on specs that were')
+    done = [q for p in good if p in m.out for q in (p, history_path(p))] + put_
     if not look:
-        left(m, done)
+        left(m, done, examples)
         if done:
-            print(f'\nThen: fll ci, and git add {" ".join(os.path.relpath(os.path.join(top, p)) for p in done)}')
+            print(f'\nThen: fll ci, and git add {" ".join(voices.typed(m, p) for p in done)}')
     if len(good) < len(found):
         n = len(found) - len(good)
         print(f'\n{n} spec{"s" * (n > 1)} not right yet' + ('' if look else f', and left as {"it was" if n == 1 else "they were"}'))
         return max(m.wrong[p].ends for p in found if p in m.wrong)
-    return 0
+    return 0 if right else 1
 
 
 if __name__ == '__main__':

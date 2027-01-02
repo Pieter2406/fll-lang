@@ -11,6 +11,17 @@ def git(top, *args, must=True):
     return r.stdout if not r.returncode else None
 
 
+def shown(top, rev, path):
+    """a file as this commit has it, or as it is on the disk; None when it is not there"""
+    if rev:
+        return git(top, 'show', f'{rev}:{path}', must=False)
+    try:
+        with open(os.path.join(top, path), encoding='utf-8') as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
 def unpacked(top, rev, folder):
     """the specs of this version, in their own folders, so that each finds the specs that it builds on"""
     os.makedirs(folder, exist_ok=True)

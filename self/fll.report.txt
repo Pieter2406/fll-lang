@@ -667,5 +667,7 @@ fllc: self/fll.fll (context FLL)
   · [J1] F34 (axiom, business): to be judged by the LLM judge: spec satisfies F34?
   · [J1] F35 (axiom, business): to be judged by the LLM judge: spec satisfies F35?
   · [J1] F36 (axiom, business): to be judged by the LLM judge: spec satisfies F36?
-  not proved: 37 statements in plain words, of which 2 lean on an old app ("as today"): F26, F27
-  = 629 proved, 0 errors, 4 warnings, 35 notes
+  · [J1] F37 (axiom, business): to be judged by the LLM judge: spec satisfies F37?
+  · [J1] F38 (axiom, business): to be judged by the LLM judge: spec satisfies F38?
+  not proved: 39 statements in plain words, of which 2 lean on an old app ("as today"): F26, F27
+  = 629 proved, 0 errors, 4 warnings, 37 notes

@@ -1,0 +1,46 @@
+context Payments
+uses Kernel.Person
+  Accounts: Account
+# The other spec: who may pay what. It reads an account and never changes one: Accounts does that when it hears payment.approved.
+
+glossary
+  Approver is a Person: someone listed in setting approvers; looks at large payments.
+    p is an Approver means p in approvers
+  Payment: an order to move money from one Account to another.
+    source Account fixed, target Account fixed, amount money fixed, requester Person fixed, approver optional Person,
+    status waiting | approved | settled | refused
+    p is large means p.amount ≥ large_from
+
+settings
+  approvers [ann, bob], large_from 1000000
+
+commands
+  request(new Payment id, known source Account, known target Account, amount money)
+    requires actor = source.holder else not_yours                          [P1 mandatory]
+    refuses source = target as same_account                                [P2]
+    refuses amount ≤ 0 as no_amount                                        [P3 integrity]
+    requires source.status is open else source_not_open                    [P4 business]
+    then when amount ≥ large_from, create Payment id with source, target, amount, requester = actor, approver = none,
+      status waiting                                                       [P5 mandatory]
+    then when amount < large_from, create Payment id with source, target, amount, requester = actor, approver = none,
+      status approved; emits payment.approved(id, source, target, amount)  [P6 mandatory]
+
+  approve(known payment) by Approver
+    requires payment.status is waiting else not_waiting                    [P7]
+    refuses actor = payment.requester as four_eyes                         [P8 mandatory]
+    then payment.status becomes approved; payment.approver becomes actor;
+      emits payment.approved(id = payment, source = payment.source, target = payment.target, amount = payment.amount)  [P9]
+
+  settle, fail
+    requires payment.status is approved else not_approved                  [P10 mandatory]
+
+  settle(known payment)
+    then payment.status becomes settled; emits payment.settled(payment)    [P11]
+
+  fail(known payment, why text)
+    then payment.status becomes refused; emits payment.failed(payment, why)  [P12]
+
+invariants
+  J2 mandatory every Payment p: p is not large or p.status is not approved and p.status is not settled or p.approver is not none
+  J3 integrity every Payment p: p.amount > 0
+  J1 mandatory every Payment p: p.approver is none or p.approver ≠ p.requester

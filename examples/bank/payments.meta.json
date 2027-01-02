@@ -1,0 +1,3 @@
+{"relations": [
+  {"from": "settle", "kind": "reacts to", "to": "Accounts.transfer", "why": "the money arrived"}
+]}

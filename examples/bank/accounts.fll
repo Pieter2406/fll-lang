@@ -1,0 +1,61 @@
+context Accounts
+uses Kernel.Person
+publishes Clerk, Account(holder, status)
+# One of two specs of a small bank: what is on an account. Payments is the other one; README.md tells how they work together.
+
+glossary
+  Clerk is a Person: someone listed in setting clerks; opens, blocks and closes accounts.
+    p is a Clerk means p in clerks
+  Account: money that the bank keeps for one holder.
+    holder Person fixed, balance money, overdraft money, status open | blocked | closed
+  Entry: one change of the balance of an Account, kept for ever.
+    account Account fixed, amount money fixed
+
+settings
+  clerks [clerk], max_overdraft 500000
+
+commands
+  open_account(new Account id, holder Person, overdraft) by Clerk
+    refuses overdraft < 0 as negative_overdraft                            [R1 integrity]
+    refuses overdraft > max_overdraft as overdraft_too_high                [R2 business]
+    then create Account id with holder, overdraft, balance = 0, status open;
+      emits account.opened(id, holder)                                     [R3]
+
+  block(known account) by Clerk
+    requires account.status is open else not_open                          [R4]
+    then account.status becomes blocked; emits account.blocked(account)    [R5]
+
+  close(known account) by Clerk
+    refuses account.status is closed as already_closed                     [R6]
+    refuses account.balance ≠ 0 as not_empty                               [R7 integrity]
+    then account.status becomes closed; emits account.closed(account)      [R8]
+
+  credit, debit
+    refuses amount ≤ 0 as no_amount                                        [R9 integrity]
+
+  credit(new Entry id, known account, amount money)
+    refuses account.status is closed as is_closed                          [R10 integrity]
+    then create Entry id with account, amount; account.balance becomes account.balance + amount;
+      emits account.credited(entry = id, account, amount)                  [R11]
+
+  debit(new Entry id, known account, amount money)
+    requires account.status is open else not_open                          [R12 integrity]
+    refuses account.balance - amount < 0 - account.overdraft as insufficient_funds  [R13 integrity]
+    then create Entry id with account, amount = 0 - amount; account.balance becomes account.balance - amount;
+      emits account.debited(entry = id, account, amount)                   [R14]
+
+  transfer(new Entry id, known source Account, known target Account, amount money)
+    refuses amount ≤ 0 as no_amount                                        [R18 integrity]
+    refuses source = target as same_account                                [R19 integrity]
+    requires source.status is open else source_not_open                    [R21 integrity]
+    refuses target.status is closed as target_closed                       [R22 integrity]
+    refuses source.balance - amount < 0 - source.overdraft as insufficient_funds  [R23 integrity]
+    then create Entry id with account = source, amount = 0 - amount; create Entry new with account = target, amount;
+      source.balance becomes source.balance - amount; target.balance becomes target.balance + amount;
+      emits account.transferred(entry = id, source, target, amount)       [R24]
+
+invariants
+  I1 integrity every Account a: a.balance ≥ 0 - a.overdraft
+  I2 integrity every Account a: a.balance = sum of e.amount over (Entry e: e.account = a)
+  I3 integrity every closed Account a: a.balance = 0
+  I4 technical every Account a: a.overdraft ≥ 0

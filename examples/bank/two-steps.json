@@ -1,0 +1,29 @@
+{
+ "specs": ["accounts.fll", "payments.fll"],
+ "given": {
+  "Accounts": {
+   "Account": {
+    "A": {"holder": "eve", "balance": 4000, "overdraft": 0, "status": "open"},
+    "B": {"holder": "dan", "balance": 0, "overdraft": 0, "status": "open"}
+   },
+   "Entry": {"first": {"account": "A", "amount": 4000}}
+  }
+ },
+ "start": {"do": "Payments.request", "by": "eve", "with": {"id": "p1", "source": "A", "target": "B", "amount": 4000}},
+ "reacts": [
+  {"on": "Payments.payment.approved", "do": "Accounts.debit",
+   "with": {"id": "new out", "account": "event.source", "amount": "event.amount"},
+   "if refused": {
+    "duplicate_entry": "done",
+    "else": {"do": "Payments.fail", "with": {"payment": "start.id", "why": "reason"}, "if refused": {"not_approved": "done"}}
+   }},
+  {"on": "Accounts.account.debited", "do": "Accounts.credit",
+   "with": {"id": "new in", "account": "start.target", "amount": "event.amount"},
+   "if refused": {"duplicate_entry": "done"}},
+  {"on": "Accounts.account.credited", "do": "Payments.settle", "with": {"payment": "start.id"}, "if refused": {"not_approved": "done"}}
+ ],
+ "at the end": [
+  {"same": {"Accounts": "Account.balance"}},
+  {"Payments": "no Payment p: p.status is approved"}
+ ]
+}

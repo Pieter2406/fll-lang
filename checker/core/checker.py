@@ -92,7 +92,8 @@ class Checker(Reached):
         for cmd, c in s.commands.items():
             for role in c['roles']:
                 if role not in s.roles and role not in s.records:
-                    s.f('error', 'W1', f'{cmd}: "{role}" is not a glossary term' + like(role, s.records))
+                    s.f('error', 'W1', f'{cmd}: "{role}" is not a glossary term' + (
+                        '. Anybody may do it: leave `by Person` out. Only some may: write `Member is a Person: who may do it.` in the glossary, and `by Member`' if role == 'Person' else like(role, s.records)))
                 elif role in s.records and not s.records[role]['person'] and not self.says_who(role):
                     s.f('error', 'W1', f'{cmd}: by {role}: {role} is a thing, not a person: only a person gives a command. If it is one, '
                                        f'write `{role} is a Person: …` in the glossary')

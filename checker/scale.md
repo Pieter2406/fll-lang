@@ -43,6 +43,18 @@ An obligation that other specs take over binds them all, and goes along with eve
 spec, or beside its folder for all specs in it: `{"app": {"keeps personal data": true}}`. Nothing is lost by forgetting: without a label a rule goes along, and when an app does not state a
 fact, the rule goes along and says so. `fll rules shared specs Shop` shows who handles what.
 
+## Services that act on each other's events
+
+`fll check` proves one spec. Two that are each right can go wrong together: one service takes money from an account, the other account is closed before the money arrives, and it is gone.
+
+```sh
+fll flow --start Payments.request accounts.fll payments.fll -o pay.flow.json   # the start of a flow, to finish
+fll flow pay.flow.json                                                         # which steps lead to something that may not be?
+```
+
+A flow says who acts on which event, and what must be so once nothing is under way any more. `fll flow` tries every order, with other people's actions and repeated messages in between, and shows
+the shortest steps to a mistake. It tries and does not prove. [A small bank](../examples/bank/README.md) shows it, with every part of the file.
+
 ## What did a rule say on a day?
 
 ```sh

@@ -169,6 +169,8 @@ def main():
         better = {(r['command'], r['rule']): r for r in show([p for p in played if p[0]['when']['command'] in of]) if r['command'] in of}
         rules = [better.get((r['command'], r['rule']), r) for r in rules]
     adapter.close()
+    if none := gate.nothing(played):
+        sys.exit(f'  ✗ {none[0]}\nNothing is written. Fill in the adapter first, and see what it does with: fll play {ours[0]} -- {" ".join(command)}')
     wrong = {gate.cause(t, said): t for t, how, said, *_ in played if how == 'otherwise'}
     stops = [f'{c}\n      test {t["id"]}: {t["about"]}' for c, t in wrong.items() if c not in known['differences']]
     knows = shown.knows(ours[0])

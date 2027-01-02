@@ -9,8 +9,8 @@ Usage: python3 ci.py [folder or file …]        everything from here down, or f
 Of a spec: what `fll check` proves, the examples that a person approved, and its answers when it keeps those. Of a story: does it still fit the
 spec as it is now, next to what came since, and is the spec right after it? That is tried in memory, and no file is changed.
 It ends with the worst of them all: 0 nothing wrong, 1 something to mend or to decide, 2 when a file could not be read or checked, or there is no
-spec at all. Of what stands beside the specs: are both ends of each relation there, does every label mean something, and does the record of
-deployments still match git? One file that fails does not keep it from the others. Each file gets a process of its own, as many at once as there are processors.
+spec at all. Of what stands beside the specs: are both ends of each relation there, does every label mean something, does the record of
+deployments still match git, and do the specs of each flow (`*.flow.json`) go right together? One file that fails does not keep it from the others. Each file gets a process of its own, as many at once as there are processors.
 """
 import json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,6 +22,8 @@ from diffs import standing
 from rulebook import index, laws, relations
 from rulebook.reading import Ask, below
 from stories.files import cut
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'apptest'))
+import flow
 
 MARK = {'not read': '✗', 'to mend': '✗', 'not proved': '?', 'not known': '?', 'right': '✓', 'in the spec': '✓'}      # the worst first
 PARTLY = ('no history tells whether it was ever applied. All that it brings stands in the spec, but some of it in other words. A later story changed those: then nothing is wrong. '
@@ -177,13 +179,15 @@ def beside_them(places, skip):
     out, gone = [], [os.path.realpath(s) for s in skip]
     passed = lambda f: any(os.path.realpath(f) == s or os.path.realpath(f).startswith(s + os.sep) for s in gone)
     for place in places:
-        there = [f for end in (relations.END, laws.END, live.FILE) for f in below(place, end) if os.path.isdir(place) and not passed(f) and not {'node_modules'} & set(f.split(os.sep))]
+        there = [f for end in (relations.END, laws.END, live.FILE, flow.END) for f in below(place, end) if os.path.isdir(place) and not passed(f) and not {'node_modules'} & set(f.split(os.sep))]
         for f in there:
             if f.endswith(laws.END):
                 try:
                     laws.load(f)
                 except Ask as e:
                     out.append((f, [str(e).removeprefix(f'{f}: ')]))
+            elif f.endswith(flow.END):
+                out.append((f, flow.look(f)))
             elif os.path.basename(f) == live.FILE:
                 said, end = live.check(os.path.dirname(f) or '.')
                 out.append((f, [l.removeprefix('✗ ') for l in said] if end else []))
@@ -194,7 +198,8 @@ def beside_them(places, skip):
                 out += [(os.path.normpath(f), [s for g, s in bad if os.path.normpath(g) == os.path.normpath(f)]) for f in there if f.endswith(relations.END)]
             except (Ask, fllc.SpecError, increments.IncError) as e:
                 out.append((place, [f'the relations beside the specs cannot be looked at yet: {e}']))
-    return [{'file': os.path.normpath(f), 'kind': 'beside', 'result': 'to mend' if said else 'right', 'found': [finding('to mend', 'BESIDE', s) for s in said]} for f, said in out]
+    return [{'file': os.path.normpath(f), 'kind': 'beside', 'result': worst(found), 'found': found}
+            for f, said in out for found in [[s if isinstance(s, dict) else finding('to mend', 'BESIDE', s) for s in said]]]
 
 
 # ---- the whole

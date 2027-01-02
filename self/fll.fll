@@ -271,6 +271,10 @@ axioms
     comes out. One command says of it that it is right, or that it is not. When an approved example comes out otherwise later, both are told.
   F36 business Proved once: what a tool proved of a spec it keeps on that computer, and the tools that look at a story take it from there. It counts only for the same words of the spec and of the specs it
     builds on, by the same version of the tools and of the solver. The command that says whether a spec is right proves it every time.
+  F37 business Right together: when specs act on what the others send, a tool plays them together and looks for an order of steps after which something is not so that must be. It lets other people and
+    repeated messages come in between, tells the steps in plain words and what would help, and never calls it a proof when it finds nothing.
+  F38 business What each person said stays: when two branches each approved or rejected examples, the tool that puts the specs together also puts together what was said. Every yes and every no of both
+    sides stays. An example that got a yes on one side and a no on the other waits again, and is named with both answers. What was approved is then tried on the spec as the merge makes it, and what comes out otherwise is named.
 queries
   report(context) gives every Statement of context with its rank, status and Evidence, errors first
   glossary(context) gives the approved Terms of context and of the shared kernel, by name

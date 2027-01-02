@@ -5,7 +5,7 @@ try:
 except ImportError:                                            # Windows: there only `unless` in `put` is left
     fcntl = None
 
-OURS = ('.fll', '.fli', '.history.json', '.examples.json', '.verdicts.json', '.meta.json', '.law.json', 'live.jsonl')       # what people write and decide
+OURS = ('.fll', '.fli', '.history.json', '.examples.json', '.verdicts.json', '.meta.json', '.law.json', '.flow.json', 'live.jsonl')       # what people write and decide
 
 
 def keeps(path, but=()):
@@ -77,7 +77,7 @@ def put(files, unless=None):
 
 
 def opened(path, text):
-    return open(path, 'wb') if isinstance(text, bytes) else open(path, 'w', encoding='utf-8')
+    return open(path, 'wb') if isinstance(text, bytes) else open(path, 'w', encoding='utf-8', newline='' if '\r\n' in text else None)
 
 
 def _beside(real, text):

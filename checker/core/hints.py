@@ -4,6 +4,7 @@ from core.written import reads, rule
 
 
 TRUTH = {'true': 'yes', 'false': 'no'}
+ELSEWHERE = {'unique': 'what may not be there. In an action: `refuses some Room r: r.name = name as already_there`. As a statement: `no two Room a, b: a.name = b.name`', 'sum': '`sum of b.people over (Booking b: …)`, with your own thing and field'}
 
 
 def meant(word, words, many=8):
@@ -18,6 +19,8 @@ def meant(word, words, many=8):
 
 def like(word, words):
     """only `Did you mean …?`: for words that come from everywhere, where a list says nothing"""
+    if word.lower() in ELSEWHERE and word not in words:
+        return f'. Write {ELSEWHERE[word.lower()]}'
     return f'. Write `{TRUTH[word.lower()]}`' if word.lower() in TRUTH else meant(word, words, many=0)
 
 
@@ -49,6 +52,8 @@ def advice(line, column, message):
         return 'git stopped here in the middle of a merge. `fll merge` puts the stories of both branches in the spec'
     if at[:1] == '\ufeff':
         return 'an invisible mark (a BOM) stands before the first word. `fll tidy` takes it away from a spec; save a story as UTF-8 without BOM'
+    if (strange := elsewhere(line, at, before, expected)):
+        return strange
     if last.lower() in TYPES and '"|"' in expected:
         return f'"{last}" is no type of FLL: write `{TYPES[last.lower()]}`'
     if at[:1] == '=' and before.rstrip()[-1:] == '=':
@@ -74,6 +79,53 @@ def advice(line, column, message):
     if word and 'with a capital' in expected:
         return f'a thing is written with a capital: write `{word.group(1).capitalize()}`'
     return fact(at, before, last, expected) or condition(line, at, here, before, expected) or asked(at, here, before, last, expected) or ending(line, at, here, before, last, expected)
+
+
+def of_a_person(f):
+    return f'. What is kept of a person stands in a thing of its own in the glossary, for example `Account: what we know of a person.` with `person Person fixed` and `{f} …` under it'
+
+
+def elsewhere(line, at, before, expected):
+    """the same, for what is right in another language"""
+    if re.match(r'//|--|/\*', at) and not before.strip():
+        return 'a remark begins with `#`'
+    more = re.match(r'([+-])= *([^;\[#]+)', at)
+    if more and (path := re.search(r'([a-z]\w*(?:\.\w+)*) *$', before)):
+        return f'write `{path[1]} becomes {path[1]} {more[1]} {more[2].strip()}`'
+    words = re.match(r'"\w+"(?: *\| *"\w+")+', at)
+    if words and expected.startswith('a type') and (field := re.search(r'(\w+) +$', before)):
+        if re.search(r'"[^A-Za-z]', re.sub(r'" *\| *"', '|"', words[0].rstrip('"'))):
+            return 'each choice is a word that starts with a letter, without quotes: `state open | closed`'
+        return f'without quotes: write `{field[1]} {words[0].replace(chr(34), "")}`'
+    if at[:1] == '=' and '")"' in expected and (asked_ := re.search(r'[(,] *([^(),]+?) *$', before)) and re.match(r' {2}\w', line):
+        return f'what is asked has no value of its own: write `{asked_[1]}`. A number that is always the same is a setting'
+    if re.match(r'by\b', at) and expected.startswith('"gives"'):
+        return f'a query does not say who asks: write `{before.strip()} gives …`'
+    if (add := re.search(r'\bsum *(?:of\b|\()? *$', before)) or '"over"' in expected and re.search(r'\bsum of [\w.]+ *$', before):
+        rest = before[add.start():] + at if add else before[before.rindex('sum of'):] + at
+        two = re.match(r'sum *(?:of\b|\() *(?:\w+\.)?(\w+)', rest)
+        kind = re.search(r'\b(?:every|over|all) ([A-Z]\w*)', rest)
+        if not kind or not two or two[1] in ('over', 'every', 'all'):
+            return f'write {ELSEWHERE["sum"]}'
+        return f'write `sum of {kind[1][0].lower()}.{two[1]} over ({kind[1]} {kind[1][0].lower()}: …)`'
+    return statement(line, at, expected)
+
+
+def statement(line, at, expected):
+    """the same, for a line under `invariants`: its id behind it, as a rule has it, or a sentence that only a person can read"""
+    got = re.fullmatch(r'\s+(?:([A-Z]+\d+\w*) +(?:(\w+) +)?)?(.*?)\s*(?:\[(\w+)(?: (\w+))?\])?\s*(?:#.*)?', line)
+    if not got:
+        return ''
+    id, rank, text = got[1] or got[4], got[2] if got[2] in RANKS else got[5] if got[5] in RANKS else None, got[3]
+    if got[2] and got[2] not in RANKS:                         # no rank, but the first word of what is said
+        text = f'{got[2]} {text}'
+    plain = re.fullmatch(r"[A-Za-z][\w', -]*\.?", text) and len(text.split()) > 4 and not re.match(r'(every|some|no|two|open|requires|refuses|then)\b', text)
+    if plain and id and (got[1] and re.match(r'[a-z]', at) and '"and"' in expected or expected.startswith('a rank')):
+        return f'a sentence that no solver can read stands under `axioms`: write `{id} {rank or "business"} {text}` there'
+    if expected.startswith('a rank') and got[4] and not got[1]:
+        text = re.sub(r'^(Every|Some|No)\b(?= (two )?[A-Z]\w* \w+[:,])', lambda m: m[0].lower(), text)
+        return f'the id of a statement stands first: write `{id} {rank or "functional"} {text}`'
+    return ''
 
 
 def fact(at, before, last, expected):

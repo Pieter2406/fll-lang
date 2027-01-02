@@ -7,6 +7,7 @@ pack.py puts this file in the repository of the app, with play.py, the tests (ke
 nothing else: not the spec, not the checker. Ends with 0 when all is well, with 2 when the tests could not be played, and with 1, so that the
 release stops as well, when
 - a test that the app passed now comes out otherwise, and known.json does not say why that may be;
+- not one test can be played: then it says nothing about the app;
 - a test that was played cannot be played any more, or the adapter has lost a command: then nothing shows that its rules still hold;
 - the case of a bug that was mended (bugs/*.json, one file for each: `fll bug app.fll bug.json -o bugs/one.json`) goes wrong again;
 - the app can do something that no spec speaks of: a door that its adapter tells of and no command, query or reason to stand apart belongs to (README.md of apptest);
@@ -53,11 +54,21 @@ def cause(test, said):
     return f'{test["when"]["command"]}: {said}'
 
 
+def nothing(played):
+    """[why these tests say nothing about the app, when not one of them could be played]"""
+    those = [(how, said) for t, how, said, *_ in played if not t['id'].startswith('bugs/')]
+    if any(how in ('passed', 'otherwise') for how, _ in those):
+        return []
+    why = collections.Counter(said for _, said in those if said).most_common(1)
+    return ['nothing could be played, so this says nothing about the app' + (f': {why[0][0]}' if why else ': the adapter knows no command of the spec')]
+
+
 def stops(kept, known, played):
     """[why this version may not go live]"""
     out, before, bug = [], set(kept['cannot']), lambda t: t['id'].startswith('bugs/')
     if not kept['tests']:
         return ['there are no tests to play']
+    out += nothing(played)
     for t, how, said, *_ in played:
         if bug(t) and how != 'passed':                         # nothing in known.json lets a bug come back
             out.append(f'{cause(t, said or how)}\n      a bug that was mended is back, {t["id"]}: {t["about"]}')

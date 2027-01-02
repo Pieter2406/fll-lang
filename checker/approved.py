@@ -1,5 +1,5 @@
 """The examples that a person approved, kept beside a spec: do they still come out so? (`examples.py check`, `fll ci`)"""
-import json, os, re
+import collections, json, os, re
 import z3
 from core import ends
 from core.texts import low, says
@@ -26,6 +26,8 @@ def shape(exs):
         return exs
     if not isinstance(exs, list) or not all(isinstance(e, dict) and {'id', 'status', 'expect', 'situation'} <= e.keys() for e in exs):
         return 'it is no list of examples as `fll examples gen` makes it'
+    if twice := [n for n, k in collections.Counter(e['id'] for e in exs).items() if k > 1]:
+        return f'two examples are called {twice[0]}. In the middle of a merge `fll merge` mends that; else give one of them another number'
     odd = [e for e in exs if e['status'] not in SAID]
     return odd and f'{odd[0]["id"]} has the status "{odd[0]["status"]}"' + f', and {len(odd) - 1} more like it' * (len(odd) > 1) + f'. It is one of {", ".join(SAID)}, in small letters' or None
 

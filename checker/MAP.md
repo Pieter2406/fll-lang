@@ -24,7 +24,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | what a spec says outright: who is a person, how settings relate, what may be left out | `core/spec.py`, `check_relations` and `may_be_left_out` in `core/checker.py` | `test_outright.py` |
 | words from another spec file, rule templates | `core/contexts.py`, `core/spec.py` | `test_words.py`, `test_templates.py` |
 | how a story changes a spec: applying, undoing, independence | `diffs/`, `increments.py` (the command) | `test_increments.py`, `test_standing.py` (in the spec already?) |
-| two branches put together (`fll merge`) | `merging.py`, `core/repo.py` (git) | `test_merging.py` |
+| two branches put together (`fll merge`) | `merging.py`, `voices.py` (what people said of the examples), `core/repo.py` (git) | `test_merging.py`, `test_voices.py` |
 | toggles: every mix of stories that are on or off (`fll toggles`) | `toggles.py`, `diffs/toggles.py`, `diffs/guarding.py`, `diffs/mixes.py`, `diffs/switching.py` | `test_toggles.py`, `test_toggle_life.py` (lives of an app at random) |
 | whether two versions behave the same | `same.py` | `test_same.py` |
 | what a story rebuilds | `stories/compare.py`, `story.py` | `test_story.py` |
@@ -52,6 +52,7 @@ what each part does. No file is over 600 lines and no function over 80: `test_si
 | playing tests on an app in any language, which rules that shows (`../apptest/`) | `../apptest/play.py`, `../apptest/shown.py`, `../apptest/fuller.py`, `../apptest/places.py`, `../apptest/pack.py`, `../apptest/gate.py` | `test_apptest.py`, `test_doors.py` (what an app can do and no spec speaks of), `test_switches.py` (an app with toggles) |
 | the start of an adapter, made from a spec (`fll adapter`) | `../apptest/starter.py` | `test_starter.py` |
 | what is behind a bug: the app, the spec, or nobody ever said it (`fll bug`) | `../apptest/cause.py` (what comes out, which rules decide it), `../apptest/bug.py` (how it is told) | `test_bug.py` |
+| several specs that act on what the others send, played together (`fll flow`) | `../apptest/joined.py` (reads a flow, tries every order), `../apptest/flow.py` (how it is told, the start of a file) | `test_flow.py` |
 | what a tool says when it cannot go on, and the number it ends with (0, 1 or 2) | `core/ends.py` | `test_ends.py` |
 | how a file is written again, what goes into a spec only when it fits | `core/whole.py`, `store` in `increments.py` | `test_kept.py`, `test_over.py` |
 | how a tool that takes long tells how far it is, `--minutes`; a field that becomes another kind | `core/patience.py` | `test_patience.py` |
